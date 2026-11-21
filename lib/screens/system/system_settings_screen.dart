@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/config/build_config.dart';
@@ -14,8 +15,10 @@ import '../../core/providers/available_sessions_provider.dart';
 import '../../core/providers/backup_provider.dart';
 import '../../core/providers/session_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
+import '../../core/providers/subscription_provider.dart';
 import '../../core/providers/system_settings_provider.dart';
 import '../../core/providers/update_check_provider.dart';
+import '../../core/services/subscription_service.dart';
 import '../../core/sync/sync_provider.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
@@ -1980,6 +1983,31 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
     required bool busy,
   }) {
     final activeTenantId = TenantStorage.resolveActiveTenantIdSync();
+    final subState = ref.watch(subscriptionProvider);
+
+    final String planDisplay = (subState.record?.plan ?? 'standard')
+        .toUpperCase();
+    final String statusDisplay;
+
+    switch (subState.status) {
+      case SubscriptionStatus.active:
+        statusDisplay = 'Active';
+        break;
+      case SubscriptionStatus.grace:
+        statusDisplay =
+            'Grace Period (${subState.graceDaysRemaining}d remaining)';
+        break;
+      case SubscriptionStatus.expired:
+        statusDisplay = 'Expired (Cloud sync paused)';
+        break;
+      case SubscriptionStatus.unknown:
+        statusDisplay = 'Active (Trial / Onboarding)';
+        break;
+    }
+
+    final String expiryDisplay = subState.record?.expiresAt != null
+        ? DateFormat('dd-MMM-yyyy').format(subState.record!.expiresAt!)
+        : 'N/A';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2001,6 +2029,12 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
             children: [
               _buildSyncStatRow('School Tenant ID', activeTenantId),
               const SizedBox(height: 6.0),
+              _buildSyncStatRow('Subscription Plan', planDisplay),
+              const SizedBox(height: 6.0),
+              _buildSyncStatRow('Subscription Status', statusDisplay),
+              const SizedBox(height: 6.0),
+              _buildSyncStatRow('Subscription Expiry', expiryDisplay),
+              const SizedBox(height: 6.0),
               _buildSyncStatRow('Device Node Block', state.config.nodeId),
               const SizedBox(height: 6.0),
               _buildSyncStatRow(
@@ -2017,7 +2051,14 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                 child: TextButton.icon(
                   icon: const Icon(Icons.refresh, size: 16),
                   label: const Text('Refresh Stats'),
-                  onPressed: busy ? null : notifier.refreshSyncStats,
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          await notifier.refreshSyncStats();
+                          await ref
+                              .read(subscriptionProvider.notifier)
+                              .refreshSubscription(force: true);
+                        },
                 ),
               ),
             ],
@@ -2039,6 +2080,9 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                     await ref.read(syncPushProvider.notifier).triggerSync();
                     if (mounted) {
                       await notifier.refreshSyncStats();
+                      await ref
+                          .read(subscriptionProvider.notifier)
+                          .refreshSubscription(force: true);
                     }
                   },
           ),

@@ -6,10 +6,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config/build_config.dart';
 import '../db/database.dart';
 import '../db/migrations.dart';
+import '../services/subscription_service.dart';
 import 'node_id_allocator.dart';
 import 'supabase_client.dart';
+
 // ============================================================================
 // Remote adapter — injectable for tests (Supabase.instance crashes in tests)
 // ============================================================================
@@ -109,13 +112,21 @@ class FakeSyncRemoteAdapter implements SyncRemoteAdapter {
 
   /// Optional fake for fetchDelta. Returns [] if null (push tests unaffected).
   List<Map<String, dynamic>> Function(
-          String table, String? sinceIso, int offset, int limit)?
-      fakeFetchDelta;
+    String table,
+    String? sinceIso,
+    int offset,
+    int limit,
+  )?
+  fakeFetchDelta;
 
   /// Optional fake for fetchTombstones. Returns [] if null (existing tests unaffected).
   List<Map<String, dynamic>> Function(
-          String? sinceIso, String? schoolId, int offset, int limit)?
-      fakeFetchTombstones;
+    String? sinceIso,
+    String? schoolId,
+    int offset,
+    int limit,
+  )?
+  fakeFetchTombstones;
 
   /// G-10 Shot 6b: the school_id passed to the most recent fetchDelta call,
   /// so tests can assert the service resolves and forwards it (the .eq
@@ -324,11 +335,9 @@ class SyncService {
   final Future<Database> Function() _openDb;
   static const int _batchSize = 100;
 
-  SyncService({
-    SyncRemoteAdapter? adapter,
-    Future<Database> Function()? openDb,
-  })  : _adapter = adapter ?? const SupabaseSyncRemoteAdapter(),
-        _openDb = openDb ?? (() => DatabaseService.instance.database);
+  SyncService({SyncRemoteAdapter? adapter, Future<Database> Function()? openDb})
+    : _adapter = adapter ?? const SupabaseSyncRemoteAdapter(),
+      _openDb = openDb ?? (() => DatabaseService.instance.database);
 
   /// G-10 Shot 12a: one-time backfill of existing master-table rows into the
   /// sync outbox. The 9 master tables were registered for sync AFTER their
@@ -505,8 +514,9 @@ class SyncService {
     int lastCount = -1;
 
     while (true) {
-      final countRow =
-          await db.rawQuery('SELECT COUNT(*) AS n FROM _sync_outbox');
+      final countRow = await db.rawQuery(
+        'SELECT COUNT(*) AS n FROM _sync_outbox',
+      );
       final count = (countRow.first['n'] as num?)?.toInt() ?? 0;
       if (count == 0) break;
 
@@ -527,6 +537,7 @@ class SyncService {
       totalFailed += r.failedCount;
       errors.addAll(r.errors);
 
+      if (r.skipped) break;
       // Nothing progressed and nothing is left to retry in this pass.
       if (r.failedCount > 0 && r.pushedCount == 0) break;
     }
@@ -582,8 +593,7 @@ class SyncService {
         where: "config_key = 'school_id'",
         limit: 1,
       );
-      final value =
-          rows.isEmpty ? null : rows.first['config_value'] as String?;
+      final value = rows.isEmpty ? null : rows.first['config_value'] as String?;
       if (value != null && value.trim().isNotEmpty) {
         return value.trim();
       }
@@ -605,6 +615,21 @@ class SyncService {
   }
 
   Future<SyncPushResult> pushOutbox() async {
+    // Phase J-5: Manual subscription gate.
+    // Expired subscriptions pause cloud sync on clean SaaS builds.
+    if (!BuildConfig.isAilyansEdition) {
+      final allowed = await SubscriptionService.instance.isSyncAllowed();
+      if (!allowed) {
+        debugPrint('[SubscriptionGate] Push skipped: subscription expired');
+        return const SyncPushResult(
+          pushedCount: 0,
+          failedCount: 0,
+          errors: ['Subscription expired — renew to resume cloud sync'],
+          skipped: true,
+        );
+      }
+    }
+
     final db = await _openDb();
     // G-10 Shot 6b: resolve the tenant once per push batch.
     final schoolId = await _resolveSchoolId(db);
@@ -646,10 +671,7 @@ class SyncService {
       // device. Drop the coalesced outbox rows without contacting the remote.
       if (tableName == 'app_config' &&
           kProtectedConfigKeys.contains(recordPk)) {
-        await db.delete(
-          '_sync_outbox',
-          where: 'id IN (${ids.join(",")})',
-        );
+        await db.delete('_sync_outbox', where: 'id IN (${ids.join(",")})');
         continue;
       }
 
@@ -661,10 +683,7 @@ class SyncService {
           final payload = await reconstructPayload(db, tableName, recordPk);
           if (payload == null) {
             // Vanished row: deleted locally before push. Clean up outbox only.
-            await db.delete(
-              '_sync_outbox',
-              where: 'id IN (${ids.join(",")})',
-            );
+            await db.delete('_sync_outbox', where: 'id IN (${ids.join(",")})');
             continue;
           }
           // G-10 Shot 6b: tag every outgoing row with the active school id.
@@ -675,10 +694,7 @@ class SyncService {
           await _adapter.upsertRow(tableName, payload);
         }
         // Success: delete ALL group IDs covered by this coalesced operation.
-        await db.delete(
-          '_sync_outbox',
-          where: 'id IN (${ids.join(",")})',
-        );
+        await db.delete('_sync_outbox', where: 'id IN (${ids.join(",")})');
         pushed++;
         touchedTables.add(tableName);
       } catch (e) {
@@ -695,8 +711,10 @@ class SyncService {
     // 4. Update watermarks (INSERT ON CONFLICT per table + __global__) when
     //    at least 1 table succeeded.
     if (touchedTables.isNotEmpty) {
-      final nowIso =
-          DateTime.now().toUtc().toIso8601String().replaceAll('+00:00', 'Z');
+      final nowIso = DateTime.now().toUtc().toIso8601String().replaceAll(
+        '+00:00',
+        'Z',
+      );
       for (final tableName in touchedTables) {
         await db.rawInsert(
           'INSERT INTO _sync_state (table_name, last_pushed_at, is_applying_remote) '
@@ -722,6 +740,21 @@ class SyncService {
   /// Pull remote deltas for all synced tables in FK-safe order.
   /// Uses per-page transactions with re-entrancy guard and LedgerReconciler.
   Future<SyncPullResult> pullDelta() async {
+    // Phase J-5: Manual subscription gate.
+    // Expired subscriptions pause cloud sync on clean SaaS builds.
+    if (!BuildConfig.isAilyansEdition) {
+      final allowed = await SubscriptionService.instance.isSyncAllowed();
+      if (!allowed) {
+        debugPrint('[SubscriptionGate] Pull skipped: subscription expired');
+        return const SyncPullResult(
+          pulledCount: 0,
+          failedCount: 0,
+          errors: ['Subscription expired — renew to resume cloud sync'],
+          skipped: true,
+        );
+      }
+    }
+
     final db = await _openDb();
     // G-10 Shot 6b: resolve the tenant once per pull run.
     final schoolId = await _resolveSchoolId(db);
@@ -840,8 +873,9 @@ class SyncService {
                 .map((r) => r['updated_at'] as String?)
                 .whereType<String>();
             if (updatedAts.isNotEmpty) {
-              final pageMax =
-                  updatedAts.reduce((a, b) => a.compareTo(b) >= 0 ? a : b);
+              final pageMax = updatedAts.reduce(
+                (a, b) => a.compareTo(b) >= 0 ? a : b,
+              );
               await txn.rawInsert(
                 'INSERT INTO _sync_state '
                 '(table_name, last_pulled_at, is_applying_remote) '
@@ -979,8 +1013,9 @@ class SyncService {
                 .map((r) => r['deleted_at'] as String?)
                 .whereType<String>();
             if (deletedAts.isNotEmpty) {
-              final pageMax =
-                  deletedAts.reduce((a, b) => a.compareTo(b) >= 0 ? a : b);
+              final pageMax = deletedAts.reduce(
+                (a, b) => a.compareTo(b) >= 0 ? a : b,
+              );
               await txn.rawInsert(
                 'INSERT INTO _sync_state '
                 '(table_name, last_pulled_at, is_applying_remote) '

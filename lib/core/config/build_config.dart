@@ -55,11 +55,24 @@ class BuildConfig {
   static String get supabaseUrl => centralSupabaseUrl;
   static String get supabaseAnonKey => centralSupabaseAnonKey;
 
+  /// Test-only override for support WhatsApp number.
+  @visibleForTesting
+  static String? supportWhatsAppOverride;
+
+  /// WhatsApp contact for Pakistan manual payments and license renewal.
+  static String get supportWhatsApp =>
+      supportWhatsAppOverride ??
+      const String.fromEnvironment(
+        'SUPPORT_WHATSAPP',
+        defaultValue: '+92 333 4449993',
+      );
+
   /// Resets all testing overrides to their default state.
   @visibleForTesting
   static void resetForTesting() {
     isAilyansEditionOverride = null;
     centralSupabaseUrlOverride = null;
     centralSupabaseAnonKeyOverride = null;
+    supportWhatsAppOverride = null;
   }
 }

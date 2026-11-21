@@ -18,7 +18,9 @@ import 'app_sidebar.dart';
 import 'app_status_bar.dart';
 import 'app_top_bar.dart';
 import 'mobile_bottom_nav.dart';
+import '../subscription_banner.dart';
 import 'update_available_banner.dart';
+import '../../core/providers/subscription_provider.dart';
 import '../../core/providers/update_check_provider.dart';
 
 /// Persistent desktop application shell wrapping all authenticated routes.
@@ -92,6 +94,10 @@ class _AppShellState extends ConsumerState<AppShell>
         (result) {
           if (!mounted) return;
           ref.read(syncPushProvider.notifier).updateConnectivity(result);
+          if (result != ConnectivityResult.none &&
+              !Platform.environment.containsKey('FLUTTER_TEST')) {
+            ref.read(subscriptionProvider.notifier).checkSubscription();
+          }
         },
         onError: (Object e) {
           debugPrint('[F-5] Connectivity stream error: $e');
@@ -100,6 +106,10 @@ class _AppShellState extends ConsumerState<AppShell>
 
       // Phase L-1: Initial check for updates
       ref.read(updateCheckProvider.notifier).checkForUpdates();
+      // Phase J-5: Initial check for subscription
+      if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+        ref.read(subscriptionProvider.notifier).checkSubscription();
+      }
     } catch (e) {
       debugPrint('[F-5] Connectivity bootstrap failed: $e');
     }
@@ -113,7 +123,9 @@ class _AppShellState extends ConsumerState<AppShell>
 
       // G-10 Shot 10b: outbox auto-push watcher — local writes land in
       // _sync_outbox via triggers; the moment a row appears, push it.
-      _outboxWatcherTimer = Timer.periodic(const Duration(seconds: 2), (_) async {
+      _outboxWatcherTimer = Timer.periodic(const Duration(seconds: 2), (
+        _,
+      ) async {
         if (!mounted) return;
         try {
           final db = await DatabaseService.instance.database;
@@ -207,6 +219,7 @@ class _AppShellState extends ConsumerState<AppShell>
                                     UpdateAvailableBanner(
                                       manifest: updateState.manifest!,
                                     ),
+                                  const SubscriptionBanner(),
                                   Expanded(child: widget.child),
                                 ],
                               ),
@@ -223,9 +236,11 @@ class _AppShellState extends ConsumerState<AppShell>
                             right: 0.0,
                             bottom: 0.0,
                             child: GestureDetector(
-                              onTap: () => ref
-                                  .read(sidebarFlyoutProvider.notifier)
-                                  .state = null,
+                              onTap: () =>
+                                  ref
+                                          .read(sidebarFlyoutProvider.notifier)
+                                          .state =
+                                      null,
                               child: Container(
                                 color: Colors.black.withValues(alpha: 0.12),
                               ),
@@ -475,9 +490,8 @@ class _AppShellState extends ConsumerState<AppShell>
               if (updateState.isUpdateAvailable &&
                   !updateState.isDismissed &&
                   updateState.manifest != null)
-                UpdateAvailableBanner(
-                  manifest: updateState.manifest!,
-                ),
+                UpdateAvailableBanner(manifest: updateState.manifest!),
+              const SubscriptionBanner(),
               Expanded(child: widget.child),
               const AppStatusBar(showSyncStatus: true),
             ],
