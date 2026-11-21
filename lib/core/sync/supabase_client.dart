@@ -26,36 +26,42 @@ class SupabaseClientWrapper {
   static Future<bool> init() async {
     if (_initialized && _authReady) return true;
 
-    // G-10 Shot 6b: unified credential resolution — bundled dart-defines
-    // (BuildConfig) first, runtime app_config ALWAYS overriding when non-empty.
-    String url = BuildConfig.supabaseUrl;
-    String anonKey = BuildConfig.supabaseAnonKey;
-    String email =
-        const String.fromEnvironment('SUPABASE_SYNC_EMAIL', defaultValue: '');
+    final isAilyans = BuildConfig.isAilyansEdition;
+    String url = BuildConfig.centralSupabaseUrl;
+    String anonKey = BuildConfig.centralSupabaseAnonKey;
+    String email = const String.fromEnvironment(
+      'SUPABASE_SYNC_EMAIL',
+      defaultValue: '',
+    );
     String password = const String.fromEnvironment(
       'SUPABASE_SYNC_PASSWORD',
       defaultValue: '',
     );
 
-    // Runtime app_config ALWAYS overrides compile-time dart-define when non-empty.
+    // Runtime app_config overrides compile-time dart-define for Ailyans edition.
+    // Clean SaaS builds strictly use central backend credentials.
     try {
       final db = await DatabaseService.instance.database;
+      final queryKeys = isAilyans
+          ? "('supabase_url', 'supabase_anon_key', 'supabase_sync_email', 'supabase_sync_password')"
+          : "('supabase_sync_email', 'supabase_sync_password')";
       final rows = await db.query(
         'app_config',
         columns: ['config_key', 'config_value'],
-        where: "config_key IN ('supabase_url', 'supabase_anon_key', "
-            "'supabase_sync_email', 'supabase_sync_password')",
+        where: "config_key IN $queryKeys",
       );
       final cfg = <String, String>{
         for (final r in rows)
           if (r['config_key'] is String && r['config_value'] is String)
             r['config_key'] as String: (r['config_value'] as String).trim(),
       };
-      if ((cfg['supabase_url'] ?? '').isNotEmpty) {
-        url = cfg['supabase_url']!;
-      }
-      if ((cfg['supabase_anon_key'] ?? '').isNotEmpty) {
-        anonKey = cfg['supabase_anon_key']!;
+      if (isAilyans) {
+        if ((cfg['supabase_url'] ?? '').isNotEmpty) {
+          url = cfg['supabase_url']!;
+        }
+        if ((cfg['supabase_anon_key'] ?? '').isNotEmpty) {
+          anonKey = cfg['supabase_anon_key']!;
+        }
       }
       if ((cfg['supabase_sync_email'] ?? '').isNotEmpty) {
         email = cfg['supabase_sync_email']!;
@@ -120,31 +126,34 @@ class SupabaseClientWrapper {
   static Future<bool> initForLicenseValidation() async {
     if (_initialized) return true;
 
-    var url = BuildConfig.supabaseUrl;
-    var anonKey = BuildConfig.supabaseAnonKey;
+    final isAilyans = BuildConfig.isAilyansEdition;
+    var url = BuildConfig.centralSupabaseUrl;
+    var anonKey = BuildConfig.centralSupabaseAnonKey;
 
-    // Runtime app_config ALWAYS overrides compile-time dart-define when
-    // non-empty (same precedence as init()).
-    try {
-      final db = await DatabaseService.instance.database;
-      final rows = await db.query(
-        'app_config',
-        columns: ['config_key', 'config_value'],
-        where: "config_key IN ('supabase_url', 'supabase_anon_key')",
-      );
-      final cfg = <String, String>{
-        for (final r in rows)
-          if (r['config_key'] is String && r['config_value'] is String)
-            r['config_key'] as String: (r['config_value'] as String).trim(),
-      };
-      if ((cfg['supabase_url'] ?? '').isNotEmpty) {
-        url = cfg['supabase_url']!;
+    if (isAilyans) {
+      // Runtime app_config ALWAYS overrides compile-time dart-define when
+      // non-empty for Ailyans edition.
+      try {
+        final db = await DatabaseService.instance.database;
+        final rows = await db.query(
+          'app_config',
+          columns: ['config_key', 'config_value'],
+          where: "config_key IN ('supabase_url', 'supabase_anon_key')",
+        );
+        final cfg = <String, String>{
+          for (final r in rows)
+            if (r['config_key'] is String && r['config_value'] is String)
+              r['config_key'] as String: (r['config_value'] as String).trim(),
+        };
+        if ((cfg['supabase_url'] ?? '').isNotEmpty) {
+          url = cfg['supabase_url']!;
+        }
+        if ((cfg['supabase_anon_key'] ?? '').isNotEmpty) {
+          anonKey = cfg['supabase_anon_key']!;
+        }
+      } catch (_) {
+        // DB unavailable (isolated tests / pre-provisioning): use dart-defines.
       }
-      if ((cfg['supabase_anon_key'] ?? '').isNotEmpty) {
-        anonKey = cfg['supabase_anon_key']!;
-      }
-    } catch (_) {
-      // DB unavailable (isolated tests / pre-provisioning): use dart-defines.
     }
 
     if (url.isEmpty || anonKey.isEmpty) return false;

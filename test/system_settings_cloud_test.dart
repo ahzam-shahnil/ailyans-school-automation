@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:school_automation/core/config/build_config.dart';
 import 'package:school_automation/core/db/database.dart';
 import 'package:school_automation/core/db/migrations.dart';
 import 'package:school_automation/core/db/seed_data.dart';
@@ -35,6 +36,7 @@ void main() {
   late Database db;
 
   setUp(() async {
+    BuildConfig.isAilyansEditionOverride = true;
     db = await databaseFactoryFfi.openDatabase(
       inMemoryDatabasePath,
       options: OpenDatabaseOptions(
@@ -49,6 +51,7 @@ void main() {
   });
 
   tearDown(() async {
+    BuildConfig.resetForTesting();
     DatabaseService.instance.setDatabase(null);
     await db.close();
   });
@@ -179,29 +182,30 @@ void main() {
     );
 
     expect(service.calls, greaterThanOrEqualTo(1));
-    expect(service.retryRowsAtFirstCall, 0,
-        reason: 'retry counters must be reset before the first push');
+    expect(
+      service.retryRowsAtFirstCall,
+      0,
+      reason: 'retry counters must be reset before the first push',
+    );
     expect(result.failedCount, 0);
     expect(result.pushedCount, 3);
     expect(adapter.upserts.length, 3);
 
-    final remaining =
-        await db.rawQuery('SELECT COUNT(*) AS n FROM _sync_outbox');
+    final remaining = await db.rawQuery(
+      'SELECT COUNT(*) AS n FROM _sync_outbox',
+    );
     expect((remaining.first['n'] as num?)?.toInt(), 0);
   });
 
   test('kDeviceLocalConfigKeys: node_id and supabase_* are excluded from both '
       'pushOutbox and pullDelta', () async {
-    expect(
-      kDeviceLocalConfigKeys,
-      {
-        'node_id',
-        'supabase_url',
-        'supabase_anon_key',
-        'supabase_sync_email',
-        'supabase_sync_password',
-      },
-    );
+    expect(kDeviceLocalConfigKeys, {
+      'node_id',
+      'supabase_url',
+      'supabase_anon_key',
+      'supabase_sync_email',
+      'supabase_sync_password',
+    });
 
     // Local device-local key plus one shared key (both create outbox rows).
     await db.insert('app_config', {
@@ -263,5 +267,73 @@ void main() {
       where: "config_key = 'dark_mode'",
     );
     expect(localDark.single['config_value'], 'false');
+  });
+
+  test('Clean edition (!isAilyansEdition): loadInitialData resolves central Supabase creds and ignores app_config', () async {
+    BuildConfig.isAilyansEditionOverride = false;
+    BuildConfig.centralSupabaseUrlOverride = 'https://central.supabase.co';
+    BuildConfig.centralSupabaseAnonKeyOverride = 'central-anon-key';
+
+    // Seed app_config with rogue credentials
+    await db.insert('app_config', {
+      'config_key': 'supabase_url',
+      'config_value': 'https://rogue.supabase.co',
+    });
+    await db.insert('app_config', {
+      'config_key': 'supabase_anon_key',
+      'config_value': 'rogue-anon-key',
+    });
+
+    final notifier = SystemSettingsNotifier();
+    await notifier.loadInitialData();
+
+    // Must resolve strictly from BuildConfig.centralSupabase*, NOT app_config
+    expect(notifier.state.config.supabaseUrl, 'https://central.supabase.co');
+    expect(notifier.state.config.supabaseAnonKey, 'central-anon-key');
+  });
+
+  test('Clean edition (!isAilyansEdition): saveSettings never writes supabase_url or supabase_anon_key to app_config', () async {
+    BuildConfig.isAilyansEditionOverride = false;
+    BuildConfig.centralSupabaseUrlOverride = 'https://central.supabase.co';
+    BuildConfig.centralSupabaseAnonKeyOverride = 'central-anon-key';
+
+    await DatabaseSeeder.seedIfEmpty(db);
+
+    var reconfigureCalls = 0;
+    final notifier = SystemSettingsNotifier(
+      configureNodeBlockRunner: (_) async {},
+      reconfigureRunner: () async {
+        reconfigureCalls++;
+        return true;
+      },
+    );
+    await notifier.loadInitialData();
+
+    // Mutate state with new URL/key
+    notifier.setSupabaseUrl('https://attempt-to-overwrite.supabase.co');
+    notifier.setSupabaseAnonKey('attempt-to-overwrite-key');
+    notifier.setNodeId('android_b');
+
+    final ok = await notifier.saveSettings(userLevel: 1);
+    expect(ok, isTrue);
+
+    // Verify app_config has node_id, but NO supabase_url or supabase_anon_key
+    final rows = await db.query(
+      'app_config',
+      where: 'config_key IN (?, ?, ?)',
+      whereArgs: ['supabase_url', 'supabase_anon_key', 'node_id'],
+    );
+    final map = {
+      for (final row in rows)
+        row['config_key'] as String: row['config_value'] as String,
+    };
+    expect(map['node_id'], 'android_b');
+    expect(map.containsKey('supabase_url'), isFalse);
+    expect(map.containsKey('supabase_anon_key'), isFalse);
+    expect(
+      reconfigureCalls,
+      0,
+      reason: 'Clean edition must not trigger reconfigure runner',
+    );
   });
 }

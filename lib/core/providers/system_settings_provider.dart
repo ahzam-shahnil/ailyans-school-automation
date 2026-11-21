@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../config/build_config.dart';
 import '../db/database.dart';
 import '../sync/connectivity_service.dart';
 import '../sync/node_id_allocator.dart';
@@ -290,10 +291,8 @@ class SystemSettingsState {
       schemaVersion: schemaVersion ?? this.schemaVersion,
       operatorCount: operatorCount ?? this.operatorCount,
       pendingOutboxCount: pendingOutboxCount ?? this.pendingOutboxCount,
-      lastPulledAt:
-          lastPulledAt != null ? lastPulledAt() : this.lastPulledAt,
-      lastPushedAt:
-          lastPushedAt != null ? lastPushedAt() : this.lastPushedAt,
+      lastPulledAt: lastPulledAt != null ? lastPulledAt() : this.lastPulledAt,
+      lastPushedAt: lastPushedAt != null ? lastPushedAt() : this.lastPushedAt,
       isForcePushing: isForcePushing ?? this.isForcePushing,
       isForcePulling: isForcePulling ?? this.isForcePulling,
       logoPath: logoPath != null ? logoPath() : this.logoPath,
@@ -327,13 +326,14 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
     Future<SyncPullResult> Function()? forcePullRunner,
     Future<void> Function(String)? configureNodeBlockRunner,
     Future<bool> Function()? reconfigureRunner,
-  })  : _forcePushRunner = forcePushRunner ?? SyncService.runForcePushAll,
-        _forcePullRunner = forcePullRunner ?? SyncService.runForcePullAll,
-        _configureNodeBlockRunner = configureNodeBlockRunner ??
-            ((id) => NodeIdAllocator().configureNodeBlock(id)),
-        _reconfigureRunner = reconfigureRunner ??
-            SupabaseClientWrapper.reconfigure,
-        super(const SystemSettingsState()) {
+  }) : _forcePushRunner = forcePushRunner ?? SyncService.runForcePushAll,
+       _forcePullRunner = forcePullRunner ?? SyncService.runForcePullAll,
+       _configureNodeBlockRunner =
+           configureNodeBlockRunner ??
+           ((id) => NodeIdAllocator().configureNodeBlock(id)),
+       _reconfigureRunner =
+           reconfigureRunner ?? SupabaseClientWrapper.reconfigure,
+       super(const SystemSettingsState()) {
     _ref = ref;
   }
 
@@ -418,13 +418,25 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
       final highDensityUi = configMap['high_density_ui'] == 'true';
       final urduFontFallback = configMap['urdu_font_fallback'] != 'false';
 
-      const envSupabaseUrl =
-          String.fromEnvironment('SUPABASE_URL', defaultValue: '');
-      const envSupabaseAnonKey =
-          String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: '');
       final dbSupabaseUrl = configMap['supabase_url'] ?? '';
       final dbSupabaseAnonKey = configMap['supabase_anon_key'] ?? '';
       final dbNodeId = configMap['node_id'] ?? '';
+
+      final String resolvedSupabaseUrl;
+      final String resolvedSupabaseAnonKey;
+
+      if (BuildConfig.isAilyansEdition) {
+        resolvedSupabaseUrl = dbSupabaseUrl.isNotEmpty
+            ? dbSupabaseUrl
+            : BuildConfig.centralSupabaseUrl;
+        resolvedSupabaseAnonKey = dbSupabaseAnonKey.isNotEmpty
+            ? dbSupabaseAnonKey
+            : BuildConfig.centralSupabaseAnonKey;
+      } else {
+        // Clean SaaS builds strictly resolve to central backend; ignore app_config.
+        resolvedSupabaseUrl = BuildConfig.centralSupabaseUrl;
+        resolvedSupabaseAnonKey = BuildConfig.centralSupabaseAnonKey;
+      }
 
       final configData = AppConfigData(
         defaultSessionYr: defaultSessionYr,
@@ -433,11 +445,8 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
         darkMode: darkMode,
         highDensityUi: highDensityUi,
         urduFontFallback: urduFontFallback,
-        supabaseUrl:
-            dbSupabaseUrl.isNotEmpty ? dbSupabaseUrl : envSupabaseUrl,
-        supabaseAnonKey: dbSupabaseAnonKey.isNotEmpty
-            ? dbSupabaseAnonKey
-            : envSupabaseAnonKey,
+        supabaseUrl: resolvedSupabaseUrl,
+        supabaseAnonKey: resolvedSupabaseAnonKey,
         nodeId: dbNodeId.isNotEmpty ? dbNodeId : 'windows',
       );
 
@@ -456,8 +465,9 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
 
       // 6. Device-local logo path (never synced).
       final rawLogoPath = configMap['school_logo_path'];
-      final logoPath =
-          (rawLogoPath != null && rawLogoPath.isNotEmpty) ? rawLogoPath : null;
+      final logoPath = (rawLogoPath != null && rawLogoPath.isNotEmpty)
+          ? rawLogoPath
+          : null;
 
       state = state.copyWith(
         isLoading: false,
@@ -859,7 +869,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
 
         // Update app_config keys (INSERT OR REPLACE)
         final workingDaysStr = state.config.workingDays.join(',');
-        final configs = [
+        final configs = <(String, String)>[
           (
             'default_session_yr',
             _normalizeSessionYr(state.config.defaultSessionYr.trim()),
@@ -872,10 +882,18 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
             'urdu_font_fallback',
             state.config.urduFontFallback ? 'true' : 'false',
           ),
-          ('supabase_url', state.config.supabaseUrl.trim()),
-          ('supabase_anon_key', state.config.supabaseAnonKey.trim()),
           ('node_id', state.config.nodeId),
         ];
+
+        // Backend credentials are only written in Ailyan's edition.
+        // Clean SaaS builds use central backend credentials bundled at build time.
+        if (BuildConfig.isAilyansEdition) {
+          configs.add(('supabase_url', state.config.supabaseUrl.trim()));
+          configs.add((
+            'supabase_anon_key',
+            state.config.supabaseAnonKey.trim(),
+          ));
+        }
 
         for (final (k, v) in configs) {
           await txn.rawInsert(
@@ -888,7 +906,8 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
         // triggers fire on the writes above, so clear those rows here.
         await txn.delete(
           '_sync_outbox',
-          where: "table_name = 'app_config' AND record_pk IN "
+          where:
+              "table_name = 'app_config' AND record_pk IN "
               "('supabase_url', 'supabase_anon_key', 'node_id')",
         );
       });
@@ -896,8 +915,9 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
       // Invalidate shellMetadataProvider so top-bar immediately displays the updated institution name & active session
       _ref?.invalidate(shellMetadataProvider);
       _ref?.invalidate(availableSessionsProvider);
-      final normalizedSession =
-          _normalizeSessionYr(state.config.defaultSessionYr.trim());
+      final normalizedSession = _normalizeSessionYr(
+        state.config.defaultSessionYr.trim(),
+      );
       _ref
           ?.read(studentListFiltersProvider.notifier)
           .setSessionYr(normalizedSession);
@@ -909,8 +929,9 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
       if (state.config.nodeId != oldConfig.nodeId) {
         await _configureNodeBlockRunner(state.config.nodeId);
       }
-      if (state.config.supabaseUrl != oldConfig.supabaseUrl ||
-          state.config.supabaseAnonKey != oldConfig.supabaseAnonKey) {
+      if (BuildConfig.isAilyansEdition &&
+          (state.config.supabaseUrl != oldConfig.supabaseUrl ||
+              state.config.supabaseAnonKey != oldConfig.supabaseAnonKey)) {
         await _reconfigureRunner();
       }
 
@@ -950,9 +971,10 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
 
   /// Reads outbox count and latest watermarks straight from SQLite.
   Future<({int pendingOutboxCount, String? lastPulledAt, String? lastPushedAt})>
-      _readSyncStats(Database db) async {
-    final outboxRows =
-        await db.rawQuery('SELECT COUNT(*) AS n FROM _sync_outbox');
+  _readSyncStats(Database db) async {
+    final outboxRows = await db.rawQuery(
+      'SELECT COUNT(*) AS n FROM _sync_outbox',
+    );
     final pending = (outboxRows.first['n'] as num?)?.toInt() ?? 0;
 
     final stateRows = await db.rawQuery(
@@ -990,10 +1012,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
   /// Force pushes every pending outbox row (retry counters reset first).
   Future<void> forcePushAll() async {
     if (state.isForcePushing) return;
-    state = state.copyWith(
-      isForcePushing: true,
-      errorMessage: () => null,
-    );
+    state = state.copyWith(isForcePushing: true, errorMessage: () => null);
     try {
       final result = await _forcePushRunner();
       await refreshSyncStats();
@@ -1021,10 +1040,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
   /// Force pulls every table from scratch (watermarks cleared first).
   Future<void> forcePullAll() async {
     if (state.isForcePulling) return;
-    state = state.copyWith(
-      isForcePulling: true,
-      errorMessage: () => null,
-    );
+    state = state.copyWith(isForcePulling: true, errorMessage: () => null);
     try {
       final result = await _forcePullRunner();
       await refreshSyncStats();

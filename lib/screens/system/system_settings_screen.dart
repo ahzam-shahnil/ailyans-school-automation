@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/config/build_config.dart';
 import '../../core/db/backup_service.dart';
 import '../../core/providers/app_version_provider.dart';
 import '../../core/providers/available_sessions_provider.dart';
@@ -1789,10 +1790,6 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
     SystemSettingsState state,
     SystemSettingsNotifier notifier,
   ) {
-    const nodeOptions = ['windows', 'android_a', 'android_b'];
-    final nodeValue = nodeOptions.contains(state.config.nodeId)
-        ? state.config.nodeId
-        : 'windows';
     final busy = state.isForcePushing || state.isForcePulling;
 
     if (!_cloudSyncStatsRefreshed) {
@@ -1802,6 +1799,15 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
         ref.read(systemSettingsProvider.notifier).refreshSyncStats();
       });
     }
+
+    if (!BuildConfig.isAilyansEdition) {
+      return _buildCleanCloudSync(state, notifier, busy: busy);
+    }
+
+    const nodeOptions = ['windows', 'android_a', 'android_b'];
+    final nodeValue = nodeOptions.contains(state.config.nodeId)
+        ? state.config.nodeId
+        : 'windows';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1963,6 +1969,79 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                     },
             ),
           ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCleanCloudSync(
+    SystemSettingsState state,
+    SystemSettingsNotifier notifier, {
+    required bool busy,
+  }) {
+    final activeTenantId = TenantStorage.resolveActiveTenantIdSync();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildSectionTitle(
+          'CLOUD SYNCHRONIZATION',
+          'Automated background sync with the central ByteWave cloud database.',
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceSubtle,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: AppColors.borderDefault),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildSyncStatRow('School Tenant ID', activeTenantId),
+              const SizedBox(height: 6.0),
+              _buildSyncStatRow('Device Node Block', state.config.nodeId),
+              const SizedBox(height: 6.0),
+              _buildSyncStatRow(
+                'Pending changes',
+                '${state.pendingOutboxCount}',
+              ),
+              const SizedBox(height: 6.0),
+              _buildSyncStatRow('Last pulled', state.lastPulledAt ?? 'never'),
+              const SizedBox(height: 6.0),
+              _buildSyncStatRow('Last pushed', state.lastPushedAt ?? 'never'),
+              const SizedBox(height: AppSpacing.xs),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.refresh, size: 16),
+                  label: const Text('Refresh Stats'),
+                  onPressed: busy ? null : notifier.refreshSyncStats,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.icon(
+            icon: const Icon(Icons.sync, size: 16),
+            label: const Text('Sync Now'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.brandPrimary,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: busy
+                ? null
+                : () async {
+                    await ref.read(syncPushProvider.notifier).triggerSync();
+                    if (mounted) {
+                      await notifier.refreshSyncStats();
+                    }
+                  },
+          ),
         ),
       ],
     );

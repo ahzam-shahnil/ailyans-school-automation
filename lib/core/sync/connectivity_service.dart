@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../config/build_config.dart';
 import '../db/database.dart';
 import 'supabase_client.dart';
 
@@ -12,7 +13,7 @@ class ConnectivityService {
   final Connectivity _connectivity;
 
   ConnectivityService({Connectivity? connectivity})
-      : _connectivity = connectivity ?? Connectivity();
+    : _connectivity = connectivity ?? Connectivity();
 
   /// Collapse connectivity_plus 6.x's List into a single "best" result.
   static ConnectivityResult _normalize(List<ConnectivityResult> results) {
@@ -25,11 +26,17 @@ class ConnectivityService {
 
   /// Supabase URL resolution order: live client, app_config, dart-define.
   static Future<String?> _supabaseUrl() async {
-    // 1. Active runtime URL from SupabaseClientWrapper (set before auth attempt)
+    // 1. Clean / SaaS builds strictly use central backend.
+    if (!BuildConfig.isAilyansEdition) {
+      final central = BuildConfig.centralSupabaseUrl.trim();
+      return central.isNotEmpty ? central : null;
+    }
+
+    // 2. Active runtime URL from SupabaseClientWrapper (set before auth attempt)
     final current = SupabaseClientWrapper.supabaseUrl?.trim();
     if (current != null && current.isNotEmpty) return current;
 
-    // 2. Persisted runtime override in SQLite app_config
+    // 3. Persisted runtime override in SQLite app_config (Ailyans only)
     try {
       final db = await DatabaseService.instance.database;
       final rows = await db.query(
@@ -44,8 +51,8 @@ class ConnectivityService {
       }
     } catch (_) {}
 
-    // 3. Compile-time dart-define fallback
-    const envUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: '');
+    // 4. Compile-time dart-define fallback
+    final envUrl = BuildConfig.centralSupabaseUrl.trim();
     if (envUrl.isNotEmpty) return envUrl;
 
     return null;
@@ -59,14 +66,15 @@ class ConnectivityService {
       // No URL configured (unit tests). Treat as reachable.
       return true;
     }
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 3);
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
     try {
       final uri = Uri.parse(url);
-      final request =
-          await client.headUrl(uri).timeout(const Duration(seconds: 3));
-      final response =
-          await request.close().timeout(const Duration(seconds: 3));
+      final request = await client
+          .headUrl(uri)
+          .timeout(const Duration(seconds: 3));
+      final response = await request.close().timeout(
+        const Duration(seconds: 3),
+      );
       // 200-499 means the endpoint answered (401 on the bare URL is still up).
       return response.statusCode < 500;
     } catch (_) {

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// G-10 Shot 3: build-time configuration switches for the ByteWave SaaS.
 ///
 /// The seed profile is selected at compile time via `--dart-define`:
@@ -15,11 +17,23 @@ class BuildConfig {
     defaultValue: 'clean',
   );
 
+  /// Test-only override for seed profile / edition checks.
+  @visibleForTesting
+  static bool? isAilyansEditionOverride;
+
   /// True when this build bundles the Ailyans production seed database.
-  static bool get isAilyansEdition => seedProfile == 'ailyans';
+  static bool get isAilyansEdition =>
+      isAilyansEditionOverride ?? (seedProfile == 'ailyans');
 
   /// True when this build uses the clean SaaS onboarding profile.
-  static bool get isSaasEdition => seedProfile == 'clean';
+  static bool get isSaasEdition => !isAilyansEdition;
+
+  /// Test-only overrides for central backend credentials.
+  @visibleForTesting
+  static String? centralSupabaseUrlOverride;
+
+  @visibleForTesting
+  static String? centralSupabaseAnonKeyOverride;
 
   /// G-10 Shot 5: Supabase project credentials bundled at build time.
   ///
@@ -27,16 +41,25 @@ class BuildConfig {
   ///     --dart-define=SUPABASE_URL=https://<project>.supabase.co \
   ///     --dart-define=SUPABASE_ANON_KEY=<anon-key>
   ///
-  /// Empty by default so open-source builds ship without credentials; the
-  /// runtime `app_config` SQLite values (set via Cloud Sync settings or
-  /// license activation) always take precedence when non-empty.
-  static const String supabaseUrl = String.fromEnvironment(
-    'SUPABASE_URL',
-    defaultValue: '',
-  );
+  /// For clean SaaS builds, these central credentials are bound at compile time
+  /// and cannot be overridden by client SQLite app_config values.
+  static String get centralSupabaseUrl =>
+      centralSupabaseUrlOverride ??
+      const String.fromEnvironment('SUPABASE_URL', defaultValue: '');
 
-  static const String supabaseAnonKey = String.fromEnvironment(
-    'SUPABASE_ANON_KEY',
-    defaultValue: '',
-  );
+  static String get centralSupabaseAnonKey =>
+      centralSupabaseAnonKeyOverride ??
+      const String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: '');
+
+  /// Backward-compatible aliases for existing callers.
+  static String get supabaseUrl => centralSupabaseUrl;
+  static String get supabaseAnonKey => centralSupabaseAnonKey;
+
+  /// Resets all testing overrides to their default state.
+  @visibleForTesting
+  static void resetForTesting() {
+    isAilyansEditionOverride = null;
+    centralSupabaseUrlOverride = null;
+    centralSupabaseAnonKeyOverride = null;
+  }
 }
