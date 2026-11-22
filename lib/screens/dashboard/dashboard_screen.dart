@@ -23,29 +23,25 @@ import '../../widgets/dashboard/snapshot_dialog.dart';
 import '../../widgets/reports/report_definition.dart';
 import '../../widgets/reports/report_preview_modal.dart';
 
-// ─── Shot 1a · Refined institutional palette (no neon pastels) ───────────────
-// Disciplined 4-accent system on crisp white cards with a deep-slate ink.
-const Color _inkPrimary = Color(0xFF0F172A); // headings & metrics · w800
-const Color _inkSubtitle = Color(0xFF334155); // w600 secondary lines
-const Color _cardBorder = Color(0xFFCBD5E1); // 1.5px card stroke
-const Color _bandSurface = Color(0xFFF8FAFC); // 40px header bands / footers
-const Color _bandBorder = Color(0xFFE2E8F0); // 1px footer top stroke
-// Oxford Navy — students, directory & admissions.
-const Color _navyAccent = Color(0xFF1D4ED8);
-const Color _navyDeep = Color(0xFF1E3A8A);
-const Color _navyBadge = Color(0xFFDBEAFE);
-// Forest Emerald — fee collection & recovered revenue.
-const Color _emeraldAccent = Color(0xFF047857);
-const Color _emeraldBright = Color(0xFF059669);
-const Color _emeraldBadge = Color(0xFFD1FAE5);
-// Institutional Indigo — monthly vouchers, exams & staff.
-const Color _indigoAccent = Color(0xFF3730A3);
-const Color _indigoBadge = Color(0xFFE0E7FF);
-// Amber / Crimson — attendance alerts & unpaid arrears.
-const Color _amberAccent = Color(0xFFB45309);
-const Color _amberBadge = Color(0xFFFEF3C7);
-const Color _crimsonAccent = Color(0xFFBE123C);
-const Color _crimsonBadge = Color(0xFFFFE4E6);
+// ─── Refined institutional palette with AppColors design tokens ───────────────
+const Color _inkPrimary = AppColors.textPrimary; // headings & metrics · w800
+const Color _inkSubtitle = AppColors.textSecondary; // w600 secondary lines
+const Color _cardBorder = AppColors.borderDefault; // 1px card stroke
+const Color _bandSurface = AppColors.surfaceSubtle; // header bands / footers
+const Color _bandBorder = AppColors.borderDefault; // 1px footer top stroke
+// Module accents
+const Color _navyAccent = AppColors.brandPrimary;
+const Color _navyDeep = AppColors.brandPrimary;
+const Color _navyBadge = AppColors.statusInfoBg;
+const Color _emeraldAccent = AppColors.statusSuccessText;
+const Color _emeraldBright = AppColors.chartEmerald;
+const Color _emeraldBadge = AppColors.statusSuccessBg;
+const Color _indigoAccent = AppColors.chartIndigo;
+const Color _indigoBadge = AppColors.accentLibrarySoftBg;
+const Color _amberAccent = AppColors.statusWarningText;
+const Color _amberBadge = AppColors.statusWarningBg;
+const Color _crimsonAccent = AppColors.statusErrorText;
+const Color _crimsonBadge = AppColors.statusErrorBg;
 
 class _CandidateModule {
   final String label;
@@ -765,36 +761,40 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       ],
     );
 
-    // Shot 1a: 4 tactile quick-launch buttons (46px, accent-filled).
+    // Tactile quick-launch buttons with clear primary vs secondary hierarchy.
     final quickLaunch = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         _buildTactileActionButton(
           label: 'Admit New Student',
           route: '/students/new',
-          accent: _navyAccent,
+          accent: AppColors.brandPrimary,
           icon: Icons.person_add_alt_1_outlined,
+          isPrimary: true,
         ),
         const SizedBox(width: 8),
         _buildTactileActionButton(
           label: 'Collect Fee Challan',
           route: '/fees/receipts',
-          accent: _emeraldAccent,
+          accent: AppColors.brandPrimary,
           icon: Icons.payments_outlined,
+          isPrimary: false,
         ),
         const SizedBox(width: 8),
         _buildTactileActionButton(
           label: 'Generate Vouchers',
           route: '/fees/vouchers',
-          accent: _indigoAccent,
+          accent: AppColors.brandPrimary,
           icon: Icons.receipt_long_outlined,
+          isPrimary: false,
         ),
         const SizedBox(width: 8),
         _buildTactileActionButton(
           label: 'Mark Attendance',
           route: '/attendance',
-          accent: _amberAccent,
+          accent: AppColors.brandPrimary,
           icon: Icons.fact_check_outlined,
+          isPrimary: false,
         ),
       ],
     );
@@ -841,45 +841,58 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     );
   }
 
-  /// Shot 1a: high-affordance 46px filled action button with icon, bold
-  /// label and a trailing arrow, wired to an existing navigation route.
+  /// High-affordance tactile action button wired to an existing navigation route.
+  /// [isPrimary] renders the prominent brand button, while secondary actions use
+  /// an institutional outlined/surface style to prevent competing calls to action.
   Widget _buildTactileActionButton({
     required String label,
     required String route,
     required Color accent,
     required IconData icon,
+    bool isPrimary = false,
   }) {
     return Material(
-      color: accent,
+      color: isPrimary ? accent : AppColors.surfaceRaised,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: () => context.go(route),
         borderRadius: BorderRadius.circular(8),
         child: Container(
-          height: 46,
+          height: 42,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isPrimary ? accent : AppColors.borderDefault,
+              width: 1.0,
+            ),
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 18, color: Colors.white),
+              Icon(
+                icon,
+                size: 16,
+                color: isPrimary ? Colors.white : AppColors.textPrimary,
+              ),
               const SizedBox(width: 8),
               Text(
                 label,
                 maxLines: 1,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: isPrimary ? FontWeight.w700 : FontWeight.w600,
+                  color: isPrimary ? Colors.white : AppColors.textPrimary,
                 ),
               ),
               const SizedBox(width: 6),
-              const Text(
+              Text(
                 '→',
                 style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: isPrimary ? Colors.white : AppColors.textMuted,
                 ),
               ),
             ],
@@ -908,8 +921,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       icon: Icons.groups_outlined,
       accentColor: _navyAccent,
       accentSoftBg: _navyBadge,
-      badgeText:
-          '${shellMeta?.studentCount ?? (metrics?.activeEnrollment ?? 0)} Total',
       value: '${metrics?.activeEnrollment ?? 0}',
       suffix: 'Students',
       subtitle:
@@ -936,7 +947,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       icon: Icons.payments_outlined,
       accentColor: _emeraldAccent,
       accentSoftBg: _emeraldBadge,
-      badgeText: "Today's Counter",
       value: 'Rs. ${currencyFormatter.format(todayCollected)}',
       monospace: true,
       subtitle: 'Daily Register',
@@ -1128,13 +1138,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   ),
                 ),
                 const SizedBox(width: 8),
-                _buildStatusPill(
-                  text: 'All Present Today',
-                  background: _indigoBadge,
-                  foreground: _indigoAccent,
-                  border: _indigoAccent.withValues(alpha: 0.25),
-                ),
-                const SizedBox(width: 10),
                 Text(
                   '${shellMeta?.staffCount ?? 5}',
                   style: AppTypography.display.copyWith(
@@ -1151,7 +1154,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             icon: Icons.badge_outlined,
             accentColor: _indigoAccent,
             accentSoftBg: _indigoBadge,
-            badgeText: 'All Present Today',
             value: '${shellMeta?.staffCount ?? 5}',
             subtitle: 'Teaching & Admin Staff',
             isLoading: isLoading,
@@ -1258,7 +1260,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     required IconData icon,
     required Color accentColor,
     required Color accentSoftBg,
-    required String badgeText,
+    String? badgeText,
     required String value,
     required String subtitle,
     required bool isLoading,
@@ -1295,14 +1297,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   child: Icon(icon, size: 14, color: accentColor),
                 ),
                 const Spacer(),
-                Flexible(
-                  child: _buildStatusPill(
-                    text: badgeText,
-                    background: accentSoftBg,
-                    foreground: accentColor,
-                    border: accentColor.withValues(alpha: 0.25),
+                if (badgeText != null && badgeText.isNotEmpty)
+                  Flexible(
+                    child: _buildStatusPill(
+                      text: badgeText,
+                      background: accentSoftBg,
+                      foreground: accentColor,
+                      border: accentColor.withValues(alpha: 0.25),
+                    ),
                   ),
-                ),
               ],
             ),
             if (isLoading)
@@ -1327,6 +1330,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                   fontSize: 22,
                                   fontWeight: FontWeight.w800,
                                   color: valueColor ?? _inkPrimary,
+                                  fontFeatures: const [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
                                 ),
                       ),
                     ),
@@ -1424,15 +1430,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   ),
                 ),
               ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: _buildStatusPill(
-                  text: badgeText,
-                  background: accentSoftBg,
-                  foreground: accentColor,
-                  border: accentColor.withValues(alpha: 0.25),
+              if (badgeText != null && badgeText.isNotEmpty) ...[
+                const SizedBox(width: 4),
+                Flexible(
+                  child: _buildStatusPill(
+                    text: badgeText,
+                    background: accentSoftBg,
+                    foreground: accentColor,
+                    border: accentColor.withValues(alpha: 0.25),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
           if (isLoading)
@@ -1457,6 +1465,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                 fontSize: 26,
                                 fontWeight: FontWeight.w800,
                                 color: valueColor ?? _inkPrimary,
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
                               ),
                     ),
                   ),
@@ -1614,13 +1625,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   ),
                 ),
               ),
-              const SizedBox(width: 4),
-              _buildStatusPill(
-                text: 'Class Attendance',
-                background: _amberBadge,
-                foreground: _amberAccent,
-                border: _amberAccent.withValues(alpha: 0.25),
-              ),
             ],
           ),
           if (isLoading)
@@ -1638,6 +1642,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
                         color: _inkPrimary,
+                        fontFeatures: const [
+                          ui.FontFeature.tabularFigures(),
+                        ],
                       ),
                     ),
                   ),
@@ -1878,8 +1885,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: _cardBorder, width: 1.5),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.borderDefault, width: 1.0),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Column(
@@ -1928,7 +1935,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: _cardBorder, width: 1.5),
+          border: Border.all(color: AppColors.borderDefault, width: 1.0),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(7),
@@ -2127,9 +2134,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     return _SurfaceCard(
       onTap: item.onTap,
       tooltip: '${item.title} (${item.badge})',
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
+        constraints: const BoxConstraints(minHeight: 40),
         child: Row(
           children: [
             Container(
@@ -2900,21 +2907,21 @@ class _StitchCardState extends State<_StitchCard> {
       height: widget.height,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: lifted ? AppColors.borderHover : _cardBorder,
-          width: 1.5,
+          color: lifted ? AppColors.borderHover : AppColors.borderDefault,
+          width: 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: lifted ? const Color(0x140F172A) : const Color(0x06000000),
-            blurRadius: lifted ? 16 : 4,
-            offset: lifted ? const Offset(0, 6) : const Offset(0, 1),
+            color: lifted ? const Color(0x140F172A) : const Color(0x04000000),
+            blurRadius: lifted ? 12 : 2,
+            offset: lifted ? const Offset(0, 4) : const Offset(0, 1),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(7),
         child: widget.height != null ? stack : IntrinsicHeight(child: stack),
       ),
     );
@@ -2924,7 +2931,7 @@ class _StitchCardState extends State<_StitchCard> {
         color: Colors.transparent,
         child: InkWell(
           onTap: widget.onTap,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           hoverColor: Colors.transparent,
           splashColor: widget.accentColor.withValues(alpha: 0.08),
           highlightColor: widget.accentColor.withValues(alpha: 0.04),
