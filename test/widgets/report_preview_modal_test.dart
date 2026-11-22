@@ -25,7 +25,7 @@ ReportRequest _createTestRequest() => ReportRequest(
 Future<void> _pumpModal(
   WidgetTester tester, {
   required Size size,
-  bool isLegacy = true,
+  bool isLegacy = false,
   bool simulateError = false,
 }) async {
   tester.view.physicalSize = size;
@@ -65,14 +65,14 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
-    debugIsLegacyWindowsOverride = true;
+    debugIsLegacyWindowsOverride = false;
   });
 
   tearDown(() {
     debugIsLegacyWindowsOverride = null;
   });
 
-  group('ReportPreviewModal Windows 8.1 In-App Preview & Toolbar', () {
+  group('ReportPreviewModal Non-Legacy In-App Preview & Toolbar', () {
     const testSizes = [
       Size(360, 800),
       Size(390, 844),
@@ -82,12 +82,12 @@ void main() {
 
     for (final size in testSizes) {
       testWidgets(
-        'Portrait/Landscape toggle and live PdfPreview render on Windows 8.1 (${size.width.toInt()}x${size.height.toInt()})',
+        'Portrait/Landscape toggle and live PdfPreview render on non-legacy (${size.width.toInt()}x${size.height.toInt()})',
         (tester) async {
-          await _pumpModal(tester, size: size, isLegacy: true);
+          await _pumpModal(tester, size: size, isLegacy: false);
           expect(tester.takeException(), isNull);
 
-          // In-app live preview must render on Windows 8.1
+          // In-app live preview must render on non-legacy
           expect(find.byType(PdfPreview), findsOneWidget);
 
           // On desktop (>= 1024), orientation toggle must render
@@ -101,14 +101,14 @@ void main() {
             expect(find.text('Landscape'), findsOneWidget);
           }
 
-          // Export PDF and Open PDF buttons remain available in toolbar
-          expect(
-            find.byKey(const ValueKey('report_toolbar_open')),
-            findsOneWidget,
-          );
+          // Export PDF and Print buttons in toolbar on non-legacy desktop
           if (isDesktop) {
             expect(
               find.byKey(const ValueKey('report_toolbar_export')),
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(const ValueKey('report_toolbar_print')),
               findsOneWidget,
             );
           }
@@ -124,7 +124,7 @@ void main() {
       await _pumpModal(
         tester,
         size: const Size(1366, 768),
-        isLegacy: true,
+        isLegacy: false,
         simulateError: true,
       );
 

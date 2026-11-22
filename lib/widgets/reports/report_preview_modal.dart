@@ -1171,6 +1171,10 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
       );
     }
 
+    if (_isLegacy) {
+      return _buildFallbackCard(state.bytes, null);
+    }
+
     // PDF preview
     _syncPdfPreviewBuilder(state.bytes);
     final pdfPreviewBuilder = _pdfPreviewBuilder;

@@ -25,7 +25,6 @@ ReportRequest _createTestRequest() => ReportRequest(
 Future<void> _pumpLegacyModal(
   WidgetTester tester, {
   required Size size,
-  bool simulateError = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -42,7 +41,6 @@ Future<void> _pumpLegacyModal(
                 ctx,
                 request: _createTestRequest(),
                 isLegacyWindowsOverride: true,
-                debugSimulatePdfPreviewError: simulateError,
               ),
               child: const Text('Open Modal'),
             ),
@@ -55,9 +53,6 @@ Future<void> _pumpLegacyModal(
   await tester.tap(find.text('Open Modal'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
-  if (simulateError) {
-    await tester.pump(const Duration(milliseconds: 500));
-  }
 }
 
 void main() {
@@ -71,7 +66,7 @@ void main() {
     debugIsLegacyWindowsOverride = null;
   });
 
-  group('ReportPreviewModal Live Preview on Windows 8.1', () {
+  group('ReportPreviewModal Windows 8.1 No-Preview Fallback & Orientation Toggle', () {
     const testSizes = [
       Size(360, 800), // Mobile narrow
       Size(390, 844), // Mobile standard
@@ -81,25 +76,36 @@ void main() {
 
     for (final size in testSizes) {
       testWidgets(
-        'PdfPreview and toolbar controls render with zero overflow on Windows 8.1 at ${size.width.toInt()}x${size.height.toInt()}',
+        'Fallback card renders with zero overflow and ZERO PdfPreview mounted on Windows 8.1 at ${size.width.toInt()}x${size.height.toInt()}',
         (WidgetTester tester) async {
           await _pumpLegacyModal(tester, size: size);
 
           expect(tester.takeException(), isNull);
 
-          // 1. In-app PdfPreview must ALWAYS be mounted on Windows 8.1
-          expect(find.byType(PdfPreview), findsOneWidget);
+          // 1. In-app PdfPreview must NEVER be mounted on Windows 8.1 (zero PdfPreview widgets)
+          expect(find.byType(PdfPreview), findsNothing);
 
-          // 2. Fallback error card must NOT be displayed when preview succeeds
+          // 2. Fallback message must be displayed
           expect(
             find.text(
               'In-app PDF preview could not be displayed. '
               'Use Export PDF or Open PDF to print from your PDF viewer.',
             ),
-            findsNothing,
+            findsOneWidget,
           );
 
-          // 3. Orientation toggle must render on desktop (>=1024)
+          // 3. Fallback card buttons (Open PDF, Export PDF, Close)
+          final legacyOpenBtn = find.byKey(const ValueKey('report_legacy_open'));
+          final legacyExportBtn =
+              find.byKey(const ValueKey('report_legacy_export'));
+          final legacyCloseBtn =
+              find.byKey(const ValueKey('report_legacy_close'));
+
+          expect(legacyOpenBtn, findsOneWidget);
+          expect(legacyExportBtn, findsOneWidget);
+          expect(legacyCloseBtn, findsOneWidget);
+
+          // 4. Orientation toggle must render on desktop (>=1024) and remain tappable
           final isDesktop = size.width >= 1024;
           final orientationToggle =
               find.byKey(const ValueKey('report_toolbar_orientation'));
@@ -107,13 +113,19 @@ void main() {
             expect(
               orientationToggle,
               findsOneWidget,
-              reason: 'Orientation toggle must be visible on Windows 8.1 desktop',
+              reason:
+                  'Orientation toggle must be visible on Windows 8.1 desktop',
             );
             expect(find.text('Portrait'), findsOneWidget);
             expect(find.text('Landscape'), findsOneWidget);
+
+            // Tap Landscape to verify toggle is functional
+            await tester.tap(find.text('Landscape'));
+            await tester.pump();
+            expect(find.byType(PdfPreview), findsNothing);
           }
 
-          // 4. Export PDF and Open PDF must remain available in the toolbar
+          // 5. Toolbar buttons
           final openBtn = find.byKey(const ValueKey('report_toolbar_open'));
           expect(
             openBtn,
@@ -131,34 +143,49 @@ void main() {
             );
           }
 
-          // 5. Close button must be present in toolbar
           final closeBtn = find.byKey(const ValueKey('report_toolbar_close'));
           expect(closeBtn, findsOneWidget);
 
-          // 6. Viewport containment
-          if (isDesktop) {
-            await tester.ensureVisible(openBtn);
-            await tester.pump();
-          }
+          // 6. Viewport containment for fallback card buttons
           final viewport = Rect.fromLTWH(0, 0, size.width, size.height);
-          final openRect = tester.getRect(openBtn);
-          final closeRect = tester.getRect(closeBtn);
+          final openRect = tester.getRect(legacyOpenBtn);
+          final exportRect = tester.getRect(legacyExportBtn);
+          final closeRect = tester.getRect(legacyCloseBtn);
 
           expect(
             viewport.contains(openRect.topLeft) &&
                 viewport.contains(openRect.bottomRight),
             isTrue,
-            reason: 'Open PDF button must be fully inside viewport at $size',
+            reason: 'Open PDF button on fallback card must be inside viewport at $size',
+          );
+          expect(
+            viewport.contains(exportRect.topLeft) &&
+                viewport.contains(exportRect.bottomRight),
+            isTrue,
+            reason: 'Export PDF button on fallback card must be inside viewport at $size',
           );
           expect(
             viewport.contains(closeRect.topLeft) &&
                 viewport.contains(closeRect.bottomRight),
             isTrue,
-            reason: 'Close button must be fully inside viewport at $size',
+            reason: 'Close button on fallback card must be inside viewport at $size',
           );
         },
       );
     }
+
+    testWidgets('Close button on fallback card dismisses the modal on Windows 8.1', (
+      tester,
+    ) async {
+      await _pumpLegacyModal(tester, size: const Size(1366, 768));
+
+      expect(find.byType(ReportPreviewModal), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('report_legacy_close')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ReportPreviewModal), findsNothing);
+    });
 
     testWidgets('Close button in toolbar dismisses the modal on Windows 8.1', (
       tester,
@@ -168,86 +195,6 @@ void main() {
       expect(find.byType(ReportPreviewModal), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('report_toolbar_close')));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ReportPreviewModal), findsNothing);
-    });
-  });
-
-  group('ReportPreviewModal Fallback Card on Render Error', () {
-    const testSizes = [
-      Size(360, 800),
-      Size(390, 844),
-      Size(414, 896),
-      Size(1366, 768),
-    ];
-
-    for (final size in testSizes) {
-      testWidgets(
-        'Fallback card renders with zero overflow on error at ${size.width.toInt()}x${size.height.toInt()}',
-        (WidgetTester tester) async {
-          await _pumpLegacyModal(tester, size: size, simulateError: true);
-
-          final exception = tester.takeException();
-          expect(exception, isNotNull);
-
-          // 1. Fallback message must be visible
-          expect(
-            find.text(
-              'In-app PDF preview could not be displayed. '
-              'Use Export PDF or Open PDF to print from your PDF viewer.',
-            ),
-            findsOneWidget,
-          );
-
-          // 2. Open PDF, Export PDF, and Close buttons on fallback card
-          final openBtn = find.byKey(const ValueKey('report_legacy_open'));
-          final exportBtn = find.byKey(const ValueKey('report_legacy_export'));
-          final closeBtn = find.byKey(const ValueKey('report_legacy_close'));
-
-          expect(openBtn, findsOneWidget);
-          expect(exportBtn, findsOneWidget);
-          expect(closeBtn, findsOneWidget);
-
-          // 3. Containment
-          final viewport = Rect.fromLTWH(0, 0, size.width, size.height);
-          final openRect = tester.getRect(openBtn);
-          final exportRect = tester.getRect(exportBtn);
-          final closeRect = tester.getRect(closeBtn);
-
-          expect(
-            viewport.contains(openRect.topLeft) &&
-                viewport.contains(openRect.bottomRight),
-            isTrue,
-          );
-          expect(
-            viewport.contains(exportRect.topLeft) &&
-                viewport.contains(exportRect.bottomRight),
-            isTrue,
-          );
-          expect(
-            viewport.contains(closeRect.topLeft) &&
-                viewport.contains(closeRect.bottomRight),
-            isTrue,
-          );
-        },
-      );
-    }
-
-    testWidgets('Close button on fallback card dismisses the modal', (
-      tester,
-    ) async {
-      await _pumpLegacyModal(
-        tester,
-        size: const Size(1366, 768),
-        simulateError: true,
-      );
-
-      tester.takeException();
-
-      expect(find.byType(ReportPreviewModal), findsOneWidget);
-
-      await tester.tap(find.byKey(const ValueKey('report_legacy_close')));
       await tester.pumpAndSettle();
 
       expect(find.byType(ReportPreviewModal), findsNothing);
