@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers/permission_matrix_provider.dart';
 import '../../core/providers/session_provider.dart';
 import '../../core/providers/user_management_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/input_formatters.dart';
 import '../../core/utils/responsive_breakpoints.dart';
@@ -132,21 +133,31 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
   }
 
   Future<void> _confirmDeactivate(User user) async {
+    final sem = context.sem;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Deactivate Operator Account'),
+        backgroundColor: sem.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: BorderSide(color: sem.borderSubtle),
+        ),
+        title: Text(
+          'Deactivate Operator Account',
+          style: AppTypography.h3.copyWith(color: sem.textPrimary),
+        ),
         content: Text(
           'Are you sure you want to deactivate operator ${user.name}? They will not be able to log in until reactivated.',
+          style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text('Cancel', style: TextStyle(color: sem.textSecondary)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.statusErrorText,
+              backgroundColor: sem.danger.fg,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -171,6 +182,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(userManagementProvider);
     final notifier = ref.read(userManagementProvider.notifier);
+    final sem = context.sem;
 
     // Sync form whenever selectedUser or isCreatingNew changes
     ref.listen<UserManagementState>(userManagementProvider, (prev, next) {
@@ -178,7 +190,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(next.toast!),
-            backgroundColor: AppColors.statusSuccessText,
+            backgroundColor: context.sem.success.fg,
             duration: const Duration(seconds: 3),
           ),
         );
@@ -230,7 +242,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
         child: ResponsiveBreakpoints.isMobile(context)
             ? _buildMobileLayout(context, state, notifier)
             : Scaffold(
-                backgroundColor: AppColors.surface,
+                backgroundColor: sem.surfaceCanvas,
                 body: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -241,7 +253,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                     ),
 
                     // Pane Divider
-                    Container(width: 1.0, color: AppColors.borderDefault),
+                    Container(width: 1.0, color: sem.borderSubtle),
 
                     // Right Pane (Detail, 45% width)
                     Expanded(
@@ -260,6 +272,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     UserManagementState state,
     UserManagementNotifier notifier,
   ) {
+    final sem = context.sem;
     final filtered = state.filteredUsers;
 
     return Column(
@@ -271,9 +284,9 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
             horizontal: AppSpacing.md,
             vertical: AppSpacing.sm,
           ),
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceRaised,
-            border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
+          decoration: BoxDecoration(
+            color: sem.surfaceCard,
+            border: Border(bottom: BorderSide(color: sem.borderSubtle)),
           ),
           child: Row(
             children: [
@@ -285,6 +298,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                   style: AppTypography.h3.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 14.0,
+                    color: sem.textPrimary,
                   ),
                 ),
               ),
@@ -295,16 +309,16 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                   vertical: 2.0,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
+                  color: sem.surfaceSunken,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Text(
                   '${state.users.length}',
                   style: AppTypography.monospace.copyWith(
                     fontSize: 11.0,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
               ),
@@ -312,6 +326,8 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                 icon: const Icon(Icons.settings_outlined, size: 16),
                 label: const Text('Settings'),
                 style: OutlinedButton.styleFrom(
+                  foregroundColor: sem.textPrimary,
+                  side: BorderSide(color: sem.borderSubtle),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8.0,
                     vertical: 8.0,
@@ -324,8 +340,8 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                 icon: const Icon(Icons.person_add, size: 16),
                 label: const Text('New User (Ctrl+N)'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.brandPrimary,
-                  foregroundColor: Colors.white,
+                  backgroundColor: sem.brandPrimary,
+                  foregroundColor: sem.onBrand,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14.0,
                     vertical: 8.0,
@@ -340,20 +356,18 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
         // Search Bar
         Container(
           padding: const EdgeInsets.all(AppSpacing.sm),
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           child: TextField(
             controller: _searchController,
             onChanged: notifier.setSearchQuery,
+            style: TextStyle(color: sem.textPrimary),
             decoration: InputDecoration(
               hintText: 'Filter users by name or designation...',
-              prefixIcon: const Icon(
-                Icons.search,
-                size: 18,
-                color: AppColors.textMuted,
-              ),
+              hintStyle: TextStyle(color: sem.textMuted),
+              prefixIcon: Icon(Icons.search, size: 18, color: sem.textMuted),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear, size: 16),
+                      icon: Icon(Icons.clear, size: 16, color: sem.textMuted),
                       onPressed: () {
                         _searchController.clear();
                         notifier.setSearchQuery('');
@@ -375,11 +389,11 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
             horizontal: AppSpacing.md,
             vertical: 8.0,
           ),
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceSubtle,
+          decoration: BoxDecoration(
+            color: sem.surfaceSunken,
             border: Border(
-              top: BorderSide(color: AppColors.borderDefault),
-              bottom: BorderSide(color: AppColors.borderDefault),
+              top: BorderSide(color: sem.borderSubtle),
+              bottom: BorderSide(color: sem.borderSubtle),
             ),
           ),
           child: Row(
@@ -390,7 +404,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                   'ID',
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
               ),
@@ -400,7 +414,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                   'Name',
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
               ),
@@ -410,7 +424,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                   'Role / Designation',
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
               ),
@@ -420,7 +434,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                   'Mobile',
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
               ),
@@ -430,7 +444,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                   'Status',
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -442,14 +456,14 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
         // Operator List Table Body
         Expanded(
           child: state.isLoading
-              ? const Center(child: CircularProgressIndicator())
+              ? Center(
+                  child: CircularProgressIndicator(color: sem.brandPrimary),
+                )
               : filtered.isEmpty
               ? Center(
                   child: Text(
                     'No operators match search criteria',
-                    style: AppTypography.body.copyWith(
-                      color: AppColors.textMuted,
-                    ),
+                    style: AppTypography.body.copyWith(color: sem.textMuted),
                   ),
                 )
               : ListView.builder(
@@ -461,9 +475,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                         state.selectedUser?.id == user.id;
 
                     return Material(
-                      color: isSelected
-                          ? AppColors.brandPrimary.withValues(alpha: 0.08)
-                          : Colors.transparent,
+                      color: isSelected ? sem.brandSoft : Colors.transparent,
                       child: InkWell(
                         onTap: () => notifier.selectUser(user),
                         child: Container(
@@ -473,12 +485,10 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                           ),
                           decoration: BoxDecoration(
                             border: Border(
-                              bottom: const BorderSide(
-                                color: AppColors.borderSubtle,
-                              ),
+                              bottom: BorderSide(color: sem.borderSubtle),
                               left: isSelected
-                                  ? const BorderSide(
-                                      color: AppColors.brandPrimary,
+                                  ? BorderSide(
+                                      color: sem.brandPrimary,
                                       width: 3.0,
                                     )
                                   : BorderSide.none,
@@ -493,7 +503,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                                   '#${user.id}',
                                   style: AppTypography.monospace.copyWith(
                                     fontSize: 12.0,
-                                    color: AppColors.textMuted,
+                                    color: sem.textMuted,
                                   ),
                                 ),
                               ),
@@ -508,8 +518,8 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                                         ? FontWeight.w700
                                         : FontWeight.w600,
                                     color: isSelected
-                                        ? AppColors.brandPrimary
-                                        : AppColors.textPrimary,
+                                        ? sem.brandPrimary
+                                        : sem.textPrimary,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -520,7 +530,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                                 flex: 3,
                                 child: Row(
                                   children: [
-                                    _buildRoleBadge(user.userLevel),
+                                    _buildRoleBadge(user.userLevel, sem),
                                     if (user.designation != null &&
                                         user.designation!.isNotEmpty) ...[
                                       const SizedBox(width: 6.0),
@@ -529,7 +539,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                                           user.designation!,
                                           style: AppTypography.bodySmall
                                               .copyWith(
-                                                color: AppColors.textSecondary,
+                                                color: sem.textSecondary,
                                               ),
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -546,7 +556,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                                   user.mobile1 ?? '—',
                                   style: AppTypography.monospace.copyWith(
                                     fontSize: 12.0,
-                                    color: AppColors.textSecondary,
+                                    color: sem.textSecondary,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -563,15 +573,15 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                                     ),
                                     decoration: BoxDecoration(
                                       color: user.isActive
-                                          ? AppColors.statusSuccessBg
-                                          : AppColors.surfaceSubtle,
+                                          ? sem.success.bg
+                                          : sem.surfaceSunken,
                                       borderRadius: BorderRadius.circular(
                                         AppRadius.sm,
                                       ),
                                       border: Border.all(
                                         color: user.isActive
-                                            ? AppColors.statusSuccessBorder
-                                            : AppColors.borderDefault,
+                                            ? sem.success.border
+                                            : sem.borderSubtle,
                                       ),
                                     ),
                                     child: Text(
@@ -580,8 +590,8 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                                         fontWeight: FontWeight.w600,
                                         fontSize: 11.0,
                                         color: user.isActive
-                                            ? AppColors.statusSuccessText
-                                            : AppColors.textMuted,
+                                            ? sem.success.fg
+                                            : sem.textMuted,
                                       ),
                                     ),
                                   ),
@@ -599,22 +609,29 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     );
   }
 
-  Widget _buildRoleBadge(int level) {
+  Widget _buildRoleBadge(int level, AppSemanticColors sem) {
     final label = level == 1
         ? 'Admin'
         : level == 2
         ? 'Operator'
         : 'Guest';
-    final color = level == 1
-        ? AppColors.brandPrimary
-        : level == 2
-        ? AppColors.brandSecondary
-        : AppColors.textMuted;
+    final Color bgColor;
+    final Color textColor;
+    if (level == 1) {
+      bgColor = sem.brandSoft;
+      textColor = sem.brandSoftText;
+    } else if (level == 2) {
+      bgColor = sem.info.bg;
+      textColor = sem.info.fg;
+    } else {
+      bgColor = sem.surfaceSunken;
+      textColor = sem.textMuted;
+    }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: bgColor,
         borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Text(
@@ -622,7 +639,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
         style: AppTypography.bodySmall.copyWith(
           fontSize: 10.5,
           fontWeight: FontWeight.w600,
-          color: color,
+          color: textColor,
         ),
       ),
     );
@@ -633,6 +650,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     UserManagementState state,
     UserManagementNotifier notifier,
   ) {
+    final sem = context.sem;
     final user = state.selectedUser;
     final isNew = state.isCreatingNew;
 
@@ -651,20 +669,17 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
       children: [
         // Detail Header
         AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
             vertical: AppSpacing.sm,
           ),
           decoration: BoxDecoration(
-            color: isNew
-                ? AppColors.brandPrimary.withValues(alpha: 0.08)
-                : AppColors.surfaceRaised,
+            color: isNew ? sem.brandSoft : sem.surfaceCard,
             border: isNew
-                ? Border.all(color: AppColors.brandPrimary, width: 1.0)
-                : const Border(
-                    bottom: BorderSide(color: AppColors.borderDefault),
-                  ),
+                ? Border.all(color: sem.brandPrimary, width: 1.0)
+                : Border(bottom: BorderSide(color: sem.borderSubtle)),
           ),
           child: Row(
             children: [
@@ -676,9 +691,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                   style: AppTypography.h3.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 14.0,
-                    color: isNew
-                        ? AppColors.brandPrimary
-                        : AppColors.textPrimary,
+                    color: isNew ? sem.brandPrimary : sem.textPrimary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -689,6 +702,8 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                   icon: const Icon(Icons.security, size: 16),
                   label: const Text('Permissions Matrix'),
                   style: OutlinedButton.styleFrom(
+                    foregroundColor: sem.textPrimary,
+                    side: BorderSide(color: sem.borderSubtle),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12.0,
                       vertical: 6.0,
@@ -712,27 +727,26 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
               horizontal: AppSpacing.md,
               vertical: 8.0,
             ),
-            color: AppColors.statusErrorBg,
+            decoration: BoxDecoration(
+              color: sem.danger.bg,
+              border: Border(bottom: BorderSide(color: sem.danger.border)),
+            ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.error_outline,
-                  size: 18,
-                  color: AppColors.statusErrorText,
-                ),
+                Icon(Icons.error_outline, size: 18, color: sem.danger.fg),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Text(
                     state.errorMessage!,
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.statusErrorText,
+                      color: sem.danger.fg,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.close, size: 16),
-                  color: AppColors.statusErrorText,
+                  color: sem.danger.fg,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   onPressed: notifier.clearErrorMessage,
@@ -744,7 +758,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
         // Scrollable Form Fields
         Expanded(
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
+            duration: const Duration(milliseconds: 120),
             child: SingleChildScrollView(
               key: ValueKey(
                 '${state.isCreatingNew}-${state.selectedUser?.id ?? "new"}',
@@ -799,7 +813,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                               'Branch Identifier',
                               style: AppTypography.bodySmall.copyWith(
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
+                                color: sem.textSecondary,
                               ),
                             ),
                             const SizedBox(height: 4.0),
@@ -807,7 +821,9 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                               key: ValueKey(initialBranchVal),
                               initialValue: initialBranchVal,
                               isExpanded: true,
+                              dropdownColor: sem.surfaceCard,
                               menuMaxHeight: 400,
+                              style: TextStyle(color: sem.textPrimary),
                               decoration: const InputDecoration(
                                 isDense: true,
                                 contentPadding: EdgeInsets.symmetric(
@@ -820,7 +836,9 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                                   value: b,
                                   child: Text(
                                     b,
-                                    style: AppTypography.bodySmall,
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: sem.textPrimary,
+                                    ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 );
@@ -877,17 +895,19 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                               'Password *',
                               style: AppTypography.bodySmall.copyWith(
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
+                                color: sem.textSecondary,
                               ),
                             ),
                             const SizedBox(height: 4.0),
                             TextField(
                               controller: _pwdController,
                               obscureText: _obscurePassword,
+                              style: TextStyle(color: sem.textPrimary),
                               decoration: InputDecoration(
                                 hintText: isNew
                                     ? 'Enter initial password (min 8 chars)'
                                     : '•••••••• (Leave blank to keep existing)',
+                                hintStyle: TextStyle(color: sem.textMuted),
                                 isDense: true,
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: AppSpacing.sm,
@@ -899,7 +919,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                                         ? Icons.visibility
                                         : Icons.visibility_off,
                                     size: 18,
-                                    color: AppColors.textMuted,
+                                    color: sem.textMuted,
                                   ),
                                   onPressed: () {
                                     setState(() {
@@ -921,7 +941,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                               'Account Status',
                               style: AppTypography.bodySmall.copyWith(
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
+                                color: sem.textSecondary,
                               ),
                             ),
                             const SizedBox(height: 4.0),
@@ -931,13 +951,11 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                                 horizontal: AppSpacing.sm,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.surfaceRaised,
+                                color: sem.surfaceSunken,
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.md,
                                 ),
-                                border: Border.all(
-                                  color: AppColors.borderDefault,
-                                ),
+                                border: Border.all(color: sem.borderSubtle),
                               ),
                               child: Row(
                                 children: [
@@ -949,15 +967,15 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                                       style: AppTypography.bodySmall.copyWith(
                                         fontWeight: FontWeight.w600,
                                         color: _isActive
-                                            ? AppColors.statusSuccessText
-                                            : AppColors.textMuted,
+                                            ? sem.success.fg
+                                            : sem.textMuted,
                                       ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                   Switch(
                                     value: _isActive,
-                                    activeThumbColor: AppColors.brandPrimary,
+                                    activeThumbColor: sem.brandPrimary,
                                     onChanged: (val) {
                                       setState(() {
                                         _isActive = val;
@@ -982,7 +1000,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                         'User Role Level *',
                         style: AppTypography.bodySmall.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 4.0),
@@ -992,20 +1010,32 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                           vertical: 4.0,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceRaised,
+                          color: sem.surfaceSunken,
                           borderRadius: BorderRadius.circular(AppRadius.md),
-                          border: Border.all(color: AppColors.borderDefault),
+                          border: Border.all(color: sem.borderSubtle),
                         ),
                         child: Row(
                           children: [
                             Expanded(
-                              child: _buildRadioOption('Level 1 (Admin)', 1),
+                              child: _buildRadioOption(
+                                'Level 1 (Admin)',
+                                1,
+                                sem,
+                              ),
                             ),
                             Expanded(
-                              child: _buildRadioOption('Level 2 (Operator)', 2),
+                              child: _buildRadioOption(
+                                'Level 2 (Operator)',
+                                2,
+                                sem,
+                              ),
                             ),
                             Expanded(
-                              child: _buildRadioOption('Level 3 (Guest)', 3),
+                              child: _buildRadioOption(
+                                'Level 3 (Guest)',
+                                3,
+                                sem,
+                              ),
                             ),
                           ],
                         ),
@@ -1043,9 +1073,9 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
             horizontal: AppSpacing.md,
             vertical: 6.0,
           ),
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceRaised,
-            border: Border(top: BorderSide(color: AppColors.borderDefault)),
+          decoration: BoxDecoration(
+            color: sem.surfaceCard,
+            border: Border(top: BorderSide(color: sem.borderSubtle)),
           ),
           child: Wrap(
             spacing: 8.0,
@@ -1059,8 +1089,8 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                   icon: const Icon(Icons.person_off, size: 16),
                   label: const Text('Deactivate User'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.statusErrorText,
-                    side: const BorderSide(color: AppColors.statusErrorBorder),
+                    foregroundColor: sem.danger.fg,
+                    side: BorderSide(color: sem.danger.border),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12.0,
                       vertical: 6.0,
@@ -1071,6 +1101,10 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
 
               // Cancel Button
               OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: sem.textPrimary,
+                  side: BorderSide(color: sem.borderSubtle),
+                ),
                 onPressed: () {
                   setState(() {
                     _syncForm(state);
@@ -1082,19 +1116,19 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
               // Save User CTA
               ElevatedButton.icon(
                 icon: state.isSaving
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 14,
                         height: 14,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: sem.onBrand,
                         ),
                       )
                     : const Icon(Icons.save, size: 16),
                 label: const Text('Save User (Ctrl+S)'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.brandPrimary,
-                  foregroundColor: Colors.white,
+                  backgroundColor: sem.brandPrimary,
+                  foregroundColor: sem.onBrand,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16.0,
                     vertical: 8.0,
@@ -1109,7 +1143,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     );
   }
 
-  Widget _buildRadioOption(String label, int value) {
+  Widget _buildRadioOption(String label, int value, AppSemanticColors sem) {
     final isSelected = _userLevel == value;
     return InkWell(
       onTap: () {
@@ -1128,12 +1162,10 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSelected
-                      ? AppColors.brandPrimary
-                      : AppColors.borderDefault,
+                  color: isSelected ? sem.brandPrimary : sem.borderSubtle,
                   width: isSelected ? 4.0 : 1.5,
                 ),
-                color: Colors.white,
+                color: sem.surfaceCard,
               ),
             ),
             const SizedBox(width: 6.0),
@@ -1142,9 +1174,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                 label,
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                  color: isSelected
-                      ? AppColors.textPrimary
-                      : AppColors.textSecondary,
+                  color: isSelected ? sem.textPrimary : sem.textSecondary,
                   fontSize: 11.5,
                 ),
                 overflow: TextOverflow.ellipsis,
@@ -1164,6 +1194,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     int maxLines = 1,
     FocusNode? focusNode,
   }) {
+    final sem = context.sem;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1171,7 +1202,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           label,
           style: AppTypography.bodySmall.copyWith(
             fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
           ),
         ),
         const SizedBox(height: 4.0),
@@ -1180,8 +1211,10 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           focusNode: focusNode,
           maxLines: maxLines,
           inputFormatters: inputFormatters,
+          style: TextStyle(color: sem.textPrimary),
           decoration: InputDecoration(
             hintText: hint,
+            hintStyle: TextStyle(color: sem.textMuted),
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.sm,
@@ -1201,11 +1234,12 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     UserManagementState state,
     UserManagementNotifier notifier,
   ) {
+    final sem = context.sem;
     final totalUsers = state.users.length;
     final adminUsers = state.users.where((u) => u.userLevel == 1).length;
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      backgroundColor: sem.surfaceCanvas,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -1253,6 +1287,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     int totalUsers,
     int adminUsers,
   ) {
+    final sem = context.sem;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1260,7 +1295,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           'OPERATOR DIRECTORY',
           style: AppTypography.h2.copyWith(
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: sem.textPrimary,
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -1273,8 +1308,8 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                 label: 'TOTAL OPERATORS',
                 value: '$totalUsers Accounts',
                 icon: Icons.people_outline,
-                accentColor: AppColors.accentDashboard,
-                accentSoftBg: AppColors.accentDashboardSoftBg,
+                accentColor: sem.brandPrimary,
+                accentSoftBg: sem.brandSoft,
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -1283,8 +1318,8 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                 label: 'SUPERADMINS',
                 value: '$adminUsers Level 1',
                 icon: Icons.admin_panel_settings_outlined,
-                accentColor: AppColors.accentDashboard,
-                accentSoftBg: AppColors.accentDashboardSoftBg,
+                accentColor: sem.brandPrimary,
+                accentSoftBg: sem.brandSoft,
               ),
             ),
           ],
@@ -1294,35 +1329,28 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
   }
 
   Widget _buildMobileSearchBar(UserManagementNotifier notifier) {
+    final sem = context.sem;
     return Container(
       height: 44,
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: TextField(
         controller: _searchController,
-        style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+        style: TextStyle(fontSize: 13, color: sem.textPrimary),
         decoration: InputDecoration(
           isDense: true,
           hintText: 'Search operators by name or designation...',
           hintStyle: AppTypography.bodySmall.copyWith(
-            color: AppColors.textMuted,
+            color: sem.textMuted,
             fontSize: 12,
           ),
-          prefixIcon: const Icon(
-            Icons.search,
-            size: 18,
-            color: AppColors.textSecondary,
-          ),
+          prefixIcon: Icon(Icons.search, size: 18, color: sem.textSecondary),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
-                  icon: const Icon(
-                    Icons.clear,
-                    size: 16,
-                    color: AppColors.textSecondary,
-                  ),
+                  icon: Icon(Icons.clear, size: 16, color: sem.textSecondary),
                   padding: EdgeInsets.zero,
                   onPressed: () {
                     _searchController.clear();
@@ -1349,41 +1377,32 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     String message,
     UserManagementNotifier notifier,
   ) {
+    final sem = context.sem;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm,
         vertical: 8.0,
       ),
       decoration: BoxDecoration(
-        color: AppColors.statusErrorBg,
+        color: sem.danger.bg,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: AppColors.statusErrorText.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: sem.danger.border),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline,
-            size: 16,
-            color: AppColors.statusErrorText,
-          ),
+          Icon(Icons.error_outline, size: 16, color: sem.danger.fg),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
               message,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusErrorText,
+                color: sem.danger.fg,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           IconButton(
-            icon: const Icon(
-              Icons.close,
-              size: 16,
-              color: AppColors.statusErrorText,
-            ),
+            icon: Icon(Icons.close, size: 16, color: sem.danger.fg),
             splashRadius: 12,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
@@ -1399,6 +1418,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     UserManagementState state,
     UserManagementNotifier notifier,
   ) {
+    final sem = context.sem;
     final users = state.filteredUsers;
     if (users.isEmpty) {
       return Center(
@@ -1406,7 +1426,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Text(
             'No operators match search criteria',
-            style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+            style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
           ),
         ),
       );
@@ -1422,12 +1442,12 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
             !state.isCreatingNew && state.selectedUser?.id == u.id;
         final initials = u.name.trim().isNotEmpty
             ? u.name
-                .trim()
-                .split(' ')
-                .map((s) => s.isNotEmpty ? s[0] : '')
-                .take(2)
-                .join()
-                .toUpperCase()
+                  .trim()
+                  .split(' ')
+                  .map((s) => s.isNotEmpty ? s[0] : '')
+                  .take(2)
+                  .join()
+                  .toUpperCase()
             : 'U';
         final levelLabel = u.userLevel == 1
             ? 'SuperAdmin'
@@ -1439,25 +1459,19 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md),
             side: BorderSide(
-              color: isSelected
-                  ? AppColors.accentDashboard
-                  : AppColors.borderDefault,
+              color: isSelected ? sem.brandPrimary : sem.borderSubtle,
               width: isSelected ? 1.5 : 1.0,
             ),
           ),
           elevation: 0,
-          color: isSelected
-              ? AppColors.accentDashboardSoftBg
-              : AppColors.surfaceRaised,
+          color: isSelected ? sem.brandSoft : sem.surfaceCard,
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
                   width: 3.5,
-                  color: isSelected
-                      ? AppColors.accentDashboard
-                      : Colors.transparent,
+                  color: isSelected ? sem.brandPrimary : Colors.transparent,
                 ),
                 Expanded(
                   child: InkWell(
@@ -1473,15 +1487,15 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                           CircleAvatar(
                             radius: 18,
                             backgroundColor: isSelected
-                                ? AppColors.accentDashboard
-                                : AppColors.accentDashboardSoftBg,
+                                ? sem.brandPrimary
+                                : sem.brandSoft,
                             child: Text(
                               initials,
                               style: AppTypography.bodySmall.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: isSelected
-                                    ? Colors.white
-                                    : AppColors.accentDashboard,
+                                    ? sem.onBrand
+                                    : sem.brandPrimary,
                               ),
                             ),
                           ),
@@ -1497,7 +1511,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                                     fontWeight: isSelected
                                         ? FontWeight.bold
                                         : FontWeight.w600,
-                                    color: AppColors.textPrimary,
+                                    color: sem.textPrimary,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -1508,7 +1522,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                                       ? u.designation!
                                       : '—',
                                   style: AppTypography.bodySmall.copyWith(
-                                    color: AppColors.textSecondary,
+                                    color: sem.textSecondary,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -1522,8 +1536,8 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                             variant: u.userLevel == 1
                                 ? MobileStatusVariant.info
                                 : (u.userLevel == 2
-                                    ? MobileStatusVariant.success
-                                    : MobileStatusVariant.neutral),
+                                      ? MobileStatusVariant.success
+                                      : MobileStatusVariant.neutral),
                           ),
                         ],
                       ),
@@ -1543,6 +1557,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     UserManagementState state,
     UserManagementNotifier notifier,
   ) {
+    final sem = context.sem;
     final title = state.isCreatingNew
         ? 'NEW OPERATOR ACCOUNT'
         : 'OPERATOR DETAILS (#${state.selectedUser?.id ?? ""})';
@@ -1550,9 +1565,9 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1560,7 +1575,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           Text(
             title,
             style: AppTypography.label.copyWith(
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
               letterSpacing: 0.5,
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -1574,7 +1589,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           TextField(
             controller: _nameController,
             focusNode: _nameFocusNode,
-            style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 13, color: sem.textPrimary),
             decoration: _mobileInputDecoration('Operator full name'),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -1584,7 +1599,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           const SizedBox(height: 4),
           TextField(
             controller: _desigController,
-            style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 13, color: sem.textPrimary),
             decoration: _mobileInputDecoration('e.g. Accounts Officer'),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -1595,7 +1610,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           TextField(
             controller: _cnicController,
             inputFormatters: const [CnicInputFormatter()],
-            style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 13, color: sem.textPrimary),
             decoration: _mobileInputDecoration('38302-XXXXXXX-X'),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -1610,13 +1625,13 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           TextField(
             controller: _pwdController,
             obscureText: _obscurePassword,
-            style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 13, color: sem.textPrimary),
             decoration: _mobileInputDecoration('Enter password').copyWith(
               suffixIcon: IconButton(
                 icon: Icon(
                   _obscurePassword ? Icons.visibility : Icons.visibility_off,
                   size: 18,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
                 onPressed: () {
                   setState(() {
@@ -1636,56 +1651,56 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
             alignment: AlignmentDirectional.centerStart,
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
-              color: AppColors.surfaceRaised,
+              color: sem.surfaceCard,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.borderDefault),
+              border: Border.all(color: sem.borderSubtle),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<int>(
                 value: _userLevel,
                 isExpanded: true,
                 isDense: true,
-                dropdownColor: AppColors.surfaceRaised,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
+                dropdownColor: sem.surfaceCard,
+                style: TextStyle(
+                  color: sem.textPrimary,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
                 selectedItemBuilder: (ctx) => [
-                  const Align(
+                  Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
                       'Level 1 - Administrator',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  const Align(
+                  Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
                       'Level 2 - Operator',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  const Align(
+                  Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
                       'Level 3 - Reader',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1695,7 +1710,9 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                 items: const [
                   DropdownMenuItem(
                     value: 1,
-                    child: Text('Level 1 - Administrator (Full System Control)'),
+                    child: Text(
+                      'Level 1 - Administrator (Full System Control)',
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 2,
@@ -1730,10 +1747,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                     TextField(
                       controller: _mobile1Controller,
                       inputFormatters: const [MobileInputFormatter()],
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: TextStyle(fontSize: 13, color: sem.textPrimary),
                       decoration: _mobileInputDecoration('03XX-XXXXXXX'),
                     ),
                   ],
@@ -1749,10 +1763,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                     TextField(
                       controller: _mobile2Controller,
                       inputFormatters: const [MobileInputFormatter()],
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: TextStyle(fontSize: 13, color: sem.textPrimary),
                       decoration: _mobileInputDecoration('Optional'),
                     ),
                   ],
@@ -1767,7 +1778,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           const SizedBox(height: 4),
           TextField(
             controller: _addressController,
-            style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 13, color: sem.textPrimary),
             decoration: _mobileInputDecoration('House / street details'),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -1780,9 +1791,9 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
             alignment: AlignmentDirectional.centerStart,
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
-              color: AppColors.surfaceRaised,
+              color: sem.surfaceCard,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.borderDefault),
+              border: Border.all(color: sem.borderSubtle),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
@@ -1791,9 +1802,9 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                     : (state.branches.isNotEmpty ? state.branches.first : null),
                 isExpanded: true,
                 isDense: true,
-                dropdownColor: AppColors.surfaceRaised,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
+                dropdownColor: sem.surfaceCard,
+                style: TextStyle(
+                  color: sem.textPrimary,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1804,8 +1815,8 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                       b,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: sem.textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1813,10 +1824,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                   );
                 }).toList(),
                 items: state.branches.map((b) {
-                  return DropdownMenuItem(
-                    value: b,
-                    child: Text(b),
-                  );
+                  return DropdownMenuItem(value: b, child: Text(b));
                 }).toList(),
                 onChanged: (val) {
                   if (val != null) {
@@ -1838,12 +1846,12 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                 'Active Status',
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                 ),
               ),
               Switch(
                 value: _isActive,
-                activeThumbColor: AppColors.accentDashboard,
+                activeThumbColor: sem.brandPrimary,
                 onChanged: (val) {
                   setState(() {
                     _isActive = val;
@@ -1866,8 +1874,8 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                 icon: const Icon(Icons.security, size: 16),
                 label: const Text('Configure Permissions'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.accentDashboard,
-                  foregroundColor: AppColors.textOnPrimary,
+                  backgroundColor: sem.brandPrimary,
+                  foregroundColor: sem.onBrand,
                 ),
               ),
             ),
@@ -1882,27 +1890,28 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
       label,
       style: AppTypography.bodySmall.copyWith(
         fontWeight: FontWeight.w600,
-        color: AppColors.textSecondary,
+        color: context.sem.textSecondary,
       ),
     );
   }
 
   InputDecoration _mobileInputDecoration(String hint) {
+    final sem = context.sem;
     return InputDecoration(
       isDense: true,
       hintText: hint,
       hintStyle: AppTypography.bodySmall.copyWith(
-        color: AppColors.textMuted,
+        color: sem.textMuted,
         fontSize: 13,
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: const BorderSide(color: AppColors.borderDefault),
+        borderSide: BorderSide(color: sem.borderSubtle),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: const BorderSide(color: AppColors.borderDefault),
+        borderSide: BorderSide(color: sem.borderSubtle),
       ),
     );
   }
@@ -1912,6 +1921,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     UserManagementState state,
     UserManagementNotifier notifier,
   ) {
+    final sem = context.sem;
     return Container(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.md,
@@ -1919,9 +1929,9 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
         AppSpacing.md,
         MediaQuery.of(context).padding.bottom + AppSpacing.xs,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: Row(
         children: [
@@ -1935,6 +1945,10 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                   'New User (Ctrl+N)',
                   style: TextStyle(fontSize: 12),
                 ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: sem.textPrimary,
+                  side: BorderSide(color: sem.borderSubtle),
+                ),
               ),
             ),
           ),
@@ -1946,25 +1960,22 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
               child: ElevatedButton.icon(
                 onPressed: state.isSaving ? null : _submitForm,
                 icon: state.isSaving
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 14,
                         height: 14,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: sem.onBrand,
                         ),
                       )
                     : const Icon(Icons.save, size: 18),
                 label: const Text(
                   'Save User (Ctrl+S)',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.accentDashboard,
-                  foregroundColor: AppColors.textOnPrimary,
+                  backgroundColor: sem.brandPrimary,
+                  foregroundColor: sem.onBrand,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.md),

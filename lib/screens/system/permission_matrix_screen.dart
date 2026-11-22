@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers/permission_matrix_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../models/access_object.dart';
@@ -34,25 +35,35 @@ class _PermissionMatrixScreenState
   Future<void> _saveRights() async {
     final state = ref.read(permissionMatrixProvider);
     final notifier = ref.read(permissionMatrixProvider.notifier);
+    final sem = context.sem;
 
     // If 0 modules are selected, confirm with warning dialog
     if (state.selectedObjIds.isEmpty) {
       final proceed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Confirm No Access'),
-          content: const Text(
+          backgroundColor: sem.surfaceCard,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            side: BorderSide(color: sem.borderSubtle),
+          ),
+          title: Text(
+            'Confirm No Access',
+            style: AppTypography.h3.copyWith(color: sem.textPrimary),
+          ),
+          content: Text(
             'User will have no access to any module. Proceed?',
+            style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
+              child: Text('Cancel', style: TextStyle(color: sem.textSecondary)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.brandPrimary,
-                foregroundColor: Colors.white,
+                backgroundColor: sem.brandPrimary,
+                foregroundColor: sem.onBrand,
               ),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: const Text('Proceed'),
@@ -66,10 +77,10 @@ class _PermissionMatrixScreenState
     final success = await notifier.saveRights();
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('User Rights updated successfully'),
-          backgroundColor: AppColors.statusSuccessText,
-          duration: Duration(seconds: 3),
+        SnackBar(
+          content: const Text('User Rights updated successfully'),
+          backgroundColor: sem.success.fg,
+          duration: const Duration(seconds: 3),
         ),
       );
       context.go('/system/users');
@@ -80,6 +91,7 @@ class _PermissionMatrixScreenState
   Widget build(BuildContext context) {
     final state = ref.watch(permissionMatrixProvider);
     final notifier = ref.read(permissionMatrixProvider.notifier);
+    final sem = context.sem;
 
     return CallbackShortcuts(
       bindings: {
@@ -91,253 +103,273 @@ class _PermissionMatrixScreenState
         child: ResponsiveBreakpoints.isMobile(context)
             ? _buildMobileLayout(context, state, notifier)
             : Scaffold(
-                backgroundColor: AppColors.surface,
+                backgroundColor: sem.surfaceCanvas,
                 body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Top Header Bar
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm,
-                ),
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceRaised,
-                  border: Border(
-                    bottom: BorderSide(color: AppColors.borderDefault),
-                  ),
-                ),
-                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.arrow_back, size: 16),
-                      label: const Text('Back to Users'),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12.0,
-                          vertical: 6.0,
+                    // Top Header Bar
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                      decoration: BoxDecoration(
+                        color: sem.surfaceCard,
+                        border: Border(
+                          bottom: BorderSide(color: sem.borderSubtle),
                         ),
                       ),
-                      onPressed: () => context.go('/system/users'),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          Text(
-                            'USER ACCESS CONTROL MATRIX',
-                            style: AppTypography.h3.copyWith(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 14.0,
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.arrow_back, size: 16),
+                            label: const Text('Back to Users'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: sem.textPrimary,
+                              side: BorderSide(color: sem.borderSubtle),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12.0,
+                                vertical: 6.0,
+                              ),
+                            ),
+                            onPressed: () => context.go('/system/users'),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'USER ACCESS CONTROL MATRIX',
+                                  style: AppTypography.h3.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14.0,
+                                    color: sem.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 2.0),
+                                Text(
+                                  'Operator: ${state.targetUserName}  |  Designation: ${state.targetUserDesignation}  |  Role: Level ${state.targetUserLevel}',
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: sem.textSecondary,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 2.0),
-                          Text(
-                            'Operator: ${state.targetUserName}  |  Designation: ${state.targetUserDesignation}  |  Role: Level ${state.targetUserLevel}',
-                            style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w500,
+                          const SizedBox(width: AppSpacing.md),
+                          // Summary Badge
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10.0,
+                              vertical: 4.0,
                             ),
-                            overflow: TextOverflow.ellipsis,
+                            decoration: BoxDecoration(
+                              color: sem.brandSoft,
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
+                              border: Border.all(color: sem.brandSoftBorder),
+                            ),
+                            child: Text(
+                              '${state.selectedObjIds.length} of ${state.allModules.length} Modules Authorized',
+                              style: AppTypography.bodySmall.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: sem.brandSoftText,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: sem.textPrimary,
+                              side: BorderSide(color: sem.borderSubtle),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10.0,
+                                vertical: 6.0,
+                              ),
+                            ),
+                            onPressed: notifier.selectAll,
+                            child: const Text('Select All'),
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: sem.textPrimary,
+                              side: BorderSide(color: sem.borderSubtle),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10.0,
+                                vertical: 6.0,
+                              ),
+                            ),
+                            onPressed: notifier.deselectAll,
+                            child: const Text('Deselect All'),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.md),
-                    // Summary Badge
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10.0,
-                        vertical: 4.0,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.brandPrimary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                        border: Border.all(
-                          color: AppColors.brandPrimary.withValues(alpha: 0.2),
-                        ),
-                      ),
-                      child: Text(
-                        '${state.selectedObjIds.length} of ${state.allModules.length} Modules Authorized',
-                        style: AppTypography.bodySmall.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.brandPrimary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10.0,
-                          vertical: 6.0,
-                        ),
-                      ),
-                      onPressed: notifier.selectAll,
-                      child: const Text('Select All'),
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10.0,
-                          vertical: 6.0,
-                        ),
-                      ),
-                      onPressed: notifier.deselectAll,
-                      child: const Text('Deselect All'),
-                    ),
-                  ],
-                ),
-              ),
 
-              // Inline Error Message
-              if (state.errorMessage != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: 8.0,
-                  ),
-                  color: AppColors.statusErrorBg,
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.error_outline,
-                        size: 18,
-                        color: AppColors.statusErrorText,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Expanded(
-                        child: Text(
-                          state.errorMessage!,
-                          style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.statusErrorText,
-                            fontWeight: FontWeight.w600,
+                    // Inline Error Message
+                    if (state.errorMessage != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: 8.0,
+                        ),
+                        decoration: BoxDecoration(
+                          color: sem.danger.bg,
+                          border: Border(
+                            bottom: BorderSide(color: sem.danger.border),
                           ),
                         ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close, size: 16),
-                        color: AppColors.statusErrorText,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        onPressed: notifier.clearErrorMessage,
-                      ),
-                    ],
-                  ),
-                ),
-
-              // Category Checklist Area (Internal Scroll)
-              Expanded(
-                child: state.isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : SingleChildScrollView(
-                        padding: const EdgeInsets.all(AppSpacing.md),
                         child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Column 1: Categories 1, 2, 3
+                            Icon(
+                              Icons.error_outline,
+                              size: 18,
+                              color: sem.danger.fg,
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
                             Expanded(
-                              child: Column(
-                                children: [
-                                  _buildCategoryCard(
-                                    moduleCategories[0],
-                                    state,
-                                    notifier,
-                                  ),
-                                  const SizedBox(height: AppSpacing.md),
-                                  _buildCategoryCard(
-                                    moduleCategories[1],
-                                    state,
-                                    notifier,
-                                  ),
-                                  const SizedBox(height: AppSpacing.md),
-                                  _buildCategoryCard(
-                                    moduleCategories[2],
-                                    state,
-                                    notifier,
-                                  ),
-                                ],
+                              child: Text(
+                                state.errorMessage!,
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: sem.danger.fg,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                            const SizedBox(width: AppSpacing.md),
-
-                            // Column 2: Categories 4, 5, 6
-                            Expanded(
-                              child: Column(
-                                children: [
-                                  _buildCategoryCard(
-                                    moduleCategories[3],
-                                    state,
-                                    notifier,
-                                  ),
-                                  const SizedBox(height: AppSpacing.md),
-                                  _buildCategoryCard(
-                                    moduleCategories[4],
-                                    state,
-                                    notifier,
-                                  ),
-                                  const SizedBox(height: AppSpacing.md),
-                                  _buildCategoryCard(
-                                    moduleCategories[5],
-                                    state,
-                                    notifier,
-                                  ),
-                                ],
-                              ),
+                            IconButton(
+                              icon: const Icon(Icons.close, size: 16),
+                              color: sem.danger.fg,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              onPressed: notifier.clearErrorMessage,
                             ),
                           ],
                         ),
                       ),
-              ),
 
-              // Pinned Bottom Action Bar (52px height)
-              Container(
-                height: 52.0,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceRaised,
-                  border: Border(
-                    top: BorderSide(color: AppColors.borderDefault),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Spacer(),
-                    OutlinedButton(
-                      onPressed: () => context.go('/system/users'),
-                      child: const Text('Cancel'),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    ElevatedButton.icon(
-                      icon: state.isSaving
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
+                    // Category Checklist Area (Internal Scroll)
+                    Expanded(
+                      child: state.isLoading
+                          ? Center(
                               child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
+                                color: sem.brandPrimary,
                               ),
                             )
-                          : const Icon(Icons.save, size: 16),
-                      label: const Text('Save Access Rights (Ctrl+S)'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.brandPrimary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16.0,
-                          vertical: 8.0,
+                          : SingleChildScrollView(
+                              padding: const EdgeInsets.all(AppSpacing.md),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Column 1: Categories 1, 2, 3
+                                  Expanded(
+                                    child: Column(
+                                      children: [
+                                        _buildCategoryCard(
+                                          moduleCategories[0],
+                                          state,
+                                          notifier,
+                                        ),
+                                        const SizedBox(height: AppSpacing.md),
+                                        _buildCategoryCard(
+                                          moduleCategories[1],
+                                          state,
+                                          notifier,
+                                        ),
+                                        const SizedBox(height: AppSpacing.md),
+                                        _buildCategoryCard(
+                                          moduleCategories[2],
+                                          state,
+                                          notifier,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+
+                                  // Column 2: Categories 4, 5, 6
+                                  Expanded(
+                                    child: Column(
+                                      children: [
+                                        _buildCategoryCard(
+                                          moduleCategories[3],
+                                          state,
+                                          notifier,
+                                        ),
+                                        const SizedBox(height: AppSpacing.md),
+                                        _buildCategoryCard(
+                                          moduleCategories[4],
+                                          state,
+                                          notifier,
+                                        ),
+                                        const SizedBox(height: AppSpacing.md),
+                                        _buildCategoryCard(
+                                          moduleCategories[5],
+                                          state,
+                                          notifier,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                    ),
+
+                    // Pinned Bottom Action Bar (52px height)
+                    Container(
+                      height: 52.0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                      ),
+                      decoration: BoxDecoration(
+                        color: sem.surfaceCard,
+                        border: Border(
+                          top: BorderSide(color: sem.borderSubtle),
                         ),
                       ),
-                      onPressed: state.isSaving ? null : _saveRights,
+                      child: Row(
+                        children: [
+                          const Spacer(),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: sem.textPrimary,
+                              side: BorderSide(color: sem.borderSubtle),
+                            ),
+                            onPressed: () => context.go('/system/users'),
+                            child: const Text('Cancel'),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          ElevatedButton.icon(
+                            icon: state.isSaving
+                                ? SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: sem.onBrand,
+                                    ),
+                                  )
+                                : const Icon(Icons.save, size: 16),
+                            label: const Text('Save Access Rights (Ctrl+S)'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: sem.brandPrimary,
+                              foregroundColor: sem.onBrand,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16.0,
+                                vertical: 8.0,
+                              ),
+                            ),
+                            onPressed: state.isSaving ? null : _saveRights,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -347,15 +379,16 @@ class _PermissionMatrixScreenState
     PermissionMatrixState state,
     PermissionMatrixNotifier notifier,
   ) {
+    final sem = context.sem;
     final modules = state.allModules
         .where((m) => category.objIds.contains(m.objId))
         .toList();
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -366,15 +399,13 @@ class _PermissionMatrixScreenState
               horizontal: AppSpacing.sm,
               vertical: 8.0,
             ),
-            decoration: const BoxDecoration(
-              color: AppColors.surfaceSubtle,
-              borderRadius: BorderRadius.only(
+            decoration: BoxDecoration(
+              color: sem.surfaceSunken,
+              borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(AppRadius.md),
                 topRight: Radius.circular(AppRadius.md),
               ),
-              border: Border(
-                bottom: BorderSide(color: AppColors.borderDefault),
-              ),
+              border: Border(bottom: BorderSide(color: sem.borderSubtle)),
             ),
             child: Row(
               children: [
@@ -382,16 +413,14 @@ class _PermissionMatrixScreenState
                   category.title,
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.brandPrimary,
+                    color: sem.brandPrimary,
                     letterSpacing: 0.5,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Text(
                   '(${modules.length} Modules)',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textMuted,
-                  ),
+                  style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
                 ),
               ],
             ),
@@ -417,6 +446,7 @@ class _PermissionMatrixScreenState
     bool isChecked,
     PermissionMatrixNotifier notifier,
   ) {
+    final sem = context.sem;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -430,7 +460,7 @@ class _PermissionMatrixScreenState
             children: [
               Checkbox(
                 value: isChecked,
-                activeColor: AppColors.brandPrimary,
+                activeColor: sem.brandPrimary,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 visualDensity: VisualDensity.compact,
                 onChanged: (_) => notifier.toggleModule(module.objId),
@@ -441,9 +471,7 @@ class _PermissionMatrixScreenState
                   '${module.displayName} (${module.objName} - #${module.objId})',
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: isChecked ? FontWeight.w600 : FontWeight.normal,
-                    color: isChecked
-                        ? AppColors.textPrimary
-                        : AppColors.textSecondary,
+                    color: isChecked ? sem.textPrimary : sem.textSecondary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -463,8 +491,9 @@ class _PermissionMatrixScreenState
     PermissionMatrixState state,
     PermissionMatrixNotifier notifier,
   ) {
+    final sem = context.sem;
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      backgroundColor: sem.surfaceCanvas,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -507,11 +536,12 @@ class _PermissionMatrixScreenState
     PermissionMatrixState state,
     PermissionMatrixNotifier notifier,
   ) {
+    final sem = context.sem;
     return Row(
       children: [
         IconButton(
           onPressed: () => context.go('/system/users'),
-          icon: const Icon(Icons.arrow_back, size: 20),
+          icon: Icon(Icons.arrow_back, size: 20, color: sem.textPrimary),
           visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(),
@@ -527,7 +557,7 @@ class _PermissionMatrixScreenState
                 style: AppTypography.h2.copyWith(
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -536,7 +566,7 @@ class _PermissionMatrixScreenState
               Text(
                 'Operator: ${state.targetUserName}  |  Level ${state.targetUserLevel}',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -549,6 +579,7 @@ class _PermissionMatrixScreenState
   }
 
   Widget _buildMobileKpiStrip(PermissionMatrixState state) {
+    final sem = context.sem;
     return Row(
       children: [
         Expanded(
@@ -556,8 +587,8 @@ class _PermissionMatrixScreenState
             label: 'AUTHORIZED',
             value: '${state.selectedObjIds.length} Modules',
             icon: Icons.check_circle_outline,
-            accentColor: AppColors.accentDashboard,
-            accentSoftBg: AppColors.accentDashboardSoftBg,
+            accentColor: sem.brandPrimary,
+            accentSoftBg: sem.brandSoft,
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -566,8 +597,8 @@ class _PermissionMatrixScreenState
             label: 'TOTAL OBJECTS',
             value: '${state.allModules.length} Modules',
             icon: Icons.shield_outlined,
-            accentColor: AppColors.accentDashboard,
-            accentSoftBg: AppColors.accentDashboardSoftBg,
+            accentColor: sem.brandPrimary,
+            accentSoftBg: sem.brandSoft,
           ),
         ),
       ],
@@ -579,12 +610,13 @@ class _PermissionMatrixScreenState
     PermissionMatrixState state,
     PermissionMatrixNotifier notifier,
   ) {
+    final sem = context.sem;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Row(
         children: [
@@ -592,6 +624,10 @@ class _PermissionMatrixScreenState
             child: SizedBox(
               height: 40,
               child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: sem.textPrimary,
+                  side: BorderSide(color: sem.borderSubtle),
+                ),
                 onPressed: notifier.selectAll,
                 child: const Text('Select All', style: TextStyle(fontSize: 12)),
               ),
@@ -602,8 +638,15 @@ class _PermissionMatrixScreenState
             child: SizedBox(
               height: 40,
               child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: sem.textPrimary,
+                  side: BorderSide(color: sem.borderSubtle),
+                ),
                 onPressed: notifier.deselectAll,
-                child: const Text('Deselect All', style: TextStyle(fontSize: 12)),
+                child: const Text(
+                  'Deselect All',
+                  style: TextStyle(fontSize: 12),
+                ),
               ),
             ),
           ),
@@ -611,8 +654,15 @@ class _PermissionMatrixScreenState
           SizedBox(
             height: 40,
             child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: sem.textPrimary,
+                side: BorderSide(color: sem.borderSubtle),
+              ),
               onPressed: () => context.go('/system/users'),
-              child: const Text('Back to Users', style: TextStyle(fontSize: 12)),
+              child: const Text(
+                'Back to Users',
+                style: TextStyle(fontSize: 12),
+              ),
             ),
           ),
         ],
@@ -621,28 +671,23 @@ class _PermissionMatrixScreenState
   }
 
   Widget _buildMobileZeroAccessWarning() {
+    final sem = context.sem;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.statusWarningBg,
+        color: sem.warning.bg,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: AppColors.statusWarningText.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: sem.warning.border),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.warning_amber_rounded,
-            size: 18,
-            color: AppColors.statusWarningText,
-          ),
+          Icon(Icons.warning_amber_rounded, size: 18, color: sem.warning.fg),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'User will have no access to any module.',
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusWarningText,
+                color: sem.warning.fg,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -656,41 +701,32 @@ class _PermissionMatrixScreenState
     String message,
     PermissionMatrixNotifier notifier,
   ) {
+    final sem = context.sem;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm,
         vertical: 8.0,
       ),
       decoration: BoxDecoration(
-        color: AppColors.statusErrorBg,
+        color: sem.danger.bg,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: AppColors.statusErrorText.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: sem.danger.border),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline,
-            size: 16,
-            color: AppColors.statusErrorText,
-          ),
+          Icon(Icons.error_outline, size: 16, color: sem.danger.fg),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
               message,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusErrorText,
+                color: sem.danger.fg,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           IconButton(
-            icon: const Icon(
-              Icons.close,
-              size: 16,
-              color: AppColors.statusErrorText,
-            ),
+            icon: Icon(Icons.close, size: 16, color: sem.danger.fg),
             splashRadius: 12,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
@@ -705,10 +741,13 @@ class _PermissionMatrixScreenState
     PermissionMatrixState state,
     PermissionMatrixNotifier notifier,
   ) {
+    final sem = context.sem;
     if (state.isLoading) {
-      return const Padding(
-        padding: EdgeInsets.all(AppSpacing.xl),
-        child: Center(child: CircularProgressIndicator()),
+      return Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Center(
+          child: CircularProgressIndicator(color: sem.brandPrimary),
+        ),
       );
     }
 
@@ -728,9 +767,9 @@ class _PermissionMatrixScreenState
           margin: const EdgeInsets.only(bottom: AppSpacing.sm),
           padding: const EdgeInsets.all(AppSpacing.sm),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -745,7 +784,7 @@ class _PermissionMatrixScreenState
                         fontWeight: FontWeight.w700,
                         fontSize: 11,
                         letterSpacing: 0.5,
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -756,13 +795,13 @@ class _PermissionMatrixScreenState
                     variant: authorizedCount == modules.length
                         ? MobileStatusVariant.success
                         : (authorizedCount > 0
-                            ? MobileStatusVariant.warning
-                            : MobileStatusVariant.neutral),
+                              ? MobileStatusVariant.warning
+                              : MobileStatusVariant.neutral),
                   ),
                 ],
               ),
               const SizedBox(height: AppSpacing.xs),
-              const Divider(height: 1, color: AppColors.borderDefault),
+              Divider(height: 1, color: sem.borderSubtle),
               const SizedBox(height: AppSpacing.xs),
               ...modules.map((m) {
                 final isChecked = state.selectedObjIds.contains(m.objId);
@@ -773,14 +812,12 @@ class _PermissionMatrixScreenState
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                     side: BorderSide(
                       color: isChecked
-                          ? AppColors.accentDashboard.withValues(alpha: 0.4)
-                          : AppColors.borderDefault,
+                          ? sem.brandPrimary.withValues(alpha: 0.4)
+                          : sem.borderSubtle,
                     ),
                   ),
                   elevation: 0,
-                  color: isChecked
-                      ? AppColors.accentDashboardSoftBg
-                      : AppColors.surfaceCanvas,
+                  color: isChecked ? sem.brandSoft : sem.surfaceCanvas,
                   child: IntrinsicHeight(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -788,7 +825,7 @@ class _PermissionMatrixScreenState
                         Container(
                           width: 3.5,
                           color: isChecked
-                              ? AppColors.accentDashboard
+                              ? sem.brandPrimary
                               : Colors.transparent,
                         ),
                         Expanded(
@@ -814,25 +851,25 @@ class _PermissionMatrixScreenState
                                                 ? FontWeight.w600
                                                 : FontWeight.normal,
                                             fontSize: 13,
-                                            color: AppColors.textPrimary,
+                                            color: sem.textPrimary,
                                           ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                         Text(
                                           '#${m.objId} · ${m.objName}',
-                                          style:
-                                              AppTypography.monospace.copyWith(
-                                            fontSize: 10,
-                                            color: AppColors.textMuted,
-                                          ),
+                                          style: AppTypography.monospace
+                                              .copyWith(
+                                                fontSize: 10,
+                                                color: sem.textMuted,
+                                              ),
                                         ),
                                       ],
                                     ),
                                   ),
                                   Checkbox(
                                     value: isChecked,
-                                    activeColor: AppColors.accentDashboard,
+                                    activeColor: sem.brandPrimary,
                                     materialTapTargetSize:
                                         MaterialTapTargetSize.shrinkWrap,
                                     visualDensity: VisualDensity.compact,
@@ -861,6 +898,7 @@ class _PermissionMatrixScreenState
     PermissionMatrixState state,
     PermissionMatrixNotifier notifier,
   ) {
+    final sem = context.sem;
     return Container(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.md,
@@ -868,21 +906,21 @@ class _PermissionMatrixScreenState
         AppSpacing.md,
         MediaQuery.of(context).padding.bottom + AppSpacing.xs,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: SizedBox(
         height: 48,
         child: ElevatedButton.icon(
           onPressed: state.isSaving ? null : _saveRights,
           icon: state.isSaving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 14,
                   height: 14,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: sem.onBrand,
                   ),
                 )
               : const Icon(Icons.save, size: 18),
@@ -891,8 +929,8 @@ class _PermissionMatrixScreenState
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.accentDashboard,
-            foregroundColor: AppColors.textOnPrimary,
+            backgroundColor: sem.brandPrimary,
+            foregroundColor: sem.onBrand,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.md),
