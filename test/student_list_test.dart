@@ -210,7 +210,7 @@ void main() {
       // Header and badge
       expect(find.text('Students'), findsOneWidget);
       expect(find.text('10 Active Students'), findsOneWidget);
-      expect(find.text('Export CSV'), findsOneWidget);
+      expect(find.text('Export CSV'), findsNothing);
       expect(find.text('+ New Student (Ctrl+N)'), findsOneWidget);
 
       // Verify all 10 students rendered

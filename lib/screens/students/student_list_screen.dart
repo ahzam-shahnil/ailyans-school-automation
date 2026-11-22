@@ -148,32 +148,6 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     }
   }
 
-  void _onExportCsv(List<StudentListRow> students) {
-    if (students.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No students to export')),
-      );
-      return;
-    }
-    final buffer = StringBuffer();
-    buffer.writeln('RegID,StudentName,FatherName,ClassSec,RollNo,Status');
-    for (final s in students) {
-      buffer.writeln(
-        '${s.stuRegId},"${s.fullName}","${s.fatherName ?? ""}",${s.classSecDisplay},${s.rollNo ?? ""},${s.status}',
-      );
-    }
-    Clipboard.setData(ClipboardData(text: buffer.toString()));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Exported ${students.length} students to CSV (copied to clipboard)',
-        ),
-        backgroundColor: AppColors.statusSuccessText,
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
   /// Pill-shaped row action button used in the Actions column ("View" and
   /// "Edit"). Large-enough touch target with high-contrast label for older
   /// users; [isPrimary] renders the filled brand pill, otherwise a grey
@@ -637,26 +611,6 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                 minimumSize: const Size(0, 40),
                               ),
                             ),
-                          OutlinedButton.icon(
-                            onPressed: () => _onExportCsv(allStudents),
-                            icon: const Icon(
-                              Icons.download_outlined,
-                              size: 16.0,
-                            ),
-                            label: const Text('Export CSV'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.textPrimary,
-                              side: const BorderSide(
-                                color: AppColors.borderDefault,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.md,
-                                ),
-                              ),
-                              minimumSize: const Size(0, 40),
-                            ),
-                          ),
                           // G-10 Shot 9: Sync & Refresh (two-phase local read
                           // + cloud sync + post-pull re-read).
                           IconButton(
@@ -2105,7 +2059,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
             ),
             const SizedBox(height: 8.0),
 
-            // Grid Row 2: Status (flex: 5) + Reset (flex: 3) + CSV (flex: 3)
+            // Grid Row 2: Status + Reset Filters
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -2121,9 +2075,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    // Status Dropdown (flex: 4)
+                    // Status Dropdown
                     Expanded(
-                      flex: 4,
                       child: SizedBox(
                         height: 44.0,
                         child: Container(
@@ -2189,9 +2142,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                     ),
                     const SizedBox(width: 8.0),
 
-                    // Reset Filters Button (flex: 4)
+                    // Reset Filters Button
                     Expanded(
-                      flex: 4,
                       child: SizedBox(
                         height: 44.0,
                         child: OutlinedButton(
@@ -2215,52 +2167,6 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                 fontSize: 11,
                               ),
                             ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8.0),
-
-                    // CSV Button (flex: 3, dark slate 0xFF334155)
-                    Expanded(
-                      flex: 3,
-                      child: SizedBox(
-                        height: 44.0,
-                        child: ElevatedButton.icon(
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Export coming in Phase 2'),
-                                duration: Duration(seconds: 2),
-                              ),
-                            );
-                          },
-                          icon: const Icon(
-                            Icons.download_outlined,
-                            size: 15.0,
-                            color: Colors.white,
-                          ),
-                          label: const Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                'CSV',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              Offstage(offstage: true, child: Text('Export CSV')),
-                            ],
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF334155),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            elevation: 0,
                           ),
                         ),
                       ),
