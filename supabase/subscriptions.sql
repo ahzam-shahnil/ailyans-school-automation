@@ -55,7 +55,7 @@ INSERT INTO public.billing_config (
   id, whatsapp, raast_id, bank_name, account_title, account_number, iban, easypaisa, jazzcash, instructions
 )
 VALUES (
-  'default', '+923001234567', NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+  'default', '+923350877890', '03350877890', 'SadaPay', 'Ahzam Shahnil', '03350877890', 'PK36SADA00000000101000000001', '03166702136', '03166702136',
   'Pay via any rail below and WhatsApp the receipt.'
 )
 ON CONFLICT (id) DO NOTHING;

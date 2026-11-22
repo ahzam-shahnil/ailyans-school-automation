@@ -3,8 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config/build_config.dart';
+import '../../core/providers/billing_config_provider.dart';
 import '../../core/providers/license_provider.dart';
 import '../../core/sync/sync_provider.dart';
 import '../../core/theme/app_theme_tokens.dart';
@@ -25,8 +27,6 @@ class _LicenseEntryScreenState extends ConsumerState<LicenseEntryScreen> {
   bool _isValidating = false;
   String? _error;
 
-  static const _contactUrl = 'https://www.linkedin.com/company/bytewaves';
-
   @override
   void initState() {
     super.initState();
@@ -34,6 +34,9 @@ class _LicenseEntryScreenState extends ConsumerState<LicenseEntryScreen> {
     // onboarding flow can be bypassed quickly during testing.
     if (BuildConfig.isAilyansEdition) {
       _keyCtrl.text = LicenseNotifier.trialKey;
+    }
+    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+      ref.read(billingConfigProvider.notifier).refresh();
     }
   }
 
@@ -95,16 +98,50 @@ class _LicenseEntryScreenState extends ConsumerState<LicenseEntryScreen> {
     context.go('/login');
   }
 
-  void _onContactByteWave() {
-    // url_launcher is not part of the locked Shot 4 dependency set; surface
-    // the link through a SnackBar instead. TODO: swap for launchUrl once
-    // url_launcher is added to pubspec.yaml.
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Contact ByteWave: $_contactUrl'),
-        backgroundColor: AppColors.brandPrimary,
-      ),
+  Future<void> _onContactByteWave() async {
+    final config = ref.read(billingConfigProvider);
+    if (config.whatsappDigits.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Connect to the internet to load ByteWave support contact.',
+          ),
+          backgroundColor: AppColors.brandPrimary,
+        ),
+      );
+      return;
+    }
+
+    final message = Uri.encodeComponent(
+      'Hi ByteWave, I need a school license key.',
     );
+    final url = Uri.parse(
+      'https://wa.me/${config.whatsappDigits}?text=$message',
+    );
+
+    try {
+      final launched = await launchUrl(
+        url,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Contact ByteWave on WhatsApp: ${config.whatsapp}'),
+            backgroundColor: AppColors.brandPrimary,
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Contact ByteWave on WhatsApp: ${config.whatsapp}'),
+            backgroundColor: AppColors.brandPrimary,
+          ),
+        );
+      }
+    }
   }
 
   Widget _buildLogo() {

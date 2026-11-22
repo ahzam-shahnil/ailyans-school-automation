@@ -64,7 +64,7 @@ class BuildConfig {
       supportWhatsAppOverride ??
       const String.fromEnvironment(
         'SUPPORT_WHATSAPP',
-        defaultValue: '+92 333 4449993',
+        defaultValue: '',
       );
 
   /// Resets all testing overrides to their default state.
