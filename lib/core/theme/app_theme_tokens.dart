@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_semantic_colors.dart';
+
 /// Semantic Design Tokens for Ailyans School Management System.
 /// Generated for Flutter Desktop Rebuild.
 /// Tokens derived from 06-design-system.md Section 7.
@@ -231,6 +233,7 @@ abstract class AppElevation {
 }
 
 abstract class AppDuration {
+  static const Duration micro = Duration(milliseconds: 120);
   static const Duration fast = Duration(milliseconds: 150);
   static const Duration normal = Duration(milliseconds: 250);
   static const Duration slow = Duration(milliseconds: 400);
@@ -302,6 +305,7 @@ abstract class AppTypography {
 final ThemeData appTheme = ThemeData(
   useMaterial3: true,
   brightness: Brightness.light,
+  extensions: const [AppSemanticColors.light],
   colorScheme: const ColorScheme.light(
     primary: AppColors.brandPrimary,
     onPrimary: AppColors.textOnPrimary,
@@ -421,6 +425,7 @@ final ThemeData appTheme = ThemeData(
 final ThemeData appDarkTheme = ThemeData(
   useMaterial3: true,
   brightness: Brightness.dark,
+  extensions: const [AppSemanticColors.dark],
   colorScheme: const ColorScheme.dark(
     primary: AppDarkColors.brandPrimary,
     onPrimary: AppDarkColors.textOnPrimary,
