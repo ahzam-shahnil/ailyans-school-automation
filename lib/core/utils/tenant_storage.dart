@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +11,23 @@ import '../config/build_config.dart';
 /// Utilities for resolving tenant IDs and portable Documents/ByteWave directories.
 class TenantStorage {
   static const String tenantKey = 'bytewave_tenant';
+
+  static String? _cachedTenantId;
+
+  /// Resets in-memory cached tenant ID for testing.
+  @visibleForTesting
+  static void resetCacheForTesting() {
+    _cachedTenantId = null;
+  }
+
+  /// Sets or updates the in-memory cached tenant ID.
+  static void setCachedTenantId(String? tenantId) {
+    if (tenantId == null || tenantId.trim().isEmpty) {
+      _cachedTenantId = null;
+    } else {
+      _cachedTenantId = sanitizeTenantId(tenantId);
+    }
+  }
 
   /// Sanitizes [raw] tenant ID into safe directory characters.
   /// Converts whitespace, hyphens, and periods to underscores, strips non-alphanumeric,
@@ -40,10 +58,14 @@ class TenantStorage {
           final decoded = jsonDecode(raw);
           final id = decoded is Map<String, dynamic> ? decoded['id'] : null;
           if (id is String && id.isNotEmpty) {
-            return sanitizeTenantId(id);
+            final clean = sanitizeTenantId(id);
+            _cachedTenantId = clean;
+            return clean;
           }
         } else {
-          return sanitizeTenantId(raw);
+          final clean = sanitizeTenantId(raw);
+          _cachedTenantId = clean;
+          return clean;
         }
       }
     } catch (_) {}
@@ -54,6 +76,9 @@ class TenantStorage {
   static String resolveActiveTenantIdSync({String? overrideTenantId}) {
     if (overrideTenantId != null && overrideTenantId.isNotEmpty) {
       return sanitizeTenantId(overrideTenantId);
+    }
+    if (_cachedTenantId != null && _cachedTenantId!.isNotEmpty) {
+      return _cachedTenantId!;
     }
     return BuildConfig.isAilyansEdition ? 'ailyans' : 'default';
   }

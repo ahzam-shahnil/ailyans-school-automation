@@ -13,6 +13,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'migrations.dart';
 import 'seed_data.dart';
+import '../utils/tenant_storage.dart';
 
 /// Singleton DatabaseService providing access to the application's SQLite database.
 class DatabaseService {
@@ -207,7 +208,10 @@ class DatabaseService {
       if (raw != null) {
         final json = jsonDecode(raw);
         final id = json is Map<String, dynamic> ? json['id'] : null;
-        if (id is String && id.isNotEmpty) return id;
+        if (id is String && id.isNotEmpty) {
+          TenantStorage.setCachedTenantId(id);
+          return id;
+        }
       }
 
       // No tenant configured: check for a legacy Ailyans install to migrate.
@@ -245,6 +249,7 @@ class DatabaseService {
           'createdAt': DateTime.now().toIso8601String(),
         }),
       );
+      TenantStorage.setCachedTenantId('default');
       return 'default';
     } catch (_) {
       // SharedPreferences unavailable (tests) or migration failure: fall

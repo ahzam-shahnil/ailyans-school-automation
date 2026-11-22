@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../db/database.dart';
+import '../utils/tenant_storage.dart';
 
 /// G-10 Shot 2: multi-tenancy identity for the ByteWave School Manager SaaS.
 ///
@@ -106,7 +107,9 @@ class TenantNotifier extends StateNotifier<Tenant?> {
       }
       _loaded = true;
       if (raw == null) return;
-      state = Tenant.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      final loadedTenant = Tenant.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      TenantStorage.setCachedTenantId(loadedTenant.id);
+      state = loadedTenant;
     } catch (_) {
       // Plugin unavailable (tests) or corrupt JSON: leave the gate closed.
     }
@@ -154,6 +157,7 @@ class TenantNotifier extends StateNotifier<Tenant?> {
     );
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(tenantKey, jsonEncode(tenant.toJson()));
+    TenantStorage.setCachedTenantId(tenant.id);
     state = tenant;
     try {
       // Force the next database access to re-resolve the tenant-scoped path
@@ -168,6 +172,7 @@ class TenantNotifier extends StateNotifier<Tenant?> {
   Future<void> clearTenant() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(tenantKey);
+    TenantStorage.setCachedTenantId(null);
     state = null;
   }
 }

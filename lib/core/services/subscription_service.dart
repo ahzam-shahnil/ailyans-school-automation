@@ -242,7 +242,7 @@ class SubscriptionService {
       );
     }
 
-    final id = schoolId ?? TenantStorage.resolveActiveTenantIdSync();
+    final id = schoolId ?? await TenantStorage.resolveActiveTenantId();
     _cachedRecord ??= await getCachedRecord(id);
 
     return computeStatus(

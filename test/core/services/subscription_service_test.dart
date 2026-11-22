@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:school_automation/core/config/build_config.dart';
+import 'package:school_automation/core/providers/subscription_provider.dart';
 import 'package:school_automation/core/services/subscription_service.dart';
+import 'package:school_automation/core/utils/tenant_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -10,11 +12,13 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     SubscriptionService.resetForTesting();
     BuildConfig.resetForTesting();
+    TenantStorage.resetCacheForTesting();
   });
 
   tearDown(() {
     SubscriptionService.resetForTesting();
     BuildConfig.resetForTesting();
+    TenantStorage.resetCacheForTesting();
   });
 
   group('SubscriptionService.computeStatus & rules', () {
@@ -260,5 +264,51 @@ void main() {
       expect(cached, isNotNull);
       expect(cached!.schoolId, 'clean_tenant_1');
     });
+
+    test(
+      '8. clean build resolves persisted tenant ID from SharedPreferences',
+      () async {
+        TenantStorage.resetCacheForTesting();
+        SharedPreferences.setMockInitialValues({
+          TenantStorage.tenantKey: 'test_mianwali',
+        });
+
+        final service = SubscriptionService.instance;
+        service.isAilyansEditionOverride = false;
+        service.nowProvider = () => baseExpiry;
+
+        String? serviceQueriedSchoolId;
+        service.fetchRemoteRunner = (schoolId) async {
+          serviceQueriedSchoolId = schoolId;
+          return SubscriptionRecord(
+            schoolId: schoolId,
+            plan: 'standard',
+            rawStatus: 'active',
+            expiresAt: baseExpiry.add(const Duration(days: 30)),
+          );
+        };
+
+        // Before any async resolution, resolveActiveTenantIdSync() returns 'default' on clean build
+        expect(TenantStorage.resolveActiveTenantIdSync(), 'default');
+
+        // 1. SubscriptionService.getStatus() resolves persisted tenant ID (un-cached record returns unknown)
+        final initialStatus = await service.getStatus();
+        expect(initialStatus, SubscriptionStatus.unknown);
+        // Synchronous resolver now immediately returns 'test_mianwali' via cache
+        expect(TenantStorage.resolveActiveTenantIdSync(), 'test_mianwali');
+
+        // 2. SubscriptionNotifier queries remote with 'test_mianwali' (not 'default')
+        final notifier = SubscriptionNotifier(service: service);
+        await notifier.refreshSubscription();
+        expect(serviceQueriedSchoolId, 'test_mianwali');
+        expect(notifier.state.record?.schoolId, 'test_mianwali');
+        expect(notifier.state.status, SubscriptionStatus.active);
+        expect(TenantStorage.resolveActiveTenantIdSync(), 'test_mianwali');
+
+        // 3. getStatus() returns active from cached record
+        final cachedStatus = await service.getStatus();
+        expect(cachedStatus, SubscriptionStatus.active);
+      },
+    );
   });
 }

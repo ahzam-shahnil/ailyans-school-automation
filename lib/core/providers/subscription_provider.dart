@@ -69,11 +69,7 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
 
   /// Initial check: loads cache first, then triggers background refresh.
   Future<void> checkSubscription({String? schoolId}) async {
-    final id = schoolId ?? TenantStorage.resolveActiveTenantIdSync();
-    if (_service.isAilyans) {
-      state = state.copyWith(status: SubscriptionStatus.active);
-      return;
-    }
+    final id = schoolId ?? await TenantStorage.resolveActiveTenantId();
 
     // 1. Load cache immediately (instant local resolution)
     await _billingService.getConfig();
@@ -90,11 +86,7 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
     String? schoolId,
     bool force = false,
   }) async {
-    final id = schoolId ?? TenantStorage.resolveActiveTenantIdSync();
-    if (_service.isAilyans) {
-      state = state.copyWith(status: SubscriptionStatus.active);
-      return;
-    }
+    final id = schoolId ?? await TenantStorage.resolveActiveTenantId();
 
     state = state.copyWith(isLoading: true, errorMessage: null);
 
