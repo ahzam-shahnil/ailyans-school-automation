@@ -534,116 +534,164 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
   bool get _isDesktopWidth => MediaQuery.sizeOf(context).width >= 900;
 
   Widget _buildSearchBar(FeeCollectionState state) {
-    // Shot 1e: the scan field gets the institutional 1.5px #94A3B8 resting /
-    // 2.0px #2563EB focused border (focus-driven via the lookup FocusNode).
+    // Shot 1e: the scan field gets the institutional 1.5px resting /
+    // 2.0px focused border (focus-driven via the lookup FocusNode).
     return AnimatedBuilder(
       animation: _lookupFocusNode,
       builder: (innerContext, _) {
         final focused = _lookupFocusNode.hasFocus;
-        return Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(
-              color: focused
-                  ? const Color(0xFF2563EB)
-                  : const Color(0xFF94A3B8),
-              width: focused ? 2.0 : 1.5,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0A000000),
-                blurRadius: 4,
-                offset: Offset(0, 1),
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Primary Search Input Bar
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: 6.0,
               ),
-            ],
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.qr_code_scanner_outlined,
-                color: AppColors.textMuted,
-                size: 22,
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: TextField(
-                  controller: _lookupController,
-                  focusNode: _lookupFocusNode,
-                  style: AppTypography.monospace.copyWith(fontSize: 14),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    border: InputBorder.none,
-                    hintText: 'Scan barcode or enter Voucher ID / Reg ID (e.g. 1710-4411)',
-                    hintStyle: AppTypography.monospace.copyWith(
-                      color: AppColors.textMuted,
-                      fontSize: 13,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceRaised,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                border: Border.all(
+                  color: focused
+                      ? AppColors.borderFocus
+                      : AppColors.borderHover,
+                  width: focused ? 2.0 : 1.5,
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x0A000000),
+                    blurRadius: 4,
+                    offset: Offset(0, 1),
                   ),
-                  onSubmitted: (_) => _onLookup(),
-                ),
+                ],
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(color: AppColors.borderSubtle),
-                ),
-                child: Text(
-                  '[ENTER]',
-                  style: AppTypography.monospace.copyWith(
-                    fontSize: 10,
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.qr_code_scanner_outlined,
                     color: AppColors.textMuted,
+                    size: 20,
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: TextField(
+                      controller: _lookupController,
+                      focusNode: _lookupFocusNode,
+                      style: AppTypography.monospace.copyWith(fontSize: 14),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        border: InputBorder.none,
+                        hintText:
+                            'Scan barcode or enter Voucher ID / Reg ID (e.g. 1710-4411)',
+                        hintStyle: AppTypography.monospace.copyWith(
+                          color: AppColors.textMuted,
+                          fontSize: 13,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                      ),
+                      onSubmitted: (_) => _onLookup(),
+                    ),
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      border: Border.all(color: AppColors.borderSubtle),
+                    ),
+                    child: Text(
+                      '[ENTER]',
+                      style: AppTypography.monospace.copyWith(
+                        fontSize: 10,
+                        color: AppColors.textMuted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  ElevatedButton.icon(
+                    onPressed: state.isLoadingLookup ? null : _onLookup,
+                    icon: state.isLoadingLookup
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.search, size: 16),
+                    label: const Text(
+                      'Load Voucher',
+                      style: TextStyle(fontSize: 13),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.brandPrimary,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            // Secondary Auxiliary Actions Strip
+            Row(
+              children: [
+                Text(
+                  'QUICK ACTIONS:',
+                  style: AppTypography.label.copyWith(
+                    color: AppColors.textMuted,
+                    fontSize: 11,
                     fontWeight: FontWeight.w600,
+                    letterSpacing: 0.3,
                   ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              // Shot 2d: shrinkable so the scan bar never overflows on
-              // narrow desktop widths (labels ellipsize instead).
-              Flexible(
-                child: OutlinedButton(
+                const SizedBox(width: AppSpacing.xs),
+                OutlinedButton(
                   onPressed: () => _onFilter('unpaid'),
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    minimumSize: const Size(0, 30),
+                    side: const BorderSide(color: AppColors.borderDefault),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                   ),
                   child: const Text(
                     'Load All Unpaid',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13),
+                    style: TextStyle(fontSize: 12),
                   ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Flexible(
-                child: OutlinedButton(
+                const SizedBox(width: AppSpacing.xs),
+                OutlinedButton(
                   onPressed: () => _onFilter('paid'),
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    minimumSize: const Size(0, 30),
+                    side: const BorderSide(color: AppColors.borderDefault),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                   ),
                   child: const Text(
                     'Load All Paid',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13),
+                    style: TextStyle(fontSize: 12),
                   ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Flexible(
-                child: OutlinedButton.icon(
+                const Spacer(),
+                OutlinedButton.icon(
                   onPressed: () async {
                     final notifier = ref.read(feeCollectionProvider.notifier);
                     final buildData = await notifier.buildDefaulterList();
@@ -697,7 +745,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   },
                   icon: const Icon(
                     Icons.assignment_late_outlined,
-                    size: 16,
+                    size: 14,
                     color: AppColors.statusErrorText,
                   ),
                   label: const Text(
@@ -705,69 +753,41 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 12,
                       color: AppColors.statusErrorText,
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    minimumSize: const Size(0, 30),
                     side: const BorderSide(color: AppColors.statusErrorBorder),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Flexible(
-                child: OutlinedButton.icon(
+                const SizedBox(width: AppSpacing.xs),
+                OutlinedButton.icon(
                   onPressed: () => context.go('/fees/ledger'),
-                  icon: const Icon(Icons.assessment_outlined, size: 16),
+                  icon: const Icon(Icons.assessment_outlined, size: 14),
                   label: const Text(
                     'View Full Ledger',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13),
+                    style: TextStyle(fontSize: 12),
                   ),
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    minimumSize: const Size(0, 30),
+                    side: const BorderSide(color: AppColors.borderDefault),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Flexible(
-                child: ElevatedButton.icon(
-                  onPressed: state.isLoadingLookup ? null : _onLookup,
-                  icon: state.isLoadingLookup
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.search, size: 16),
-                  label: const Text(
-                    'Load Voucher',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.brandPrimary,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 40),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         );
       },
     );
@@ -2004,15 +2024,31 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.point_of_sale_outlined,
-                    size: 48,
-                    color: AppColors.textMuted.withValues(alpha: 0.5),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSubtle,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.borderSubtle),
+                    ),
+                    child: const Icon(
+                      Icons.point_of_sale_outlined,
+                      size: 36,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     'Waiting for voucher selection',
                     style: AppTypography.body.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Settlement controls activate when a voucher is loaded',
+                    style: AppTypography.bodySmall.copyWith(
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -2503,15 +2539,64 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.receipt_long_outlined,
-              size: 48,
-              color: AppColors.textMuted.withValues(alpha: 0.5),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSubtle,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.borderSubtle),
+              ),
+              child: const Icon(
+                Icons.receipt_long_outlined,
+                size: 36,
+                color: AppColors.brandPrimary,
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Scan a voucher to load details',
-              style: AppTypography.body.copyWith(color: AppColors.textMuted),
+              style: AppTypography.body.copyWith(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Ready for teller entry or barcode scan',
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColors.textMuted,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.statusSuccessBg,
+                borderRadius: BorderRadius.circular(AppRadius.full),
+                border: Border.all(color: AppColors.statusSuccessBorder),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: AppColors.statusSuccessText,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Barcode Scanner Ready • [F2] Focus Lookup',
+                    style: AppTypography.label.copyWith(
+                      color: AppColors.statusSuccessText,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -3708,15 +3793,31 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.point_of_sale_outlined,
-                    size: 48,
-                    color: AppColors.textMuted.withValues(alpha: 0.5),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSubtle,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.borderSubtle),
+                    ),
+                    child: const Icon(
+                      Icons.point_of_sale_outlined,
+                      size: 36,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     'Waiting for voucher selection',
                     style: AppTypography.body.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Settlement controls activate when a voucher is loaded',
+                    style: AppTypography.bodySmall.copyWith(
                       color: AppColors.textMuted,
                     ),
                   ),

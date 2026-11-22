@@ -1792,21 +1792,21 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
           onTap: () => _showVoucherDossier(r),
           Text(
             _currencyFormat.format(r.gross),
-            style: const TextStyle(fontSize: 12),
+            style: AppTypography.monospace.copyWith(fontSize: 12),
           ),
         ),
         DataCell(
           onTap: () => _showVoucherDossier(r),
           Text(
             _currencyFormat.format(r.discount),
-            style: const TextStyle(fontSize: 12),
+            style: AppTypography.monospace.copyWith(fontSize: 12),
           ),
         ),
         DataCell(
           onTap: () => _showVoucherDossier(r),
           Text(
             _currencyFormat.format(r.netDue),
-            style: TextStyle(
+            style: AppTypography.monospace.copyWith(
               fontSize: 12,
               fontWeight: FontWeight.bold,
               color: r.netDue > 0

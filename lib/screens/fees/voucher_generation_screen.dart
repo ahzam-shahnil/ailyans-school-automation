@@ -36,28 +36,28 @@ import '../../widgets/voucher/voucher.dart';
 /// UI refactor: grouped inputs, pill late-fine control, fee-head chip grid,
 /// dashboard KPI strip, zebra table with sticky header + pill status badges.
 
-// Shot 1c — refined institutional palette for the voucher engine.
-const Color _vgInkPrimary = Color(0xFF0F172A);
-const Color _vgInputBorderRest = Color(0xFF94A3B8);
-const Color _vgInputBorderFocus = Color(0xFF2563EB);
-const Color _vgDeepNavy = Color(0xFF1E3A8A);
-const Color _vgOxfordBlue = Color(0xFF1D4ED8);
-const Color _vgBlueTint = Color(0xFFEFF6FF);
-const Color _vgTeal = Color(0xFF0F766E);
-const Color _vgTealTint = Color(0xFFF0FDFA);
-const Color _vgIndigoTint = Color(0xFFEEF2FF);
-const Color _vgBlueBorder = Color(0xFF2563EB);
-const Color _vgVioletBorder = Color(0xFF7C3AED);
-const Color _vgVioletDeep = Color(0xFF6D28D9);
-const Color _vgVioletTint = Color(0xFFF5F3FF);
-const Color _vgEmeraldBorder = Color(0xFF059669);
-const Color _vgEmerald = Color(0xFF047857);
-const Color _vgEmeraldTint = Color(0xFFECFDF5);
-const Color _vgAmberBorder = Color(0xFFD97706);
-const Color _vgAmberTint = Color(0xFFFEF3C7);
-const Color _vgAmberTintLight = Color(0xFFFFFBEB);
-const Color _vgSlateHeader = Color(0xFFE2E8F0);
-const Color _vgRowBorder = Color(0xFFCBD5E1);
+// Refined institutional palette for the voucher engine mapped to canonical tokens.
+const Color _vgInkPrimary = AppColors.textPrimary;
+const Color _vgInputBorderRest = AppColors.borderHover;
+const Color _vgInputBorderFocus = AppColors.borderFocus;
+const Color _vgDeepNavy = AppColors.brandPrimary;
+const Color _vgOxfordBlue = AppColors.statusInfoText;
+const Color _vgBlueTint = AppColors.statusInfoBg;
+const Color _vgTeal = AppColors.brandSecondaryHover;
+const Color _vgTealTint = AppColors.surfaceSubtle;
+const Color _vgIndigoTint = AppColors.surfaceSubtle;
+const Color _vgBlueBorder = AppColors.borderFocus;
+const Color _vgVioletBorder = AppColors.chartViolet;
+const Color _vgVioletDeep = AppColors.chartViolet;
+const Color _vgVioletTint = AppColors.surfaceSubtle;
+const Color _vgEmeraldBorder = AppColors.chartEmerald;
+const Color _vgEmerald = AppColors.statusSuccessText;
+const Color _vgEmeraldTint = AppColors.statusSuccessBg;
+const Color _vgAmberBorder = AppColors.chartAmber;
+const Color _vgAmberTint = AppColors.statusWarningBorder;
+const Color _vgAmberTintLight = AppColors.statusWarningBg;
+const Color _vgSlateHeader = AppColors.borderDefault;
+const Color _vgRowBorder = AppColors.borderHover;
 class VoucherGenerationScreen extends ConsumerStatefulWidget {
   const VoucherGenerationScreen({super.key});
 
