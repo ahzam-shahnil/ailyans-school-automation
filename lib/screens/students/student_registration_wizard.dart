@@ -13,6 +13,7 @@ import '../../core/providers/session_provider.dart';
 import '../../core/providers/sibling_links_provider.dart';
 import '../../core/providers/student_list_provider.dart';
 import '../../core/providers/student_registration_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../core/utils/input_formatters.dart';
@@ -20,16 +21,6 @@ import '../../core/utils/photo_picker.dart';
 import '../../repositories/photo_repository.dart';
 import '../../widgets/camera_capture_dialog.dart';
 import '../../models/school_class.dart';
-
-// Shot 1b — refined institutional palette for the admission wizard.
-const Color _kInkPrimary = Color(0xFF0F172A);
-const Color _kInputBorderRest = Color(0xFF94A3B8);
-const Color _kInputBorderFocus = Color(0xFF2563EB);
-const Color _kInputFillFocus = Color(0xFFEFF6FF);
-const Color _kEmerald = Color(0xFF047857);
-const Color _kEmeraldDeep = Color(0xFF064E3B);
-const Color _kEmeraldTint = Color(0xFFECFDF5);
-const Color _kEmeraldTintStrong = Color(0xFFD1FAE5);
 
 /// Production StudentRegistrationWizard screen hosted at `/students/new`.
 /// Adheres strictly to locked 4-step progressive wizard specifications.
@@ -196,27 +187,24 @@ class _StudentRegistrationWizardState
 
   void _showSnackBar(String message, {bool isError = false}) {
     if (!mounted) return;
+    final sem = context.sem;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           message,
           style: AppTypography.bodySmall.copyWith(
-            color: isError
-                ? AppColors.statusErrorText
-                : AppColors.textOnPrimary,
+            color: isError ? sem.danger.fg : sem.onBrand,
             fontWeight: FontWeight.w600,
           ),
         ),
-        backgroundColor: isError
-            ? AppColors.statusErrorBg
-            : AppColors.brandSecondary,
+        backgroundColor: isError ? sem.danger.bg : sem.brandPrimary,
         duration: const Duration(seconds: 4),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
           side: isError
-              ? const BorderSide(color: AppColors.statusErrorBorder)
+              ? BorderSide(color: sem.danger.border)
               : BorderSide.none,
         ),
       ),
@@ -420,6 +408,7 @@ class _StudentRegistrationWizardState
       final shouldDiscard = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
+          backgroundColor: context.sem.surfaceCard,
           title: const Text('Discard Admission Draft?'),
           content: const Text(
             'Discard this admission? Your progress will be lost.',
@@ -431,8 +420,8 @@ class _StudentRegistrationWizardState
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.statusErrorText,
-                foregroundColor: AppColors.textOnPrimary,
+                backgroundColor: context.sem.danger.fg,
+                foregroundColor: context.sem.onBrand,
               ),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Discard'),
@@ -762,14 +751,15 @@ class _StudentRegistrationWizardState
   /// widgets (e.g. the Full Fee Waiver checkbox) keep a Material ancestor
   /// below the card's DecoratedBox.
   Widget _sectionCard(GlobalKey sectionKey, Widget child) {
+    final sem = context.sem;
     // Shot 1b: card padding moved into the section builders so the
     // numbered header band can run full-bleed across the top of the card.
     return Container(
       key: sectionKey,
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -784,6 +774,7 @@ class _StudentRegistrationWizardState
   /// Phase H Shot 2 — top Reg ID bar: sequential default, [Edit Reg ID]
   /// toggle, [Missing Reg] gap picker, [GO] lookup, and [New] reset.
   Widget _buildRegIdBar(WizardDraft draft) {
+    final sem = context.sem;
     final regField = SizedBox(
       width: 120,
       child: TextField(
@@ -791,17 +782,15 @@ class _StudentRegistrationWizardState
         enabled: draft.isRegIdEditable && !draft.isEditingExisting,
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        style: AppTypography.monospace.copyWith(color: AppColors.textPrimary),
+        style: AppTypography.monospace.copyWith(color: sem.textPrimary),
         decoration: _wizardInputDecoration(
           dense: true,
           prefixText: '#',
           prefixStyle: AppTypography.monospace.copyWith(
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
           ),
           hint: _sequentialRegId?.toString() ?? '—',
-          hintStyle: AppTypography.monospace.copyWith(
-            color: AppColors.textMuted,
-          ),
+          hintStyle: AppTypography.monospace.copyWith(color: sem.textMuted),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 8,
             vertical: 10,
@@ -815,15 +804,13 @@ class _StudentRegistrationWizardState
         ? Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.statusInfoBg,
+              color: sem.info.bg,
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(color: AppColors.statusInfoBorder),
+              border: Border.all(color: sem.info.border),
             ),
             child: Text(
               'Editing Reg #${draft.currentStuRegId ?? draft.customRegId ?? ''}',
-              style: AppTypography.label.copyWith(
-                color: AppColors.statusInfoText,
-              ),
+              style: AppTypography.label.copyWith(color: sem.info.fg),
             ),
           )
         : const SizedBox.shrink();
@@ -831,17 +818,17 @@ class _StudentRegistrationWizardState
     final compactOutlined = OutlinedButton.styleFrom(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       minimumSize: const Size(0, 34),
-      foregroundColor: _kInkPrimary,
-      side: const BorderSide(color: _kInputBorderRest, width: 1.5),
+      foregroundColor: sem.textPrimary,
+      side: BorderSide(color: sem.borderSubtle, width: 1.5),
     );
 
     // Shot 1b: high-contrast registration ID cluster.
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: sem.surfaceSunken,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
+        border: Border.all(color: sem.borderSubtle, width: 1.5),
       ),
       child: Wrap(
         spacing: 8,
@@ -850,7 +837,7 @@ class _StudentRegistrationWizardState
         children: [
           Text(
             'Reg ID',
-            style: AppTypography.label.copyWith(color: AppColors.textPrimary),
+            style: AppTypography.label.copyWith(color: sem.textPrimary),
           ),
           regField,
           OutlinedButton(
@@ -871,9 +858,8 @@ class _StudentRegistrationWizardState
             style: ElevatedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               minimumSize: const Size(0, 34),
-              backgroundColor: _kEmerald,
-              foregroundColor: Colors.white,
-              side: const BorderSide(color: _kEmeraldDeep, width: 1.5),
+              backgroundColor: sem.brandPrimary,
+              foregroundColor: sem.onBrand,
             ),
             child: const Text('GO'),
           ),
@@ -898,13 +884,15 @@ class _StudentRegistrationWizardState
     final draft = ref.watch(wizardDraftProvider);
     final isMobile = ResponsiveBreakpoints.isMobile(context);
 
+    final sem = context.sem;
+
     // Phase H Shot 2: mobile (< 600px) is a unified single-page scroll —
     // breadcrumb, Reg ID bar, step indicator, and ALL FOUR section cards
     // (VB6 all-in-one admission) inside one vertical scroll view while the
     // action bar stays pinned.
     if (isMobile) {
       return Scaffold(
-        backgroundColor: AppColors.surfaceCanvas,
+        backgroundColor: sem.surfaceCanvas,
         body: SafeArea(
           top: false,
           bottom: false,
@@ -999,9 +987,9 @@ class _StudentRegistrationWizardState
         child: Focus(
           autofocus: true,
           child: Material(
-            color: AppColors.surface,
+            color: sem.surfaceCanvas,
             child: Container(
-              color: AppColors.surface,
+              color: sem.surfaceCanvas,
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1023,7 +1011,7 @@ class _StudentRegistrationWizardState
                         style: AppTypography.h2.copyWith(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
-                          color: _kInkPrimary,
+                          color: sem.textPrimary,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.md),
@@ -1156,6 +1144,7 @@ class _StudentRegistrationWizardState
   /// to the origin route when the screen was opened with a `?from=` query
   /// (dashboard or student list), otherwise falls back to `/students`.
   Widget _buildContextBackButton() {
+    final sem = context.sem;
     final from = _getFromOrigin(context);
     final isFromDashboard = from != null && from.contains('dashboard');
     final target = (from == null || from.isEmpty) ? '/students' : from;
@@ -1169,13 +1158,14 @@ class _StudentRegistrationWizardState
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         minimumSize: const Size(0, 32),
-        foregroundColor: AppColors.textPrimary,
-        side: const BorderSide(color: AppColors.borderDefault),
+        foregroundColor: sem.textPrimary,
+        side: BorderSide(color: sem.borderSubtle),
       ),
     );
   }
 
   Widget _buildBreadcrumbRow() {
+    final sem = context.sem;
     final from = _getFromOrigin(context);
     final isFromDashboard = from != null && from.contains('dashboard');
     final isMobile = ResponsiveBreakpoints.isMobile(context);
@@ -1194,8 +1184,8 @@ class _StudentRegistrationWizardState
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               minimumSize: const Size(0, 32),
-              foregroundColor: AppColors.textPrimary,
-              side: const BorderSide(color: AppColors.borderDefault),
+              foregroundColor: sem.textPrimary,
+              side: BorderSide(color: sem.borderSubtle),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -1204,33 +1194,29 @@ class _StudentRegistrationWizardState
           onTap: () => context.go('/dashboard'),
           child: Text(
             'Home',
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
           ),
         ),
         Text(
           ' > ',
-          style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+          style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
         ),
         InkWell(
           onTap: () => context.go('/students'),
           child: Text(
             'Students',
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
           ),
         ),
         Text(
           ' > ',
-          style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+          style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
         ),
         if (isMobile)
           Text(
             'New Student',
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
               fontWeight: FontWeight.w600,
             ),
           )
@@ -1240,7 +1226,7 @@ class _StudentRegistrationWizardState
               'New Student',
               overflow: TextOverflow.ellipsis,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1254,9 +1240,9 @@ class _StudentRegistrationWizardState
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
+            color: sem.surfaceSunken,
             borderRadius: BorderRadius.circular(AppRadius.sm),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -1264,8 +1250,8 @@ class _StudentRegistrationWizardState
               Container(
                 width: 6,
                 height: 6,
-                decoration: const BoxDecoration(
-                  color: AppColors.brandPrimary,
+                decoration: BoxDecoration(
+                  color: sem.brandPrimary,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -1273,7 +1259,7 @@ class _StudentRegistrationWizardState
               Text(
                 'Session: 2026-27',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
             ],
@@ -1283,14 +1269,14 @@ class _StudentRegistrationWizardState
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.statusInfoBg,
+            color: sem.info.bg,
             borderRadius: BorderRadius.circular(AppRadius.sm),
-            border: Border.all(color: AppColors.statusInfoBorder),
+            border: Border.all(color: sem.info.border),
           ),
           child: Text(
             'SYS - ADM - REG',
             style: AppTypography.monospace.copyWith(
-              color: AppColors.statusInfoText,
+              color: sem.info.fg,
               fontSize: 11,
             ),
           ),
@@ -1319,6 +1305,7 @@ class _StudentRegistrationWizardState
   }
 
   Widget _buildStepIndicator(int currentStep) {
+    final sem = context.sem;
     const stepTitles = [
       'Personal Info',
       'Guardian & Family',
@@ -1344,9 +1331,7 @@ class _StudentRegistrationWizardState
               width: 24,
               height: 2,
               margin: const EdgeInsets.only(bottom: 18),
-              color: i < currentStep
-                  ? AppColors.brandSecondary
-                  : AppColors.borderDefault,
+              color: i < currentStep ? sem.brandPrimary : sem.borderSubtle,
             ),
         ],
       ],
@@ -1355,9 +1340,9 @@ class _StudentRegistrationWizardState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: isMobile
           ? SingleChildScrollView(
@@ -1369,6 +1354,7 @@ class _StudentRegistrationWizardState
   }
 
   Widget _buildStepCircle(int stepIndex, int currentStep, String title) {
+    final sem = context.sem;
     final isCompleted = stepIndex < currentStep;
     final isCurrent = stepIndex == currentStep;
 
@@ -1377,25 +1363,25 @@ class _StudentRegistrationWizardState
     Border? circleBorder;
 
     if (isCompleted) {
-      circleBg = AppColors.brandSecondary;
-      circleContent = const Icon(Icons.check, size: 16, color: Colors.white);
+      circleBg = sem.brandPrimary;
+      circleContent = Icon(Icons.check, size: 16, color: sem.onBrand);
     } else if (isCurrent) {
-      circleBg = AppColors.brandPrimary;
+      circleBg = sem.brandPrimary;
       circleContent = Text(
         '${stepIndex + 1}',
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: sem.onBrand,
           fontSize: 13,
           fontWeight: FontWeight.bold,
         ),
       );
     } else {
-      circleBg = AppColors.surfaceSubtle;
-      circleBorder = Border.all(color: AppColors.borderDefault, width: 1);
+      circleBg = sem.surfaceSunken;
+      circleBorder = Border.all(color: sem.borderSubtle, width: 1);
       circleContent = Text(
         '${stepIndex + 1}',
-        style: const TextStyle(
-          color: AppColors.textSecondary,
+        style: TextStyle(
+          color: sem.textSecondary,
           fontSize: 13,
           fontWeight: FontWeight.w500,
         ),
@@ -1421,10 +1407,8 @@ class _StudentRegistrationWizardState
           'Step ${stepIndex + 1}: $title',
           style: AppTypography.label.copyWith(
             color: isCurrent
-                ? AppColors.brandPrimary
-                : (isCompleted
-                      ? AppColors.brandSecondary
-                      : AppColors.textSecondary),
+                ? sem.brandPrimary
+                : (isCompleted ? sem.textPrimary : sem.textSecondary),
             fontWeight: isCurrent ? FontWeight.bold : FontWeight.w500,
             fontSize: 11,
           ),
@@ -1450,6 +1434,7 @@ class _StudentRegistrationWizardState
     required Color titleColor,
     Widget? trailing,
   }) {
+    final sem = context.sem;
     final isMobile = ResponsiveBreakpoints.isMobile(context);
     if (isMobile) {
       // Shot 1b: the section card no longer pads its child (the desktop
@@ -1467,17 +1452,15 @@ class _StudentRegistrationWizardState
           children: [
             Text(
               stepTitle,
-              style: AppTypography.h2.copyWith(color: AppColors.textPrimary),
+              style: AppTypography.h2.copyWith(color: sem.textPrimary),
             ),
             const SizedBox(height: 4),
             Text(
               subtitle,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
             ),
             const SizedBox(height: AppSpacing.md),
-            const Divider(color: AppColors.borderDefault),
+            Divider(color: sem.borderSubtle),
             const SizedBox(height: AppSpacing.lg),
           ],
         ),
@@ -1504,10 +1487,10 @@ class _StudentRegistrationWizardState
             alignment: Alignment.center,
             child: Text(
               '$number',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
-                color: Colors.white,
+                color: sem.onBrand,
                 height: 1.0,
               ),
             ),
@@ -1647,6 +1630,7 @@ class _StudentRegistrationWizardState
       ],
     );
 
+    final sem = context.sem;
     final photoColumn = Column(
       children: [
         _buildPhotoDropzone(draft.photoPath),
@@ -1655,24 +1639,20 @@ class _StudentRegistrationWizardState
         Container(
           padding: const EdgeInsets.all(AppSpacing.sm),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
+            color: sem.surfaceSunken,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.shield_outlined,
-                size: 16,
-                color: AppColors.brandPrimary,
-              ),
+              Icon(Icons.shield_outlined, size: 16, color: sem.brandPrimary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'All fields marked * are mandatory for board registration',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                     fontSize: 11,
                   ),
                 ),
@@ -1691,20 +1671,20 @@ class _StudentRegistrationWizardState
           cleanTitle: 'Personal Information',
           stepTitle: 'Step 1 of 4: Personal Information',
           subtitle: 'Basic identity details for the new student',
-          bandTint: const Color(0xFFEFF6FF),
-          bandBorder: const Color(0xFF1E40AF),
-          titleColor: const Color(0xFF1E3A8A),
+          bandTint: sem.brandSoft,
+          bandBorder: sem.brandPrimary,
+          titleColor: sem.textPrimary,
           trailing: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: sem.surfaceCard,
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(color: const Color(0xFF1E40AF)),
+              border: Border.all(color: sem.brandPrimary),
             ),
             child: Text(
               'Draft',
               style: AppTypography.bodySmall.copyWith(
-                color: const Color(0xFF1E3A8A),
+                color: sem.brandPrimary,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -1743,6 +1723,7 @@ class _StudentRegistrationWizardState
   }
 
   Widget _buildPhotoDropzone(String? photoPath) {
+    final sem = context.sem;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1752,10 +1733,10 @@ class _StudentRegistrationWizardState
           width: 240,
           constraints: const BoxConstraints(minHeight: 240),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
+            color: sem.surfaceSunken,
             borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(
-              color: AppColors.borderDefault,
+              color: sem.borderSubtle,
               width: 1.5,
               style: BorderStyle.solid,
             ),
@@ -1780,14 +1761,11 @@ class _StudentRegistrationWizardState
                       right: 0,
                       child: CircleAvatar(
                         radius: 14,
-                        backgroundColor: AppColors.surfaceRaised,
+                        backgroundColor: sem.surfaceCard,
                         child: IconButton(
                           padding: EdgeInsets.zero,
                           iconSize: 16,
-                          icon: const Icon(
-                            Icons.close,
-                            color: AppColors.statusErrorText,
-                          ),
+                          icon: Icon(Icons.close, color: sem.danger.fg),
                           onPressed: _removePhoto,
                         ),
                       ),
@@ -1797,16 +1775,12 @@ class _StudentRegistrationWizardState
               : Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
-                      Icons.add_a_photo,
-                      size: 48,
-                      color: AppColors.textMuted,
-                    ),
+                    Icon(Icons.add_a_photo, size: 48, color: sem.textMuted),
                     const SizedBox(height: 8),
                     Text(
                       'Click to choose photo',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1814,7 +1788,7 @@ class _StudentRegistrationWizardState
                     Text(
                       'Auto-compressed to 400×400 JPEG',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                         fontSize: 11,
                       ),
                     ),
@@ -1862,6 +1836,7 @@ class _StudentRegistrationWizardState
   /// preview + label + choose button in one 64px row, replacing the 240px
   /// side column that crushed the personal-info inputs to ~60px.
   Widget _buildCompactPhotoBar(String? photoPath) {
+    final sem = context.sem;
     final hasPhoto = photoPath != null && File(photoPath).existsSync();
     return Material(
       color: Colors.transparent,
@@ -1872,9 +1847,9 @@ class _StudentRegistrationWizardState
           height: 64,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
+            color: sem.surfaceSunken,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           child: Row(
             children: [
@@ -1883,9 +1858,9 @@ class _StudentRegistrationWizardState
                 height: 52,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceRaised,
+                  color: sem.surfaceCard,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: hasPhoto
                     ? Image.file(
@@ -1893,11 +1868,7 @@ class _StudentRegistrationWizardState
                         key: ValueKey('${photoPath}_$_photoVersion'),
                         fit: BoxFit.cover,
                       )
-                    : const Icon(
-                        Icons.add_a_photo,
-                        size: 20,
-                        color: AppColors.textMuted,
-                      ),
+                    : Icon(Icons.add_a_photo, size: 20, color: sem.textMuted),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -1910,7 +1881,7 @@ class _StudentRegistrationWizardState
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.label.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -1919,7 +1890,7 @@ class _StudentRegistrationWizardState
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                         fontSize: 11,
                       ),
                     ),
@@ -1961,10 +1932,7 @@ class _StudentRegistrationWizardState
                 IconButton(
                   iconSize: 16,
                   padding: EdgeInsets.zero,
-                  icon: const Icon(
-                    Icons.close,
-                    color: AppColors.statusErrorText,
-                  ),
+                  icon: Icon(Icons.close, color: sem.danger.fg),
                   tooltip: 'Remove photo',
                   onPressed: _removePhoto,
                 ),
@@ -1992,9 +1960,9 @@ class _StudentRegistrationWizardState
           cleanTitle: 'Father / Guardian Details',
           stepTitle: 'Step 2 of 4: Guardian & Family',
           subtitle: 'Father credentials and family details',
-          bandTint: const Color(0xFFF0FDFA),
-          bandBorder: const Color(0xFF0F766E),
-          titleColor: const Color(0xFF134E4A),
+          bandTint: context.sem.surfaceSunken,
+          bandBorder: context.sem.borderStrong,
+          titleColor: context.sem.textPrimary,
         ),
         Padding(
           padding: ResponsiveBreakpoints.isDesktop(context)
@@ -2099,24 +2067,21 @@ class _StudentRegistrationWizardState
   }
 
   Widget _buildSiblingPanel(List<SiblingInfo> siblings) {
+    final sem = context.sem;
     return Container(
       margin: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.sm),
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.statusWarningBg,
+        color: sem.warning.bg,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.statusWarningBorder),
+        border: Border.all(color: sem.warning.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.people_outline,
-                size: 18,
-                color: AppColors.statusWarningText,
-              ),
+              Icon(Icons.people_outline, size: 18, color: sem.warning.fg),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -2124,7 +2089,7 @@ class _StudentRegistrationWizardState
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.h3.copyWith(
-                    color: AppColors.statusWarningText,
+                    color: sem.warning.fg,
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
                   ),
@@ -2138,19 +2103,19 @@ class _StudentRegistrationWizardState
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppColors.surfaceRaised,
+                color: sem.surfaceCard,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.borderDefault),
+                border: Border.all(color: sem.borderSubtle),
               ),
               child: Row(
                 children: [
                   CircleAvatar(
                     radius: 16,
-                    backgroundColor: AppColors.brandPrimary,
+                    backgroundColor: sem.brandPrimary,
                     child: Text(
                       sibling.initials,
-                      style: const TextStyle(
-                        color: AppColors.textOnPrimary,
+                      style: TextStyle(
+                        color: sem.onBrand,
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                       ),
@@ -2166,7 +2131,7 @@ class _StudentRegistrationWizardState
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.label.copyWith(
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                           ),
                         ),
@@ -2177,7 +2142,7 @@ class _StudentRegistrationWizardState
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textMuted,
+                              color: sem.textMuted,
                             ),
                           ),
                         ),
@@ -2189,7 +2154,7 @@ class _StudentRegistrationWizardState
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceSubtle,
+                              color: sem.surfaceSunken,
                               borderRadius: BorderRadius.circular(AppRadius.sm),
                             ),
                             child: Text(
@@ -2198,7 +2163,7 @@ class _StudentRegistrationWizardState
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.bodySmall.copyWith(
                                 fontSize: 11,
-                                color: AppColors.textSecondary,
+                                color: sem.textSecondary,
                               ),
                             ),
                           ),
@@ -2227,7 +2192,7 @@ class _StudentRegistrationWizardState
               Text(
                 'Sibling links are for family reference only. Fee concessions are configured separately per student.',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: sem.textMuted,
                   fontSize: 11,
                 ),
               ),
@@ -2248,6 +2213,7 @@ class _StudentRegistrationWizardState
   // STEP 3: Contact & Address
   // ─────────────────────────────────────────────────────────────
   Widget _buildStep3Contact(WizardDraft draft) {
+    final sem = context.sem;
     final notifier = ref.read(wizardDraftProvider.notifier);
     final isMobile = ResponsiveBreakpoints.isMobile(context);
 
@@ -2259,9 +2225,9 @@ class _StudentRegistrationWizardState
           cleanTitle: 'Contact & Address',
           stepTitle: 'Step 3 of 4: Contact & Address',
           subtitle: 'Official guardian phone numbers and residential domicile addresses',
-          bandTint: const Color(0xFFEEF2FF),
-          bandBorder: const Color(0xFF3730A3),
-          titleColor: const Color(0xFF312E81),
+          bandTint: sem.surfaceSunken,
+          bandBorder: sem.borderStrong,
+          titleColor: sem.textPrimary,
         ),
         Padding(
           padding: ResponsiveBreakpoints.isDesktop(context)
@@ -2345,7 +2311,7 @@ class _StudentRegistrationWizardState
                     Text(
                       'Present Address (Optional)',
                       style: AppTypography.label.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                     ),
                     TextButton.icon(
@@ -2362,7 +2328,7 @@ class _StudentRegistrationWizardState
                       child: Text(
                         'Present Address (Optional)',
                         style: AppTypography.label.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                         ),
                       ),
                     ),
@@ -2380,7 +2346,7 @@ class _StudentRegistrationWizardState
                 style: AppTypography.body.copyWith(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: _kInkPrimary,
+                  color: sem.textPrimary,
                 ),
                 decoration: _wizardInputDecoration(
                   hint: 'Leave blank if same as permanent residential address',
@@ -2415,6 +2381,7 @@ class _StudentRegistrationWizardState
   // STEP 4: Academic Placement
   // ─────────────────────────────────────────────────────────────
   Widget _buildStep4Academic(WizardDraft draft) {
+    final sem = context.sem;
     final notifier = ref.read(wizardDraftProvider.notifier);
     final classesAsync = ref.watch(classesProvider);
     final sectionsAsync = ref.watch(sectionsProvider);
@@ -2422,15 +2389,15 @@ class _StudentRegistrationWizardState
     final sessionBadge = Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: const Color(0xFF047857)),
+        border: Border.all(color: sem.brandPrimary),
       ),
       child: Text(
         // Shot 1d: compact pill keeps the section title from truncating.
         '2026-27',
         style: AppTypography.monospace.copyWith(
-          color: const Color(0xFF064E3B),
+          color: sem.brandPrimary,
           fontSize: 11,
           fontWeight: FontWeight.bold,
         ),
@@ -2445,9 +2412,9 @@ class _StudentRegistrationWizardState
           cleanTitle: 'Academic Placement & Fee Concessions',
           stepTitle: 'Step 4 of 4: Academic Placement',
           subtitle: 'Class assignment and fee structure',
-          bandTint: _kEmeraldTint,
-          bandBorder: _kEmerald,
-          titleColor: _kEmeraldDeep,
+          bandTint: sem.brandSoft,
+          bandBorder: sem.brandPrimary,
+          titleColor: sem.textPrimary,
           trailing: sessionBadge,
         ),
         Padding(
@@ -2582,13 +2549,13 @@ class _StudentRegistrationWizardState
                         Container(
                           decoration: BoxDecoration(
                             color: draft.fullDiscount
-                                ? _kEmeraldTintStrong
-                                : Colors.white,
+                                ? sem.brandSoft
+                                : sem.surfaceCard,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color: draft.fullDiscount
-                                  ? _kEmerald
-                                  : _kInputBorderRest,
+                                  ? sem.brandPrimary
+                                  : sem.borderSubtle,
                               width: 1.5,
                             ),
                           ),
@@ -2601,7 +2568,7 @@ class _StudentRegistrationWizardState
                               title: Text(
                                 '100% Full Fee Waiver Concession',
                                 style: AppTypography.label.copyWith(
-                                  color: _kInkPrimary,
+                                  color: sem.textPrimary,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -2625,23 +2592,23 @@ class _StudentRegistrationWizardState
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.sm),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceSubtle,
+                    color: sem.warning.bg,
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(color: AppColors.statusWarningBorder),
+                    border: Border.all(color: sem.warning.border),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.warning_amber_rounded,
                         size: 16,
-                        color: AppColors.statusWarningText,
+                        color: sem.warning.fg,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           '100% fee waiver — no vouchers will be generated for this student.',
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.statusWarningText,
+                            color: sem.warning.fg,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -2675,23 +2642,23 @@ class _StudentRegistrationWizardState
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: sem.surfaceCard,
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(color: _kInputBorderRest, width: 1.5),
+                    border: Border.all(color: sem.borderSubtle, width: 1.5),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.calculate_outlined,
                         size: 18,
-                        color: _kInputBorderRest,
+                        color: sem.borderStrong,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Select a class above to calculate estimated monthly fee preview.',
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textMuted,
+                            color: sem.textMuted,
                           ),
                         ),
                       ),
@@ -2706,14 +2673,15 @@ class _StudentRegistrationWizardState
   }
 
   Widget _buildFeePreviewCard(int classId) {
+    final sem = context.sem;
     final feeParamsAsync = ref.watch(feePreviewProvider(classId));
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: _kEmeraldTint,
+        color: sem.brandSoft,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: _kEmerald, width: 1.5),
+        border: Border.all(color: sem.brandPrimary, width: 1.5),
       ),
       child: feeParamsAsync.when(
         data: (rows) {
@@ -2737,10 +2705,10 @@ class _StudentRegistrationWizardState
                 children: [
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.calculate_outlined,
                         size: 18,
-                        color: _kEmerald,
+                        color: sem.brandPrimary,
                       ),
                       const SizedBox(width: 8),
                       Flexible(
@@ -2748,7 +2716,7 @@ class _StudentRegistrationWizardState
                           'FEE PREVIEW CALCULATION',
                           style: AppTypography.label.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: _kEmeraldDeep,
+                            color: sem.brandPrimary,
                           ),
                         ),
                       ),
@@ -2765,13 +2733,13 @@ class _StudentRegistrationWizardState
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: _kEmerald,
+                        color: sem.brandPrimary,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
                         'Net Monthly Fee: Rs. ${sum.toStringAsFixed(0)}',
                         style: AppTypography.label.copyWith(
-                          color: Colors.white,
+                          color: sem.onBrand,
                           fontWeight: FontWeight.w800,
                           fontSize: 12,
                         ),
@@ -2782,7 +2750,7 @@ class _StudentRegistrationWizardState
                   Text(
                     'Class Tariff - Concession = Net Monthly Fee',
                     style: AppTypography.bodySmall.copyWith(
-                      color: _kEmeraldDeep,
+                      color: sem.textSecondary,
                       fontWeight: FontWeight.w600,
                       fontSize: 11.5,
                     ),
@@ -2792,7 +2760,7 @@ class _StudentRegistrationWizardState
                     'Estimated Monthly Fee: Rs. ${sum.toStringAsFixed(0)}',
                     style: AppTypography.monospace.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: _kEmeraldDeep,
+                      color: sem.textPrimary,
                     ),
                   ),
                 ],
@@ -2802,7 +2770,7 @@ class _StudentRegistrationWizardState
                 Text(
                   'No fee structure defined for this class.',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.statusWarningText,
+                    color: sem.warning.fg,
                     fontWeight: FontWeight.w500,
                   ),
                 )
@@ -2815,7 +2783,7 @@ class _StudentRegistrationWizardState
                       Text(
                         item,
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                       ),
                   ],
@@ -2823,13 +2791,13 @@ class _StudentRegistrationWizardState
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.info_outline, size: 14, color: _kEmerald),
+                  Icon(Icons.info_outline, size: 14, color: sem.brandPrimary),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       'Final fee voucher will be generated based on active Class fee structure.',
                       style: AppTypography.bodySmall.copyWith(
-                        color: _kEmeraldDeep,
+                        color: sem.textMuted,
                         fontSize: 11,
                       ),
                     ),
@@ -2849,13 +2817,14 @@ class _StudentRegistrationWizardState
   // BOTTOM ACTION BAR & KEYBOARD HINTS
   // ─────────────────────────────────────────────────────────────
   Widget _buildBottomActionBar(int currentStep, WizardDraft draft) {
+    final sem = context.sem;
     final isMobile = ResponsiveBreakpoints.isMobile(context);
 
     final Widget primaryButton = currentStep < 3
         ? ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: _kEmerald,
-              foregroundColor: Colors.white,
+              backgroundColor: sem.brandPrimary,
+              foregroundColor: sem.onBrand,
               textStyle: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
@@ -2867,20 +2836,20 @@ class _StudentRegistrationWizardState
           )
         : ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: _kEmerald,
-              foregroundColor: Colors.white,
+              backgroundColor: sem.brandPrimary,
+              foregroundColor: sem.onBrand,
               textStyle: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
               ),
             ),
             icon: _isSubmitting
-                ? const SizedBox(
+                ? SizedBox(
                     width: 16,
                     height: 16,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: sem.onBrand,
                     ),
                   )
                 : const Icon(Icons.check, size: 16),
@@ -2933,8 +2902,8 @@ class _StudentRegistrationWizardState
       // Desktop: unchanged (frozen).
       return Container(
         padding: const EdgeInsets.only(top: AppSpacing.sm),
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.borderSubtle)),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: sem.borderSubtle)),
         ),
         child: actions,
       );
@@ -2945,9 +2914,9 @@ class _StudentRegistrationWizardState
       top: false,
       child: Container(
         padding: const EdgeInsets.all(10),
-        decoration: const BoxDecoration(
-          color: AppColors.surfaceRaised,
-          border: Border(top: BorderSide(color: AppColors.borderDefault)),
+        decoration: BoxDecoration(
+          color: sem.surfaceCard,
+          border: Border(top: BorderSide(color: sem.borderSubtle)),
         ),
         child: actions,
       ),
@@ -2968,19 +2937,20 @@ class _StudentRegistrationWizardState
   }
 
   Widget _buildKeyHint(String text) {
+    final sem = context.sem;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: _kInputBorderRest, width: 1.5),
+        border: Border.all(color: sem.borderSubtle, width: 1.5),
       ),
       child: Text(
         text,
         style: AppTypography.monospace.copyWith(
           fontSize: 13,
           fontWeight: FontWeight.w700,
-          color: _kInkPrimary,
+          color: sem.textPrimary,
         ),
       ),
     );
@@ -3004,25 +2974,29 @@ class _StudentRegistrationWizardState
     Widget? suffixIcon,
     EdgeInsetsGeometry? contentPadding,
   }) {
+    final sem = context.sem;
     final radius = BorderRadius.circular(8);
     final restBorder = OutlineInputBorder(
       borderRadius: radius,
-      borderSide: const BorderSide(color: _kInputBorderRest, width: 1.5),
+      borderSide: BorderSide(color: sem.borderSubtle, width: 1.5),
     );
     final focusBorder = OutlineInputBorder(
       borderRadius: radius,
-      borderSide: const BorderSide(color: _kInputBorderFocus, width: 2),
+      borderSide: BorderSide(color: sem.brandPrimary, width: 2),
     );
     return InputDecoration(
       hintText: hint,
-      hintStyle: hintStyle,
+      hintStyle: hintStyle ?? AppTypography.body.copyWith(color: sem.textMuted),
       helperText: helperText,
       prefixText: prefixText,
-      prefixStyle: prefixStyle,
-      prefixIcon: prefixIcon != null ? Icon(prefixIcon, size: 18) : null,
+      prefixStyle:
+          prefixStyle ?? AppTypography.body.copyWith(color: sem.textSecondary),
+      prefixIcon: prefixIcon != null
+          ? Icon(prefixIcon, size: 18, color: sem.textSecondary)
+          : null,
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: focused ? _kInputFillFocus : Colors.white,
+      fillColor: focused ? sem.brandSoft : sem.surfaceCard,
       isDense: dense,
       contentPadding: contentPadding,
       border: restBorder,
@@ -3046,6 +3020,7 @@ class _StudentRegistrationWizardState
     List<TextInputFormatter>? inputFormatters,
     required ValueChanged<String> onChanged,
   }) {
+    final sem = context.sem;
     final isMobile = ResponsiveBreakpoints.isMobile(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -3060,7 +3035,7 @@ class _StudentRegistrationWizardState
               style: AppTypography.label.copyWith(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
-                color: _kInkPrimary,
+                color: sem.textPrimary,
               ),
             ),
             if (optionalLabel != null) ...[
@@ -3068,7 +3043,7 @@ class _StudentRegistrationWizardState
               Text(
                 optionalLabel,
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: sem.textMuted,
                   fontSize: 11,
                 ),
               ),
@@ -3088,7 +3063,7 @@ class _StudentRegistrationWizardState
                 .copyWith(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: _kInkPrimary,
+                  color: sem.textPrimary,
                 ),
             decoration: _wizardInputDecoration(
               focused: focused,
@@ -3114,6 +3089,7 @@ class _StudentRegistrationWizardState
     required String hint,
     required VoidCallback onTap,
   }) {
+    final sem = context.sem;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -3122,7 +3098,7 @@ class _StudentRegistrationWizardState
           style: AppTypography.label.copyWith(
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
-            color: _kInkPrimary,
+            color: sem.textPrimary,
           ),
         ),
         const SizedBox(height: 6),
@@ -3136,7 +3112,7 @@ class _StudentRegistrationWizardState
               style: AppTypography.body.copyWith(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: _kInkPrimary,
+                color: sem.textPrimary,
               ),
               decoration: _wizardInputDecoration(
                 hint: hint,
@@ -3162,6 +3138,7 @@ class _StudentRegistrationWizardState
     Map<T, String>? itemLabels,
     required ValueChanged<T?> onChanged,
   }) {
+    final sem = context.sem;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -3175,7 +3152,7 @@ class _StudentRegistrationWizardState
               style: AppTypography.label.copyWith(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
-                color: _kInkPrimary,
+                color: sem.textPrimary,
               ),
             ),
             if (optionalLabel != null) ...[
@@ -3183,7 +3160,7 @@ class _StudentRegistrationWizardState
               Text(
                 optionalLabel,
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: sem.textMuted,
                   fontSize: 11,
                 ),
               ),
@@ -3199,16 +3176,14 @@ class _StudentRegistrationWizardState
             hint: hint != null
                 ? Text(
                     hint,
-                    style: AppTypography.body.copyWith(
-                      color: AppColors.textMuted,
-                    ),
+                    style: AppTypography.body.copyWith(color: sem.textMuted),
                   )
                 : null,
             isExpanded: true,
             style: AppTypography.body.copyWith(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: _kInkPrimary,
+              color: sem.textPrimary,
             ),
             decoration: _wizardInputDecoration(
               focused: focused,

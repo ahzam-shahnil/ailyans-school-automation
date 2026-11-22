@@ -11,6 +11,7 @@ import '../../core/providers/school_leaving_provider.dart';
 import '../../core/providers/student_profile_provider.dart';
 import '../../core/sync/sync_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../core/utils/slc_pdf_generator.dart';
@@ -49,10 +50,8 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
       TextEditingController();
   final TextEditingController _classAdmittedController =
       TextEditingController();
-  final TextEditingController _classLeavingController =
-      TextEditingController();
-  final TextEditingController _duesPaidUpToController =
-      TextEditingController();
+  final TextEditingController _classLeavingController = TextEditingController();
+  final TextEditingController _duesPaidUpToController = TextEditingController();
 
   String? _lastSyncedUri;
 
@@ -110,20 +109,15 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
 
   void _showSnackBar(String message, {bool isError = false}) {
     if (!mounted) return;
+    final sem = context.sem;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           message,
-          style: TextStyle(
-            color: isError
-                ? AppColors.statusErrorText
-                : AppColors.statusSuccessText,
-          ),
+          style: TextStyle(color: isError ? sem.danger.fg : sem.success.fg),
         ),
-        backgroundColor: isError
-            ? AppColors.statusErrorBg
-            : AppColors.statusSuccessBg,
+        backgroundColor: isError ? sem.danger.bg : sem.success.bg,
         duration: const Duration(seconds: 3),
       ),
     );
@@ -174,9 +168,9 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
     final q = value.trim().toLowerCase();
     if (q.isEmpty) return;
     final state = ref.read(schoolLeavingProvider);
-    final exact = _visibleStudents(
-      state,
-    ).where((s) => s.stuRegId.toString() == q).toList();
+    final exact = _visibleStudents(state)
+        .where((s) => s.stuRegId.toString() == q)
+        .toList();
     if (exact.isNotEmpty) {
       _selectSearchedStudent(exact.first);
       return;
@@ -203,6 +197,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
   Widget _buildStudentSearchField(SchoolLeavingState state) {
     final queryActive = _studentSearchQuery.trim().isNotEmpty;
     final matchCount = _searchFilteredStudents(state).length;
+    final sem = context.sem;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -212,18 +207,17 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
             key: const Key('slcStudentSearchField'),
             controller: _studentSearchController,
             textInputAction: TextInputAction.done,
-            style: AppTypography.bodySmall,
+            style: AppTypography.bodySmall.copyWith(color: sem.textPrimary),
             decoration: InputDecoration(
-              hintText: 'Search by Reg #, student name, father name, or class...',
-              hintStyle: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
+              hintText:
+                  'Search by Reg #, student name, father name, or class...',
+              hintStyle: AppTypography.bodySmall.copyWith(color: sem.textMuted),
               isDense: true,
-              prefixIcon: const Icon(Icons.search, size: 18),
+              prefixIcon: Icon(Icons.search, size: 18, color: sem.textMuted),
               suffixIcon: queryActive
                   ? IconButton(
                       visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.close, size: 16),
+                      icon: Icon(Icons.close, size: 16, color: sem.textMuted),
                       onPressed: () {
                         _studentSearchController.clear();
                         setState(() => _studentSearchQuery = '');
@@ -250,7 +244,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
             style: AppTypography.label.copyWith(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
           ),
         ],
@@ -262,6 +256,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
   /// selects the student without opening the dropdown.
   Widget _buildStudentMatchChips(List<LeavingStudentRow> filtered) {
     final top = filtered.take(5).toList();
+    final sem = context.sem;
     return Wrap(
       spacing: 6,
       runSpacing: 6,
@@ -273,10 +268,10 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.brandPrimary.withValues(alpha: 0.08),
+                color: sem.brandSoft,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
                 border: Border.all(
-                  color: AppColors.brandPrimary.withValues(alpha: 0.4),
+                  color: sem.brandPrimary.withValues(alpha: 0.4),
                 ),
               ),
               child: Text(
@@ -286,7 +281,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                 style: AppTypography.label.copyWith(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.brandPrimary,
+                  color: sem.brandPrimary,
                 ),
               ),
             ),
@@ -425,7 +420,9 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
     }
     final certLeft = (cert['leftClass'] ?? '').trim();
     final inferred =
-        SchoolLeavingNotifier.inferClassFromRemarks(student.existingSlcRemarks) ??
+        SchoolLeavingNotifier.inferClassFromRemarks(
+          student.existingSlcRemarks,
+        ) ??
         '';
     final effective = certLeft.isNotEmpty ? certLeft : inferred;
     if (effective.isNotEmpty) {
@@ -487,32 +484,38 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          isGhost
-              ? 'Delete corrupted student #${student.stuRegId} and its SLC record?'
-              : 'Delete the SLC record for ${student.stuRegId} - ${student.studentName}?',
-        ),
-        content: Text(
-          isGhost
-              ? 'This legacy ghost row (no valid student name) will be permanently removed together with its School Leaving record and enrollment rows.'
-              : 'This will permanently remove the School Leaving record for this student.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+      builder: (dialogContext) {
+        final sem = dialogContext.sem;
+        return AlertDialog(
+          backgroundColor: sem.surfaceCard,
+          title: Text(
+            isGhost
+                ? 'Delete corrupted student #${student.stuRegId} and its SLC record?'
+                : 'Delete the SLC record for ${student.stuRegId} - ${student.studentName}?',
+            style: TextStyle(color: sem.textPrimary),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.statusErrorText,
-              foregroundColor: Colors.white,
+          content: Text(
+            isGhost
+                ? 'This legacy ghost row (no valid student name) will be permanently removed together with its School Leaving record and enrollment rows.'
+                : 'This will permanently remove the School Leaving record for this student.',
+            style: TextStyle(color: sem.textSecondary),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text('Cancel', style: TextStyle(color: sem.textSecondary)),
             ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete Record'),
-          ),
-        ],
-      ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: sem.danger.fg,
+                foregroundColor: sem.onBrand,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Delete Record'),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted) return;
 
@@ -610,28 +613,34 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          'Revoke SLC / Re-Admit ${student.stuRegId} - ${student.studentName}?',
-        ),
-        content: const Text(
-          'This will delete the School Leaving record and restore the student\'s active enrollment so vouchers can be generated again.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+      builder: (dialogContext) {
+        final sem = dialogContext.sem;
+        return AlertDialog(
+          backgroundColor: sem.surfaceCard,
+          title: Text(
+            'Revoke SLC / Re-Admit ${student.stuRegId} - ${student.studentName}?',
+            style: TextStyle(color: sem.textPrimary),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.statusErrorText,
-              foregroundColor: Colors.white,
+          content: Text(
+            'This will delete the School Leaving record and restore the student\'s active enrollment so vouchers can be generated again.',
+            style: TextStyle(color: sem.textSecondary),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text('Cancel', style: TextStyle(color: sem.textSecondary)),
             ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Revoke SLC / Re-Admit'),
-          ),
-        ],
-      ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: sem.danger.fg,
+                foregroundColor: sem.onBrand,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Revoke SLC / Re-Admit'),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted) return;
 
@@ -694,8 +703,13 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) {
+        final sem = ctx.sem;
         return AlertDialog(
-          title: const Text('Confirm School Leaving'),
+          backgroundColor: sem.surfaceCard,
+          title: Text(
+            'Confirm School Leaving',
+            style: TextStyle(color: sem.textPrimary),
+          ),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: Column(
@@ -705,24 +719,30 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                 Text(
                   'WARNING. No Vouchers will b egeberated in Future. ARE YOU SURE?',
                   style: AppTypography.label.copyWith(
-                    color: AppColors.statusErrorText,
+                    color: sem.danger.fg,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   '1. Active classroom enrollment for ${student.stuRegId} - ${student.studentName} will be deactivated.',
-                  style: AppTypography.bodySmall,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: sem.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   '2. A School Leaving record will be saved with the terms entered.',
-                  style: AppTypography.bodySmall,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: sem.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   '3. No further fee vouchers will be generated for this student.',
-                  style: AppTypography.bodySmall,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: sem.textSecondary,
+                  ),
                 ),
               ],
             ),
@@ -730,13 +750,17 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
           actions: [
             OutlinedButton(
               autofocus: true,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: sem.textSecondary,
+                side: BorderSide(color: sem.borderSubtle),
+              ),
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancel'),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.statusErrorText,
-                foregroundColor: AppColors.textOnPrimary,
+                backgroundColor: sem.danger.fg,
+                foregroundColor: sem.onBrand,
               ),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Commit Withdrawal'),
@@ -923,6 +947,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     final state = ref.watch(schoolLeavingProvider);
 
     ref.listen<SchoolLeavingState>(schoolLeavingProvider, (prev, next) {
@@ -944,7 +969,8 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
       // its own unenroll inside _handleCommit).
       final loaded = next.selectedStudent;
       final previous = prev?.selectedStudent;
-      final isNewSelection = loaded != null &&
+      final isNewSelection =
+          loaded != null &&
           (previous == null || previous.stuRegId != loaded.stuRegId);
       if (isNewSelection &&
           loaded.hasExistingSlc &&
@@ -986,8 +1012,10 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
       // just cleared, so filling is safe) or when a value actually changed
       // (enrichment for a new StuRegID arrives, or saved overrides landed
       // after Update SLC Record).
-      final contentChanged =
-          !mapEquals(prevEnriched ?? const <String, String>{}, enriched);
+      final contentChanged = !mapEquals(
+        prevEnriched ?? const <String, String>{},
+        enriched,
+      );
       if (enriched.isNotEmpty &&
           selectedNow != null &&
           (selectedNow.stuRegId != _lastEnrichedStuRegId || contentChanged)) {
@@ -998,8 +1026,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
             : DateFormat('dd-MMM-yyyy').format(next.leavingDate);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          final stillSelected =
-              ref.read(schoolLeavingProvider).selectedStudent;
+          final stillSelected = ref.read(schoolLeavingProvider).selectedStudent;
           if (stillSelected?.stuRegId != sid) return;
           _lastEnrichedStuRegId = sid;
           setState(() {
@@ -1071,7 +1098,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
       child: Focus(
         autofocus: true,
         child: Container(
-          color: AppColors.surface,
+          color: sem.surfaceCanvas,
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1090,10 +1117,8 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                           icon: const Icon(Icons.arrow_back, size: 14),
                           label: Text(backLabel),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.textPrimary,
-                            side: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            foregroundColor: sem.textPrimary,
+                            side: BorderSide(color: sem.borderSubtle),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 6,
@@ -1108,7 +1133,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                               Text(
                                 'School Leaving',
                                 style: AppTypography.h2.copyWith(
-                                  color: AppColors.textPrimary,
+                                  color: sem.textPrimary,
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -1116,7 +1141,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                               Text(
                                 'Student withdrawal clearance and School Leaving Certificate (SLC)',
                                 style: AppTypography.bodySmall.copyWith(
-                                  color: AppColors.textSecondary,
+                                  color: sem.textSecondary,
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -1134,17 +1159,15 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: state.hasExistingSlc
-                            ? AppColors.statusInfoBg
-                            : (state.hasDues
-                                  ? AppColors.statusErrorBg
-                                  : AppColors.statusSuccessBg),
+                            ? sem.info.bg
+                            : (state.hasDues ? sem.danger.bg : sem.success.bg),
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                         border: Border.all(
                           color: state.hasExistingSlc
-                              ? AppColors.statusInfoBorder
+                              ? sem.info.border
                               : (state.hasDues
-                                    ? AppColors.statusErrorBorder
-                                    : AppColors.statusSuccessBorder),
+                                    ? sem.danger.border
+                                    : sem.success.border),
                         ),
                       ),
                       child: Text(
@@ -1155,10 +1178,10 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                                   : 'Clearance Ready'),
                         style: AppTypography.bodySmall.copyWith(
                           color: state.hasExistingSlc
-                              ? AppColors.statusInfoText
+                              ? sem.info.fg
                               : (state.hasDues
-                                    ? AppColors.statusErrorText
-                                    : AppColors.statusSuccessText),
+                                    ? sem.danger.fg
+                                    : sem.success.fg),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1178,9 +1201,9 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                       child: Container(
                         clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceRaised,
+                          color: sem.surfaceCard,
                           borderRadius: BorderRadius.circular(AppRadius.lg),
-                          border: Border.all(color: AppColors.borderDefault),
+                          border: Border.all(color: sem.borderSubtle),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1191,12 +1214,10 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                                 horizontal: AppSpacing.md,
                                 vertical: 8,
                               ),
-                              decoration: const BoxDecoration(
-                                color: AppColors.surfaceSubtle,
+                              decoration: BoxDecoration(
+                                color: sem.surfaceSunken,
                                 border: Border(
-                                  bottom: BorderSide(
-                                    color: AppColors.borderDefault,
-                                  ),
+                                  bottom: BorderSide(color: sem.borderSubtle),
                                 ),
                               ),
                               child: Text(
@@ -1204,7 +1225,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                                 style: AppTypography.label.copyWith(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 12,
-                                  color: AppColors.textPrimary,
+                                  color: sem.textPrimary,
                                 ),
                               ),
                             ),
@@ -1217,7 +1238,9 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                                   children: [
                                     // Shot 3f: instant student search.
                                     _buildStudentSearchField(state),
-                                    if (_studentSearchQuery.trim().isNotEmpty) ...[
+                                    if (_studentSearchQuery
+                                        .trim()
+                                        .isNotEmpty) ...[
                                       const SizedBox(height: AppSpacing.sm),
                                       _buildStudentMatchChips(
                                         _searchFilteredStudents(state),
@@ -1283,12 +1306,12 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                                           AppSpacing.md,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: AppColors.surfaceSubtle,
+                                          color: sem.surfaceSunken,
                                           borderRadius: BorderRadius.circular(
                                             AppRadius.md,
                                           ),
                                           border: Border.all(
-                                            color: AppColors.borderDefault,
+                                            color: sem.borderSubtle,
                                           ),
                                         ),
                                         child: Row(
@@ -1300,15 +1323,13 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                                               width: 64,
                                               height: 64,
                                               decoration: BoxDecoration(
-                                                color: AppColors.brandPrimary
-                                                    .withValues(alpha: 0.1),
+                                                color: sem.brandSoft,
                                                 borderRadius:
                                                     BorderRadius.circular(
                                                       AppRadius.md,
                                                     ),
                                                 border: Border.all(
-                                                  color:
-                                                      AppColors.borderDefault,
+                                                  color: sem.borderSubtle,
                                                 ),
                                               ),
                                               alignment: Alignment.center,
@@ -1319,8 +1340,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                                                     : 'S',
                                                 style: AppTypography.h2
                                                     .copyWith(
-                                                      color: AppColors
-                                                          .brandPrimary,
+                                                      color: sem.brandPrimary,
                                                     ),
                                               ),
                                             ),
@@ -1336,8 +1356,8 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                                                     student.studentName,
                                                     style: AppTypography.h3
                                                         .copyWith(
-                                                          color: AppColors
-                                                              .textPrimary,
+                                                          color:
+                                                              sem.textPrimary,
                                                         ),
                                                   ),
                                                   const SizedBox(height: 2),
@@ -1346,8 +1366,8 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                                                     style: AppTypography
                                                         .bodySmall
                                                         .copyWith(
-                                                          color: AppColors
-                                                              .textSecondary,
+                                                          color:
+                                                              sem.textSecondary,
                                                         ),
                                                   ),
                                                   const SizedBox(height: 2),
@@ -1356,18 +1376,17 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                                                     style: AppTypography
                                                         .bodySmall
                                                         .copyWith(
-                                                          color: AppColors
-                                                              .textSecondary,
+                                                          color:
+                                                              sem.textSecondary,
                                                         ),
                                                   ),
                                                   const SizedBox(height: 2),
                                                   Text(
-                                                      'Admitted: ${_admittedDisplay(student)}',
+                                                    'Admitted: ${_admittedDisplay(student)}',
                                                     style: AppTypography
                                                         .bodySmall
                                                         .copyWith(
-                                                          color: AppColors
-                                                              .textMuted,
+                                                          color: sem.textMuted,
                                                         ),
                                                   ),
                                                 ],
@@ -1398,9 +1417,9 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                       child: Container(
                         clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceRaised,
+                          color: sem.surfaceCard,
                           borderRadius: BorderRadius.circular(AppRadius.lg),
-                          border: Border.all(color: AppColors.borderDefault),
+                          border: Border.all(color: sem.borderSubtle),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1411,12 +1430,10 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                                 horizontal: AppSpacing.md,
                                 vertical: 8,
                               ),
-                              decoration: const BoxDecoration(
-                                color: AppColors.surfaceSubtle,
+                              decoration: BoxDecoration(
+                                color: sem.surfaceSunken,
                                 border: Border(
-                                  bottom: BorderSide(
-                                    color: AppColors.borderDefault,
-                                  ),
+                                  bottom: BorderSide(color: sem.borderSubtle),
                                 ),
                               ),
                               child: Row(
@@ -1425,7 +1442,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                                     width: 4,
                                     height: 14,
                                     decoration: BoxDecoration(
-                                      color: AppColors.brandPrimary,
+                                      color: sem.brandPrimary,
                                       borderRadius: BorderRadius.circular(2),
                                     ),
                                   ),
@@ -1435,7 +1452,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                                     style: AppTypography.label.copyWith(
                                       fontWeight: FontWeight.w700,
                                       fontSize: 12,
-                                      color: AppColors.textPrimary,
+                                      color: sem.textPrimary,
                                     ),
                                   ),
                                 ],
@@ -1473,9 +1490,9 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                 height: 52,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceRaised,
+                  color: sem.surfaceCard,
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -1487,7 +1504,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                         icon: const Icon(Icons.print_outlined, size: 16),
                         label: const Text('Print SLC Register'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.textPrimary,
+                          foregroundColor: sem.textPrimary,
                           visualDensity: VisualDensity.compact,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
@@ -1510,7 +1527,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                               : 'Print Leaving Certificate',
                         ),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.textPrimary,
+                          foregroundColor: sem.textPrimary,
                           visualDensity: VisualDensity.compact,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
@@ -1527,8 +1544,8 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                         icon: const Icon(Icons.exit_to_app, size: 16),
                         label: const Text('Commit School Leaving'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.statusErrorText,
-                          foregroundColor: AppColors.textOnPrimary,
+                          backgroundColor: sem.danger.fg,
+                          foregroundColor: sem.onBrand,
                           visualDensity: VisualDensity.compact,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
@@ -1551,24 +1568,21 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
   }
 
   Widget _buildEmptyState() {
+    final sem = context.sem;
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
-            Icons.person_search_outlined,
-            size: 48,
-            color: AppColors.textMuted,
-          ),
+          Icon(Icons.person_search_outlined, size: 48, color: sem.textMuted),
           const SizedBox(height: 12),
           Text(
             'Select Student First',
-            style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+            style: AppTypography.h3.copyWith(color: sem.textPrimary),
           ),
           const SizedBox(height: 4),
           Text(
             'Choose a student to view clearance status and record a withdrawal.',
-            style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+            style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
           ),
         ],
       ),
@@ -1576,6 +1590,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
   }
 
   Widget _buildArrearsGateCard(SchoolLeavingState state) {
+    final sem = context.sem;
     final dues = state.outstandingDues;
     final months = state.overdueMonths;
     final isBlocked = dues > 0;
@@ -1584,9 +1599,9 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
       return Container(
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
-          color: AppColors.statusErrorBg,
+          color: sem.danger.bg,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.statusErrorBorder),
+          border: Border.all(color: sem.danger.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1599,7 +1614,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                   style: AppTypography.label.copyWith(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.statusErrorText,
+                    color: sem.danger.fg,
                   ),
                 ),
                 Container(
@@ -1608,13 +1623,13 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.statusErrorText,
+                    color: sem.danger.fg,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                   child: Text(
                     'BLOCKED',
                     style: AppTypography.bodySmall.copyWith(
-                      color: Colors.white,
+                      color: sem.onBrand,
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),
@@ -1626,7 +1641,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
             Text(
               'Rs. ${dues.toStringAsFixed(0)}',
               style: AppTypography.h2.copyWith(
-                color: AppColors.statusErrorText,
+                color: sem.danger.fg,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1634,7 +1649,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
             Text(
               'Student has out standing dues Rs. ${dues.toStringAsFixed(0)} for $months Months. Must pay before left',
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusErrorText,
+                color: sem.danger.fg,
                 fontSize: 12,
               ),
             ),
@@ -1642,7 +1657,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
             Text(
               'Status: BLOCKED',
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusErrorText,
+                color: sem.danger.fg,
                 fontWeight: FontWeight.w700,
                 fontSize: 12,
               ),
@@ -1674,8 +1689,8 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                     icon: const Icon(Icons.payment, size: 16),
                     label: const Text('Pay Arrears Now'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.statusErrorText,
-                      foregroundColor: Colors.white,
+                      backgroundColor: sem.danger.fg,
+                      foregroundColor: sem.onBrand,
                       minimumSize: const Size(0, 40),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -1693,8 +1708,8 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                   icon: const Icon(Icons.refresh, size: 16),
                   label: const Text('Refresh Status'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.statusErrorText,
-                    side: const BorderSide(color: AppColors.statusErrorBorder),
+                    foregroundColor: sem.danger.fg,
+                    side: BorderSide(color: sem.danger.border),
                     minimumSize: const Size(0, 40),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
@@ -1711,9 +1726,9 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.statusSuccessBg,
+        color: sem.success.bg,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.statusSuccessBorder),
+        border: Border.all(color: sem.success.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1723,14 +1738,14 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
             style: AppTypography.label.copyWith(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: AppColors.statusSuccessText,
+              color: sem.success.fg,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             'Rs. 0.00',
             style: AppTypography.h3.copyWith(
-              color: AppColors.statusSuccessText,
+              color: sem.success.fg,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1738,7 +1753,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
           Text(
             'Financial Clearance Verified',
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.statusSuccessText,
+              color: sem.success.fg,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -1748,6 +1763,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
   }
 
   Widget _buildStatusBanner(SchoolLeavingState state) {
+    final sem = context.sem;
     if (state.committedSlc != null) {
       // Shot 3e: clean dd-MMM-yyyy (strip any raw '2026-11-15' / timestamp).
       final dateStr = _formatCertDate(
@@ -1757,23 +1773,19 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: AppColors.statusSuccessBg,
+          color: sem.success.bg,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.statusSuccessBorder),
+          border: Border.all(color: sem.success.border),
         ),
         child: Row(
           children: [
-            const Icon(
-              Icons.check_circle_outline,
-              size: 16,
-              color: AppColors.statusSuccessText,
-            ),
+            Icon(Icons.check_circle_outline, size: 16, color: sem.success.fg),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'School leaving committed on $bannerDate. Certificate is ready to print.',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.statusSuccessText,
+                  color: sem.success.fg,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1790,27 +1802,21 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
       );
       final leftDate = formattedLeft.isEmpty ? '-' : formattedLeft;
       // Shot 3a: normalize the legacy 'Compeletd Studies' typo on display.
-      final term = _normalizeReason(
-        state.selectedStudent?.existingSlcTerm,
-      );
+      final term = _normalizeReason(state.selectedStudent?.existingSlcTerm);
       final termLabel = term.isEmpty ? '-' : term;
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: AppColors.statusInfoBg,
+          color: sem.info.bg,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.statusInfoBorder),
+          border: Border.all(color: sem.info.border),
         ),
         child: Wrap(
           spacing: 4,
           runSpacing: 2,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const Icon(
-              Icons.info_outline,
-              size: 16,
-              color: AppColors.statusInfoText,
-            ),
+            Icon(Icons.info_outline, size: 16, color: sem.info.fg),
             const SizedBox(width: 8),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
@@ -1819,7 +1825,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                     ? 'Editing the existing School Leaving record (left $leftDate, $termLabel). Correct the fields below, then Update SLC Record.'
                     : 'A School Leaving record already exists for this student (left $leftDate, $termLabel). Fields are read-only.',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.statusInfoText,
+                  color: sem.info.fg,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -1845,7 +1851,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                 ),
               ),
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.statusInfoText,
+                foregroundColor: sem.info.fg,
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 minimumSize: const Size(0, 30),
@@ -1861,8 +1867,8 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                 ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF1D4ED8),
-                  foregroundColor: Colors.white,
+                  backgroundColor: sem.brandPrimary,
+                  foregroundColor: sem.onBrand,
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   minimumSize: const Size(0, 30),
@@ -1878,7 +1884,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.statusErrorText,
+                foregroundColor: sem.danger.fg,
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 minimumSize: const Size(0, 30),
@@ -1889,14 +1895,13 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
             // revoked and the student re-admitted in one action.
             TextButton.icon(
               onPressed: _revokeSlc,
-              icon: const Icon(Icons.settings_backup_restore_rounded,
-                  size: 14),
+              icon: const Icon(Icons.settings_backup_restore_rounded, size: 14),
               label: const Text(
                 'Revoke SLC / Re-Admit',
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.statusInfoText,
+                foregroundColor: sem.info.fg,
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 minimumSize: const Size(0, 30),
@@ -1912,23 +1917,19 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: AppColors.statusWarningBg,
+          color: sem.warning.bg,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.statusWarningBorder),
+          border: Border.all(color: sem.warning.border),
         ),
         child: Row(
           children: [
-            const Icon(
-              Icons.lock_outline,
-              size: 16,
-              color: AppColors.statusWarningText,
-            ),
+            Icon(Icons.lock_outline, size: 16, color: sem.warning.fg),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'Withdrawal details are locked until all arrears are paid.',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.statusWarningText,
+                  color: sem.warning.fg,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -1941,23 +1942,19 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.statusSuccessBg,
+        color: sem.success.bg,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.statusSuccessBorder),
+        border: Border.all(color: sem.success.border),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.verified_outlined,
-            size: 16,
-            color: AppColors.statusSuccessText,
-          ),
+          Icon(Icons.verified_outlined, size: 16, color: sem.success.fg),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Financial clearance verified. Ready to record withdrawal.',
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusSuccessText,
+                color: sem.success.fg,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -1970,6 +1967,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
   Widget _buildWithdrawalForm(SchoolLeavingState state) {
     // Shot 3a: Edit SLC mode unlocks the locked read-only form.
     final enabled = state.isFormEditable || _editingSlc;
+    final sem = context.sem;
 
     return Tooltip(
       message: !enabled && state.hasDues
@@ -2023,7 +2021,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                     icon: const Icon(Icons.today, size: 16),
                     label: const Text('Today'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textPrimary,
+                      foregroundColor: sem.textPrimary,
                       minimumSize: const Size(90, 40),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -2042,7 +2040,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                     'Reason for Leaving',
                     style: AppTypography.label.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -2107,7 +2105,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                     'Character & Conduct',
                     style: AppTypography.label.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -2176,14 +2174,16 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
   /// selected student. Values are read live by [_handlePrintCertificate]
   /// so any on-screen tweak shows up on the printed PDF immediately.
   Widget _buildCertificateParticulars(bool enabled) {
+    final sem = context.sem;
     Widget field(String label, TextEditingController controller) {
       return TextField(
         controller: controller,
         enabled: enabled,
         maxLines: 1,
-        style: AppTypography.bodySmall,
+        style: AppTypography.bodySmall.copyWith(color: sem.textPrimary),
         decoration: InputDecoration(
           labelText: label,
+          labelStyle: TextStyle(color: sem.textSecondary),
           isDense: true,
           border: const OutlineInputBorder(),
           contentPadding: const EdgeInsets.symmetric(
@@ -2214,7 +2214,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
               width: 3.5,
               height: 14,
               decoration: BoxDecoration(
-                color: AppColors.brandPrimary,
+                color: sem.brandPrimary,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -2225,7 +2225,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                 style: AppTypography.label.copyWith(
                   fontWeight: FontWeight.w700,
                   fontSize: 11,
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                   letterSpacing: 0.5,
                 ),
                 maxLines: 1,
@@ -2260,6 +2260,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
 
   /// Shot 3f: one desktop dropdown row — 'RegID - Name' + SLC badge.
   DropdownMenuItem<int> _buildStudentDropdownItem(LeavingStudentRow s) {
+    final sem = context.sem;
     return DropdownMenuItem<int>(
       value: s.stuRegId,
       child: Row(
@@ -2268,20 +2269,21 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
             child: Text(
               '${s.stuRegId} - ${s.studentName}',
               overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: sem.textPrimary),
             ),
           ),
           if (s.hasExistingSlc)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
               decoration: BoxDecoration(
-                color: AppColors.statusInfoBg,
+                color: sem.info.bg,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Text(
                 'SLC Issued',
                 style: AppTypography.bodySmall.copyWith(
                   fontSize: 10,
-                  color: AppColors.statusInfoText,
+                  color: sem.info.fg,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -2315,6 +2317,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
     required String label,
     required ValueChanged<T?> onChanged,
   }) {
+    final sem = context.sem;
     return InkWell(
       onTap: () => onChanged(value),
       child: Row(
@@ -2326,11 +2329,14 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
             groupValue: groupValue,
             // ignore: deprecated_member_use
             onChanged: onChanged,
-            activeColor: AppColors.brandPrimary,
+            activeColor: sem.brandPrimary,
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           const SizedBox(width: 4),
-          Text(label, style: AppTypography.bodySmall),
+          Text(
+            label,
+            style: AppTypography.bodySmall.copyWith(color: sem.textPrimary),
+          ),
         ],
       ),
     );
@@ -2344,8 +2350,9 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
     String? backTarget,
     String backLabel,
   ) {
+    final sem = context.sem;
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      backgroundColor: sem.surfaceCanvas,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -2393,6 +2400,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
     String? backTarget,
     String backLabel,
   ) {
+    final sem = context.sem;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -2415,7 +2423,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                     Text(
                       'School Leaving',
                       style: AppTypography.h2.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                         fontSize: 18,
                       ),
                       maxLines: 1,
@@ -2425,7 +2433,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                     Text(
                       'Withdrawal clearance and Leaving Certificate',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                         fontSize: 12,
                       ),
                       maxLines: 1,
@@ -2442,17 +2450,13 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
               color: state.hasExistingSlc
-                  ? AppColors.statusInfoBg
-                  : (state.hasDues
-                      ? AppColors.statusErrorBg
-                      : AppColors.statusSuccessBg),
+                  ? sem.info.bg
+                  : (state.hasDues ? sem.danger.bg : sem.success.bg),
               borderRadius: BorderRadius.circular(AppRadius.sm),
               border: Border.all(
                 color: state.hasExistingSlc
-                    ? AppColors.statusInfoBorder
-                    : (state.hasDues
-                        ? AppColors.statusErrorBorder
-                        : AppColors.statusSuccessBorder),
+                    ? sem.info.border
+                    : (state.hasDues ? sem.danger.border : sem.success.border),
               ),
             ),
             child: Text(
@@ -2461,10 +2465,8 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                   : (state.hasDues ? 'Blocked' : 'Cleared'),
               style: AppTypography.bodySmall.copyWith(
                 color: state.hasExistingSlc
-                    ? AppColors.statusInfoText
-                    : (state.hasDues
-                        ? AppColors.statusErrorText
-                        : AppColors.statusSuccessText),
+                    ? sem.info.fg
+                    : (state.hasDues ? sem.danger.fg : sem.success.fg),
                 fontWeight: FontWeight.w600,
                 fontSize: 11,
               ),
@@ -2478,16 +2480,16 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
     SchoolLeavingState state,
     LeavingStudentRow? student,
   ) {
+    final sem = context.sem;
     return Row(
       children: [
         Expanded(
           child: MobileKpiCard(
             label: 'ISSUED CERTIFICATES',
-            value:
-                '${_visibleStudents(state).where((s) => s.hasSLC).length}',
+            value: '${_visibleStudents(state).where((s) => s.hasSLC).length}',
             icon: Icons.history_edu,
-            accentColor: AppColors.accentStudents,
-            accentSoftBg: AppColors.accentStudentsSoftBg,
+            accentColor: sem.brandPrimary,
+            accentSoftBg: sem.brandSoft,
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -2498,12 +2500,8 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                 ? (state.hasDues ? 'Arrears' : 'Cleared')
                 : 'No Student',
             icon: Icons.verified_user_outlined,
-            accentColor: state.hasDues
-                ? AppColors.statusErrorText
-                : AppColors.chartTeal,
-            accentSoftBg: state.hasDues
-                ? AppColors.statusErrorBg
-                : AppColors.chartTeal.withValues(alpha: 0.12),
+            accentColor: state.hasDues ? sem.danger.fg : sem.success.fg,
+            accentSoftBg: state.hasDues ? sem.danger.bg : sem.success.bg,
           ),
         ),
       ],
@@ -2514,12 +2512,13 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
     SchoolLeavingState state,
     LeavingStudentRow? student,
   ) {
+    final sem = context.sem;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2530,7 +2529,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                 width: 3.5,
                 height: 14,
                 decoration: BoxDecoration(
-                  color: AppColors.accentStudents,
+                  color: sem.brandPrimary,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -2541,7 +2540,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                   style: AppTypography.label.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                     letterSpacing: 0.5,
                   ),
                   maxLines: 1,
@@ -2560,20 +2559,17 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
           const SizedBox(height: AppSpacing.sm),
           MobileDropdownField<int>(
             label: 'Student',
-            value: (student != null &&
-                    _visibleStudents(
-                      state,
-                    ).any((s) => s.stuRegId == student.stuRegId))
+            value:
+                (student != null &&
+                    _visibleStudents(state)
+                        .any((s) => s.stuRegId == student.stuRegId))
                 ? student.stuRegId
                 : null,
             hintText: 'Search by Reg ID or name',
             // Shot 3a: ghost rows filtered out. Shot 3f: live search
             // filter — the selected student is ALWAYS kept in the items
             // so the dropdown's value never fails to resolve.
-            items: _studentDropdownItems(
-              _searchFilteredStudents(state),
-              state,
-            ),
+            items: _studentDropdownItems(_searchFilteredStudents(state), state),
             onChanged: (val) {
               ref.read(schoolLeavingProvider.notifier).selectStudent(val);
             },
@@ -2584,12 +2580,13 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
   }
 
   Widget _buildMobileStudentIdentityCard(LeavingStudentRow student) {
+    final sem = context.sem;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceSubtle,
+        color: sem.surfaceSunken,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2598,16 +2595,16 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: AppColors.brandPrimary.withValues(alpha: 0.1),
+              color: sem.brandSoft,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.borderDefault),
+              border: Border.all(color: sem.borderSubtle),
             ),
             alignment: Alignment.center,
             child: Text(
               student.nameFirst.isNotEmpty
                   ? student.nameFirst[0].toUpperCase()
                   : 'S',
-              style: AppTypography.h3.copyWith(color: AppColors.brandPrimary),
+              style: AppTypography.h3.copyWith(color: sem.brandPrimary),
             ),
           ),
           const SizedBox(width: AppSpacing.md),
@@ -2620,7 +2617,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                   style: AppTypography.label.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -2629,7 +2626,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                 Text(
                   'Father: ${student.fatherName ?? '-'}',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -2638,15 +2635,13 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                 Text(
                   'Class: ${student.classSecDisplay}',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                    'Admitted: ${_admittedDisplay(student)}',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textMuted,
-                  ),
+                  'Admitted: ${_admittedDisplay(student)}',
+                  style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
                 ),
               ],
             ),
@@ -2659,14 +2654,15 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
   Widget _buildMobileArrearsGateCard(SchoolLeavingState state) {
     final dues = state.outstandingDues;
     final isBlocked = dues > 0;
+    final sem = context.sem;
 
     if (isBlocked) {
       return Container(
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
-          color: AppColors.statusErrorBg,
+          color: sem.danger.bg,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.statusErrorBorder),
+          border: Border.all(color: sem.danger.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2680,7 +2676,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                     style: AppTypography.label.copyWith(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.statusErrorText,
+                      color: sem.danger.fg,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -2692,13 +2688,13 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.statusErrorText,
+                    color: sem.danger.fg,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                   child: Text(
                     'BLOCKED',
                     style: AppTypography.bodySmall.copyWith(
-                      color: Colors.white,
+                      color: sem.onBrand,
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),
@@ -2710,7 +2706,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
             Text(
               'Rs. ${dues.toStringAsFixed(0)}',
               style: AppTypography.h3.copyWith(
-                color: AppColors.statusErrorText,
+                color: sem.danger.fg,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -2718,7 +2714,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
             Text(
               'Status: BLOCKED',
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusErrorText,
+                color: sem.danger.fg,
                 fontWeight: FontWeight.w700,
                 fontSize: 12,
               ),
@@ -2747,8 +2743,8 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
               icon: const Icon(Icons.payment, size: 16),
               label: const Text('Pay Arrears Now'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.statusErrorText,
-                foregroundColor: Colors.white,
+                backgroundColor: sem.danger.fg,
+                foregroundColor: sem.onBrand,
                 minimumSize: const Size(0, 44),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
@@ -2765,8 +2761,8 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
               icon: const Icon(Icons.refresh, size: 16),
               label: const Text('Refresh Status'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.statusErrorText,
-                side: const BorderSide(color: AppColors.statusErrorBorder),
+                foregroundColor: sem.danger.fg,
+                side: BorderSide(color: sem.danger.border),
                 minimumSize: const Size(0, 44),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
@@ -2783,13 +2779,14 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
 
   Widget _buildMobileWithdrawalForm(SchoolLeavingState state) {
     final enabled = state.isFormEditable;
+    final sem = context.sem;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2800,7 +2797,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                 width: 3.5,
                 height: 14,
                 decoration: BoxDecoration(
-                  color: AppColors.brandPrimary,
+                  color: sem.brandPrimary,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -2811,7 +2808,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                   style: AppTypography.label.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                     letterSpacing: 0.5,
                   ),
                   maxLines: 1,
@@ -2843,8 +2840,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                                 vertical: 8,
                               ),
                               border: OutlineInputBorder(),
-                              suffixIcon:
-                                  Icon(Icons.calendar_today, size: 16),
+                              suffixIcon: Icon(Icons.calendar_today, size: 16),
                             ),
                             child: Text(
                               DateFormat('dd-MMM-yyyy')
@@ -2858,11 +2854,11 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                       OutlinedButton(
                         onPressed: enabled
                             ? () => ref
-                                .read(schoolLeavingProvider.notifier)
-                                .setTodayDate()
+                                  .read(schoolLeavingProvider.notifier)
+                                  .setTodayDate()
                             : null,
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.textPrimary,
+                          foregroundColor: sem.textPrimary,
                           minimumSize: const Size(60, 40),
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           shape: RoundedRectangleBorder(
@@ -2880,7 +2876,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                     'Reason for Leaving',
                     style: AppTypography.label.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -2937,7 +2933,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                     'Character & Conduct',
                     style: AppTypography.label.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -3006,15 +3002,16 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
     bool commitDisabled,
   ) {
     final student = state.selectedStudent;
+    final sem = context.sem;
 
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: 8,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -3028,7 +3025,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                   icon: const Icon(Icons.print_outlined, size: 16),
                   label: const Text('SLC Register'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textPrimary,
+                    foregroundColor: sem.textPrimary,
                     minimumSize: const Size(0, 44),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
@@ -3045,7 +3042,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                     state.hasExistingSlc ? 'Reprint SLC' : 'Print SLC',
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textPrimary,
+                    foregroundColor: sem.textPrimary,
                     minimumSize: const Size(0, 44),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
@@ -3064,8 +3061,8 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
                 icon: const Icon(Icons.exit_to_app, size: 16),
                 label: const Text('Commit School Leaving'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.statusErrorText,
-                  foregroundColor: AppColors.textOnPrimary,
+                  backgroundColor: sem.danger.fg,
+                  foregroundColor: sem.onBrand,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),

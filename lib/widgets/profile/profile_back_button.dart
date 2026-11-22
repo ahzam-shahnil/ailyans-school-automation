@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_theme_tokens.dart';
+
+import '../../core/theme/app_semantic_colors.dart';
 
 class ProfileBackButton extends StatelessWidget {
   const ProfileBackButton({
@@ -18,7 +19,7 @@ class ProfileBackButton extends StatelessWidget {
       onPressed: onPressed,
       icon: const Icon(Icons.arrow_back_rounded, size: 20),
       tooltip: tooltip,
-      color: AppColors.textSecondary,
+      color: context.sem.textSecondary,
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
     );

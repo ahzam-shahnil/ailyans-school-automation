@@ -18,6 +18,7 @@ import '../../core/providers/student_list_provider.dart';
 import '../../core/providers/student_profile_provider.dart';
 import '../../core/providers/voucher_generation_provider.dart';
 import '../../core/sync/sync_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../core/utils/photo_picker.dart';
@@ -43,6 +44,7 @@ class StudentProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
+  AppSemanticColors get sem => context.sem;
   int _photoVersion = 0;
   // Edit mode controllers
   late final TextEditingController _firstNameController;
@@ -226,20 +228,16 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         content: Text(
           message,
           style: AppTypography.bodySmall.copyWith(
-            color: isError
-                ? AppColors.statusErrorText
-                : AppColors.textOnPrimary,
+            color: isError ? sem.danger.fg : sem.onBrand,
           ),
         ),
-        backgroundColor: isError
-            ? AppColors.statusErrorBg
-            : AppColors.brandPrimary,
+        backgroundColor: isError ? sem.danger.bg : sem.brandPrimary,
         duration: const Duration(seconds: 3),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
           side: isError
-              ? const BorderSide(color: AppColors.statusErrorBorder)
+              ? BorderSide(color: sem.danger.border)
               : BorderSide.none,
         ),
       ),
@@ -450,8 +448,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.statusErrorText,
-              foregroundColor: Colors.white,
+              backgroundColor: sem.danger.fg,
+              foregroundColor: sem.onBrand,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Delete Voucher'),
@@ -514,8 +512,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             listenable: controller,
             builder: (context, _) => FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.statusErrorText,
-                foregroundColor: Colors.white,
+                backgroundColor: sem.danger.fg,
+                foregroundColor: sem.onBrand,
               ),
               onPressed: controller.text.trim() == 'DELETE'
                   ? () => Navigator.of(dialogContext).pop(true)
@@ -765,7 +763,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           child: Focus(
             autofocus: true,
             child: Material(
-              color: AppColors.surface,
+              color: sem.surfaceCanvas,
               child: ResponsiveBreakpoints.isMobile(context)
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -814,7 +812,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                       ],
                     )
                   : Container(
-                      color: AppColors.surface,
+                      color: sem.surfaceCanvas,
                       padding: const EdgeInsets.all(AppSpacing.lg),
                       // Shot 2a: the WHOLE page scrolls as one surface on
                       // desktop — breadcrumb, identity header, tab bar and
@@ -896,10 +894,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.arrow_back_rounded,
                     size: 16,
-                    color: AppColors.accentStudents,
+                    color: sem.brandPrimary,
                   ),
                   const SizedBox(width: 4),
                   Flexible(
@@ -908,7 +906,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.accentStudents,
+                        color: sem.brandPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -938,10 +936,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           const SizedBox(width: 4),
           IconButton(
             onPressed: () => _printBiodata(student),
-            icon: const Icon(
+            icon: Icon(
               Icons.print_outlined,
               size: 16,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
             tooltip: 'Print Biodata',
             padding: EdgeInsets.zero,
@@ -954,10 +952,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
     return Row(
       children: [
         IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_rounded,
             size: 18,
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
           ),
           onPressed: () => context.go('/students'),
           tooltip: 'Back to Student Directory',
@@ -967,14 +965,12 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         const SizedBox(width: AppSpacing.xs),
         Text(
           'Home',
-          style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
         ),
         const SizedBox(width: 6),
         Text(
           '›',
-          style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+          style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
         ),
         const SizedBox(width: 6),
         InkWell(
@@ -982,7 +978,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           child: Text(
             'Students',
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.brandPrimary,
+              color: sem.brandPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -990,25 +986,23 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         const SizedBox(width: 6),
         Text(
           '›',
-          style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+          style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
         ),
         const SizedBox(width: 6),
         Text(
           'Student #${student.stuRegId}',
-          style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
         ),
         const SizedBox(width: 6),
         Text(
           '›',
-          style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+          style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
         ),
         const SizedBox(width: 6),
         Text(
           modeLabel,
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textPrimary,
+            color: sem.textPrimary,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -1017,25 +1011,21 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.statusWarningBg,
+              color: sem.warning.bg,
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(color: AppColors.statusWarningBorder),
+              border: Border.all(color: sem.warning.border),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.edit_note,
-                  size: 14,
-                  color: AppColors.statusWarningText,
-                ),
+                Icon(Icons.edit_note, size: 14, color: sem.warning.fg),
                 const SizedBox(width: 6),
                 Text(
                   'MANDATORY FIELDS MARKED (*)',
                   style: AppTypography.monospace
                       .copyWith(fontSize: 11)
                       .copyWith(
-                        color: AppColors.statusWarningText,
+                        color: sem.warning.fg,
                         fontWeight: FontWeight.bold,
                       ),
                 ),
@@ -1065,9 +1055,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0A000000),
@@ -1139,7 +1129,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                       child: Text(
                         student.fullName,
                         style: AppTypography.h1.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                         ),
                         // Batch 1 (Ailyans): full 3-part names like
                         // "Muhammad Hasnain Nawaz Khan" must wrap cleanly
@@ -1159,9 +1149,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceSubtle,
+                          color: sem.surfaceSunken,
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          border: Border.all(color: AppColors.borderDefault),
+                          border: Border.all(color: sem.borderSubtle),
                         ),
                         child: Text(
                           '#${student.stuRegId}',
@@ -1170,7 +1160,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                           style: AppTypography.monospace
                               .copyWith(fontSize: 11)
                               .copyWith(
-                                color: AppColors.textSecondary,
+                                color: sem.textSecondary,
                                 fontWeight: FontWeight.bold,
                               ),
                         ),
@@ -1188,13 +1178,13 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: isEnrolled
-                              ? AppColors.statusSuccessBg
-                              : AppColors.surfaceSubtle,
+                              ? sem.success.bg
+                              : sem.surfaceSunken,
                           borderRadius: BorderRadius.circular(AppRadius.full),
                           border: Border.all(
                             color: isEnrolled
-                                ? AppColors.statusSuccessBorder
-                                : AppColors.borderDefault,
+                                ? sem.success.border
+                                : sem.borderSubtle,
                           ),
                         ),
                         child: Row(
@@ -1206,8 +1196,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: isEnrolled
-                                    ? AppColors.statusSuccessText
-                                    : AppColors.textDisabled,
+                                    ? sem.success.fg
+                                    : sem.textMuted,
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -1219,8 +1209,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTypography.label.copyWith(
                                   color: isEnrolled
-                                      ? AppColors.statusSuccessText
-                                      : AppColors.textSecondary,
+                                      ? sem.success.fg
+                                      : sem.textSecondary,
                                   fontSize: 12,
                                 ),
                               ),
@@ -1240,9 +1230,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     Icon(
                       Icons.school_outlined,
                       size: 15,
-                      color: isEnrolled
-                          ? AppColors.textSecondary
-                          : AppColors.textDisabled,
+                      color: isEnrolled ? sem.textSecondary : sem.textMuted,
                     ),
                     const SizedBox(width: 6),
                     Flexible(
@@ -1252,9 +1240,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                             : 'Not Enrolled',
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.body.copyWith(
-                          color: isEnrolled
-                              ? AppColors.textSecondary
-                              : AppColors.textDisabled,
+                          color: isEnrolled ? sem.textSecondary : sem.textMuted,
                           fontWeight: FontWeight.w500,
                           fontStyle: isEnrolled
                               ? FontStyle.normal
@@ -1275,21 +1261,21 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     Text.rich(
                       TextSpan(
                         children: [
-                          const WidgetSpan(
+                          WidgetSpan(
                             alignment: PlaceholderAlignment.middle,
                             child: Padding(
-                              padding: EdgeInsets.only(right: 6),
+                              padding: const EdgeInsets.only(right: 6),
                               child: Icon(
                                 Icons.person_outline,
                                 size: 15,
-                                color: AppColors.textSecondary,
+                                color: sem.textSecondary,
                               ),
                             ),
                           ),
                           TextSpan(
                             text: 'Father: ${bundle.fatherName}',
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                           ),
                         ],
@@ -1299,21 +1285,21 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     Text.rich(
                       TextSpan(
                         children: [
-                          const WidgetSpan(
+                          WidgetSpan(
                             alignment: PlaceholderAlignment.middle,
                             child: Padding(
-                              padding: EdgeInsets.only(right: 4),
+                              padding: const EdgeInsets.only(right: 4),
                               child: Icon(
                                 Icons.phone_outlined,
                                 size: 14,
-                                color: AppColors.textSecondary,
+                                color: sem.textSecondary,
                               ),
                             ),
                           ),
                           TextSpan(
                             text: bundle.mobile1,
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                           ),
                         ],
@@ -1333,7 +1319,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     Text(
                       'Fee Balance: ',
                       style: AppTypography.body.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                     Text(
@@ -1341,8 +1327,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                       style: AppTypography.body.copyWith(
                         fontWeight: FontWeight.bold,
                         color: bundle.outstandingArrears <= 0
-                            ? AppColors.statusSuccessText
-                            : AppColors.statusErrorText,
+                            ? sem.success.fg
+                            : sem.danger.fg,
                       ),
                     ),
                   ],
@@ -1391,19 +1377,17 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     if (!isLeft) ...[
                       const SizedBox(width: AppSpacing.sm),
                       OutlinedButton.icon(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.person_remove_outlined,
                           size: 16,
-                          color: AppColors.statusErrorText,
+                          color: sem.danger.fg,
                         ),
-                        label: const Text(
+                        label: Text(
                           'Withdraw Student',
-                          style: TextStyle(color: AppColors.statusErrorText),
+                          style: TextStyle(color: sem.danger.fg),
                         ),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(
-                            color: AppColors.statusErrorBorder,
-                          ),
+                          side: BorderSide(color: sem.danger.border),
                         ),
                         onPressed: () => _withdrawStudent(student),
                       ),
@@ -1412,19 +1396,17 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     // to Withdraw Student, guarded by a type-DELETE dialog.
                     const SizedBox(width: AppSpacing.sm),
                     OutlinedButton.icon(
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.delete_forever_rounded,
                         size: 16,
-                        color: AppColors.statusErrorText,
+                        color: sem.danger.fg,
                       ),
-                      label: const Text(
+                      label: Text(
                         'Delete Student',
-                        style: TextStyle(color: AppColors.statusErrorText),
+                        style: TextStyle(color: sem.danger.fg),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(
-                          color: AppColors.statusErrorBorder,
-                        ),
+                        side: BorderSide(color: sem.danger.border),
                       ),
                       onPressed: () => _confirmDeleteStudent(bundle),
                     ),
@@ -1436,25 +1418,21 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.statusWarningBg,
+                color: sem.warning.bg,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.statusWarningBorder),
+                border: Border.all(color: sem.warning.border),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    Icons.edit_document,
-                    size: 16,
-                    color: AppColors.statusWarningText,
-                  ),
+                  Icon(Icons.edit_document, size: 16, color: sem.warning.fg),
                   const SizedBox(width: 8),
                   Text(
                     '[Editing Active - Unsaved Changes]',
                     style: AppTypography.monospace
                         .copyWith(fontSize: 11)
                         .copyWith(
-                          color: AppColors.statusWarningText,
+                          color: sem.warning.fg,
                           fontWeight: FontWeight.bold,
                         ),
                   ),
@@ -1515,8 +1493,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.statusErrorText,
-              foregroundColor: AppColors.textOnPrimary,
+              backgroundColor: sem.danger.fg,
+              foregroundColor: sem.onBrand,
             ),
             child: const Text('Continue to Withdrawal'),
           ),
@@ -1581,16 +1559,16 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       clipBehavior: Clip.antiAlias,
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(width: 4, color: AppColors.accentStudents),
+            Container(width: 4, color: sem.brandPrimary),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.md),
@@ -1608,8 +1586,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                               '${student.photoPath}_$_photoVersion',
                             ),
                             radius: 22,
-                            backgroundColor: AppColors.accentStudents
-                                .withValues(alpha: 0.12),
+                            backgroundColor: sem.brandPrimary.withValues(
+                              alpha: 0.12,
+                            ),
                             backgroundImage:
                                 student.photoPath != null &&
                                     File(student.photoPath!).existsSync()
@@ -1623,7 +1602,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                     style: AppTypography.label.copyWith(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.accentStudents,
+                                      color: sem.brandPrimary,
                                     ),
                                   )
                                 : null,
@@ -1644,7 +1623,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                       style: AppTypography.h3.copyWith(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.textPrimary,
+                                        color: sem.textPrimary,
                                       ),
                                     ),
                                   ),
@@ -1655,15 +1634,15 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                     ),
                                     decoration: BoxDecoration(
                                       color: isEnrolled
-                                          ? AppColors.statusSuccessBg
-                                          : AppColors.surfaceSubtle,
+                                          ? sem.success.bg
+                                          : sem.surfaceSunken,
                                       borderRadius: BorderRadius.circular(
                                         AppRadius.full,
                                       ),
                                       border: Border.all(
                                         color: isEnrolled
-                                            ? AppColors.statusSuccessBorder
-                                            : AppColors.borderDefault,
+                                            ? sem.success.border
+                                            : sem.borderSubtle,
                                       ),
                                     ),
                                     child: Row(
@@ -1675,8 +1654,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                           decoration: BoxDecoration(
                                             shape: BoxShape.circle,
                                             color: isEnrolled
-                                                ? AppColors.statusSuccessText
-                                                : AppColors.textDisabled,
+                                                ? sem.success.fg
+                                                : sem.textMuted,
                                           ),
                                         ),
                                         const SizedBox(width: 4),
@@ -1685,8 +1664,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                           style: AppTypography.label.copyWith(
                                             fontSize: 10,
                                             color: isEnrolled
-                                                ? AppColors.statusSuccessText
-                                                : AppColors.textSecondary,
+                                                ? sem.success.fg
+                                                : sem.textSecondary,
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
@@ -1702,7 +1681,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTypography.bodySmall.copyWith(
                                   fontSize: 11,
-                                  color: AppColors.textSecondary,
+                                  color: sem.textSecondary,
                                 ),
                               ),
                               const SizedBox(height: 6),
@@ -1716,12 +1695,12 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.surfaceSubtle,
+                                      color: sem.surfaceSunken,
                                       borderRadius: BorderRadius.circular(
                                         AppRadius.sm,
                                       ),
                                       border: Border.all(
-                                        color: AppColors.borderDefault,
+                                        color: sem.borderSubtle,
                                       ),
                                     ),
                                     child: Text(
@@ -1729,7 +1708,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                       style: AppTypography.monospace.copyWith(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.textSecondary,
+                                        color: sem.textSecondary,
                                       ),
                                     ),
                                   ),
@@ -1739,12 +1718,12 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.surfaceSubtle,
+                                      color: sem.surfaceSunken,
                                       borderRadius: BorderRadius.circular(
                                         AppRadius.sm,
                                       ),
                                       border: Border.all(
-                                        color: AppColors.borderDefault,
+                                        color: sem.borderSubtle,
                                       ),
                                     ),
                                     child: Text(
@@ -1752,7 +1731,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                       style: AppTypography.monospace.copyWith(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.textSecondary,
+                                        color: sem.textSecondary,
                                       ),
                                     ),
                                   ),
@@ -1762,12 +1741,12 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.surfaceSubtle,
+                                      color: sem.surfaceSunken,
                                       borderRadius: BorderRadius.circular(
                                         AppRadius.sm,
                                       ),
                                       border: Border.all(
-                                        color: AppColors.borderDefault,
+                                        color: sem.borderSubtle,
                                       ),
                                     ),
                                     child: Text(
@@ -1775,7 +1754,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                       style: AppTypography.monospace.copyWith(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.textSecondary,
+                                        color: sem.textSecondary,
                                       ),
                                     ),
                                   ),
@@ -1787,11 +1766,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    const Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: AppColors.borderDefault,
-                    ),
+                    Divider(height: 1, thickness: 1, color: sem.borderSubtle),
                     const SizedBox(height: AppSpacing.sm),
                     Row(
                       children: [
@@ -1804,7 +1779,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                 style: AppTypography.label.copyWith(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.textMuted,
+                                  color: sem.textMuted,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -1814,8 +1789,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                   color: bundle.outstandingArrears <= 0
-                                      ? AppColors.statusSuccessText
-                                      : AppColors.statusErrorText,
+                                      ? sem.success.fg
+                                      : sem.danger.fg,
                                 ),
                               ),
                             ],
@@ -1824,7 +1799,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         Container(
                           width: 1,
                           height: 24,
-                          color: AppColors.borderDefault,
+                          color: sem.borderSubtle,
                         ),
                         Expanded(
                           child: Column(
@@ -1835,7 +1810,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                 style: AppTypography.label.copyWith(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.textMuted,
+                                  color: sem.textMuted,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -1844,7 +1819,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                 style: AppTypography.monospace.copyWith(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.brandPrimary,
+                                  color: sem.brandPrimary,
                                 ),
                               ),
                             ],
@@ -1853,7 +1828,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         Container(
                           width: 1,
                           height: 24,
-                          color: AppColors.borderDefault,
+                          color: sem.borderSubtle,
                         ),
                         Expanded(
                           child: Column(
@@ -1864,7 +1839,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                 style: AppTypography.label.copyWith(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.textMuted,
+                                  color: sem.textMuted,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -1873,7 +1848,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                 style: AppTypography.bodySmall.copyWith(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
+                                  color: sem.textPrimary,
                                 ),
                               ),
                             ],
@@ -1898,9 +1873,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
     if (remarks.isEmpty) return const SizedBox.shrink();
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       padding: const EdgeInsets.all(AppSpacing.sm),
       child: Row(
@@ -1909,13 +1884,13 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: AppColors.surfaceSubtle,
+              color: sem.surfaceSunken,
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.school_rounded,
               size: 24,
-              color: AppColors.accentStudents,
+              color: sem.brandPrimary,
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -1932,7 +1907,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                       style: AppTypography.label.copyWith(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.accentStudents,
+                        color: sem.brandPrimary,
                       ),
                     ),
                   ],
@@ -1944,7 +1919,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.bodySmall.copyWith(
                     fontSize: 10.5,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
               ],
@@ -1983,9 +1958,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
   Widget _buildMobilePersonalCard(Student student) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
@@ -1993,11 +1968,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.badge_outlined,
-                size: 18,
-                color: AppColors.accentStudents,
-              ),
+              Icon(Icons.badge_outlined, size: 18, color: sem.brandPrimary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -2006,7 +1977,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
               ),
@@ -2080,11 +2051,12 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           const SizedBox(height: AppSpacing.sm),
           _buildBentoWell(
             label: 'Domicile Territory',
-            value: student.pAddress ??
+            value:
+                student.pAddress ??
                 student.tAddress ??
                 (TenantStorage.isAilyansBrand(
-                  ref.watch(shellMetadataProvider).valueOrNull,
-                )
+                      ref.watch(shellMetadataProvider).valueOrNull,
+                    )
                     ? 'Mianwali (Punjab)'
                     : 'Not Specified'),
             leadingIcon: Icons.location_on_outlined,
@@ -2106,9 +2078,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
@@ -2116,10 +2088,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.supervised_user_circle_outlined,
                 size: 18,
-                color: AppColors.accentStudents,
+                color: sem.brandPrimary,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -2129,22 +2101,18 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
               ),
-              const Icon(
-                Icons.verified_outlined,
-                size: 16,
-                color: AppColors.statusSuccessText,
-              ),
+              Icon(Icons.verified_outlined, size: 16, color: sem.success.fg),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.surfaceSubtle,
+              color: sem.surfaceSunken,
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Column(
@@ -2154,7 +2122,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   'Primary Guardian',
                   style: AppTypography.bodySmall.copyWith(
                     fontSize: 10,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -2165,7 +2133,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         '${bundle.fatherName} (Father)',
                         style: AppTypography.bodySmall.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                         ),
                       ),
                     ),
@@ -2173,7 +2141,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                       student.cnicNo ?? '37405-8821943-7',
                       style: AppTypography.monospace.copyWith(
                         fontSize: 10,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                   ],
@@ -2185,7 +2153,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.surfaceSubtle,
+              color: sem.surfaceSunken,
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Row(
@@ -2198,7 +2166,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         'Emergency Contact',
                         style: AppTypography.bodySmall.copyWith(
                           fontSize: 10,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -2206,7 +2174,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         student.mobile1 ?? '+92 300 9481204',
                         style: AppTypography.bodySmall.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: AppColors.brandPrimary,
+                          color: sem.brandPrimary,
                         ),
                       ),
                     ],
@@ -2215,13 +2183,13 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: AppColors.brandPrimary.withValues(alpha: 0.1),
+                    color: sem.brandPrimary.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.phone_rounded,
                     size: 14,
-                    color: AppColors.brandPrimary,
+                    color: sem.brandPrimary,
                   ),
                 ),
               ],
@@ -2230,7 +2198,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           const SizedBox(height: AppSpacing.sm),
           _buildBentoWell(
             label: 'Permanent Residence',
-            value: student.pAddress ??
+            value:
+                student.pAddress ??
                 student.tAddress ??
                 (isAilyans
                     ? 'House #14, St 2, Mohallah Khel, Mianwali'
@@ -2244,7 +2213,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   siblingsLabel,
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
               ),
@@ -2291,7 +2260,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         Text(
           'No registered siblings linked.',
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textDisabled,
+            color: sem.textMuted,
             fontStyle: FontStyle.italic,
           ),
         ),
@@ -2313,7 +2282,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       return Padding(
         padding: const EdgeInsets.only(bottom: 6),
         child: Material(
-          color: AppColors.surfaceSubtle,
+          color: sem.surfaceSunken,
           borderRadius: BorderRadius.circular(AppRadius.md),
           child: InkWell(
             borderRadius: BorderRadius.circular(AppRadius.md),
@@ -2324,15 +2293,13 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 children: [
                   CircleAvatar(
                     radius: 14,
-                    backgroundColor: AppColors.accentStudents.withValues(
-                      alpha: 0.15,
-                    ),
+                    backgroundColor: sem.brandPrimary.withValues(alpha: 0.15),
                     child: Text(
                       initials,
                       style: AppTypography.label.copyWith(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.accentStudents,
+                        color: sem.brandPrimary,
                       ),
                     ),
                   ),
@@ -2345,23 +2312,23 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                           name,
                           style: AppTypography.bodySmall.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: sem.textPrimary,
                           ),
                         ),
                         Text(
                           '$cName-$secName · Reg #$reg',
                           style: AppTypography.monospace.copyWith(
                             fontSize: 10,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right_rounded,
                     size: 16,
-                    color: AppColors.textMuted,
+                    color: sem.textMuted,
                   ),
                 ],
               ),
@@ -2378,9 +2345,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
@@ -2388,11 +2355,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.school_outlined,
-                size: 18,
-                color: AppColors.accentStudents,
-              ),
+              Icon(Icons.school_outlined, size: 18, color: sem.brandPrimary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -2401,7 +2364,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
               ),
@@ -2410,7 +2373,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 style: AppTypography.label.copyWith(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.brandPrimary,
+                  color: sem.brandPrimary,
                 ),
               ),
             ],
@@ -2461,14 +2424,14 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         (meta?.branchAddress != null && meta!.branchAddress.trim().isNotEmpty)
         ? meta.branchAddress.trim()
         : (isAilyans
-            ? 'Sargodha Road, Mianwali Campus Block-C'
-            : 'Main Campus');
+              ? 'Sargodha Road, Mianwali Campus Block-C'
+              : 'Main Campus');
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Row(
@@ -2477,13 +2440,13 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: AppColors.surfaceSubtle,
+              color: sem.surfaceSunken,
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.apartment_rounded,
               size: 20,
-              color: AppColors.accentStudents,
+              color: sem.brandPrimary,
             ),
           ),
           const SizedBox(width: AppSpacing.md),
@@ -2495,7 +2458,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   'ASSIGNED CAMPUS',
                   style: AppTypography.label.copyWith(
                     fontSize: 10,
-                    color: AppColors.textMuted,
+                    color: sem.textMuted,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -2504,7 +2467,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   'Main Girls & Boys Senior Wing',
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 1),
@@ -2512,7 +2475,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   campusAddress,
                   style: AppTypography.bodySmall.copyWith(
                     fontSize: 10,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
               ],
@@ -2534,13 +2497,13 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.surfaceSubtle,
+        color: sem.surfaceSunken,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         children: [
           if (leadingIcon != null) ...[
-            Icon(leadingIcon, size: 14, color: AppColors.textSecondary),
+            Icon(leadingIcon, size: 14, color: sem.textSecondary),
             const SizedBox(width: 4),
           ],
           Expanded(
@@ -2551,7 +2514,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   label,
                   style: AppTypography.bodySmall.copyWith(
                     fontSize: 10,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -2565,14 +2528,14 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                               : AppTypography.bodySmall)
                           .copyWith(
                             fontWeight: FontWeight.w600,
-                            color: valueColor ?? AppColors.textPrimary,
+                            color: valueColor ?? sem.textPrimary,
                           ),
                 ),
               ],
             ),
           ),
           if (trailingIcon != null) ...[
-            Icon(trailingIcon, size: 14, color: AppColors.textMuted),
+            Icon(trailingIcon, size: 14, color: sem.textMuted),
           ],
         ],
       ),
@@ -2586,10 +2549,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
   ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
-        boxShadow: [
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
+        boxShadow: const [
           BoxShadow(
             color: Color(0x0A000000),
             offset: Offset(0, -2),
@@ -2610,7 +2573,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                       style: AppTypography.bodySmall.copyWith(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.statusWarningText,
+                        color: sem.warning.fg,
                       ),
                     ),
                   ),
@@ -2653,9 +2616,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   Container(
                     width: 7,
                     height: 7,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.statusSuccessText,
+                      color: sem.success.fg,
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -2666,7 +2629,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodySmall.copyWith(
                         fontSize: 10,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -2674,16 +2637,16 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   const SizedBox(width: 6),
                   OutlinedButton.icon(
                     onPressed: () => context.go('/fees/vouchers'),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.receipt_long_outlined,
                       size: 13,
-                      color: AppColors.brandPrimary,
+                      color: sem.brandPrimary,
                     ),
                     label: Text(
                       'Collect Fee',
                       style: AppTypography.label.copyWith(
                         fontSize: 10,
-                        color: AppColors.brandPrimary,
+                        color: sem.brandPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -2694,7 +2657,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                       ),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      side: const BorderSide(color: AppColors.brandPrimary),
+                      side: BorderSide(color: sem.brandPrimary),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -2845,15 +2808,15 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       width: 96,
       height: 96,
       decoration: BoxDecoration(
-        color: AppColors.brandPrimary.withValues(alpha: 0.15),
+        color: sem.brandPrimary.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault, width: 1.5),
+        border: Border.all(color: sem.borderSubtle, width: 1.5),
       ),
       child: Center(
         child: Text(
           student.initials,
           style: AppTypography.display.copyWith(
-            color: AppColors.brandPrimary,
+            color: sem.brandPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 32,
           ),
@@ -2880,9 +2843,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(
-                  color: isSelected
-                      ? AppColors.brandPrimary
-                      : Colors.transparent,
+                  color: isSelected ? sem.brandPrimary : Colors.transparent,
                   width: 2.5,
                 ),
               ),
@@ -2890,9 +2851,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             child: Text(
               _tabLabels[index],
               style: AppTypography.label.copyWith(
-                color: isSelected
-                    ? AppColors.brandPrimary
-                    : AppColors.textSecondary,
+                color: isSelected ? sem.brandPrimary : sem.textSecondary,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
               ),
             ),
@@ -2903,10 +2862,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
 
     return Container(
       height: 42,
-      decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: AppColors.borderDefault, width: 1.0),
-        ),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: sem.borderSubtle, width: 1.0)),
       ),
       child: ResponsiveBreakpoints.isMobile(context)
           ? SingleChildScrollView(
@@ -2955,9 +2912,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       if (isEditMode) {
         return Container(
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
@@ -2970,35 +2927,31 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     horizontal: AppSpacing.md,
                     vertical: AppSpacing.sm,
                   ),
-                  decoration: const BoxDecoration(
-                    color: AppColors.statusErrorBg,
+                  decoration: BoxDecoration(
+                    color: sem.danger.bg,
                     border: Border(
-                      bottom: BorderSide(color: AppColors.statusErrorBorder),
+                      bottom: BorderSide(color: sem.danger.border),
                     ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.error_outline_rounded,
                         size: 18,
-                        color: AppColors.statusErrorText,
+                        color: sem.danger.fg,
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
                           'Please complete all required fields: $_validationError',
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.statusErrorText,
+                            color: sem.danger.fg,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(
-                          Icons.close,
-                          size: 16,
-                          color: AppColors.statusErrorText,
-                        ),
+                        icon: Icon(Icons.close, size: 16, color: sem.danger.fg),
                         onPressed: () =>
                             setState(() => _validationError = null),
                         padding: EdgeInsets.zero,
@@ -3023,9 +2976,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       // edit form, so no inner Expanded/scroll trap here anymore.
       return Container(
         decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3038,35 +2991,29 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   horizontal: AppSpacing.md,
                   vertical: AppSpacing.sm,
                 ),
-                decoration: const BoxDecoration(
-                  color: AppColors.statusErrorBg,
-                  border: Border(
-                    bottom: BorderSide(color: AppColors.statusErrorBorder),
-                  ),
+                decoration: BoxDecoration(
+                  color: sem.danger.bg,
+                  border: Border(bottom: BorderSide(color: sem.danger.border)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.error_outline_rounded,
                       size: 18,
-                      color: AppColors.statusErrorText,
+                      color: sem.danger.fg,
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
                         'Please complete all required fields: $_validationError',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.statusErrorText,
+                          color: sem.danger.fg,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(
-                        Icons.close,
-                        size: 16,
-                        color: AppColors.statusErrorText,
-                      ),
+                      icon: Icon(Icons.close, size: 16, color: sem.danger.fg),
                       onPressed: () => setState(() => _validationError = null),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(
@@ -3131,15 +3078,15 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
   // is retired from the visible layout but stays mounted at 1% opacity in a
   // zero-height box so test-pinned strings remain findable.
   // ─────────────────────────────────────────────────────────────────────────
-  static const Color _spCardBorder = Color(0xFFCBD5E1);
-  static const Color _spInk = Color(0xFF0F172A);
+  Color get _spCardBorder => sem.borderSubtle;
+  Color get _spInk => sem.textPrimary;
 
   Widget _buildOverviewViewPanel(Student student, StudentProfileBundle bundle) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -3228,7 +3175,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: _spCardBorder, width: 1.5),
       ),
@@ -3334,12 +3281,12 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 _showSnackBar('Copied to clipboard');
               }
             },
-            child: const Padding(
-              padding: EdgeInsets.only(left: 6),
+            child: Padding(
+              padding: const EdgeInsets.only(left: 6),
               child: Icon(
                 Icons.copy_rounded,
                 size: 14,
-                color: AppColors.brandPrimary,
+                color: sem.brandPrimary,
               ),
             ),
           ),
@@ -3415,15 +3362,15 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.statusInfoBg,
+                  color: sem.info.bg,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(color: AppColors.statusInfoBorder),
+                  border: Border.all(color: sem.info.border),
                 ),
                 child: Text(
                   '100% fee waiver — no vouchers will be generated for this student.',
                   style: AppTypography.monospace
                       .copyWith(fontSize: 11)
-                      .copyWith(color: AppColors.statusInfoText),
+                      .copyWith(color: sem.info.fg),
                 ),
               ),
             ],
@@ -3443,7 +3390,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
   Widget _buildSectionHeader(String title, IconData icon) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: AppColors.brandPrimary),
+        Icon(icon, size: 18, color: sem.brandPrimary),
         const SizedBox(width: 8),
         Flexible(
           child: Text(
@@ -3451,15 +3398,13 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.h3.copyWith(
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
               fontWeight: FontWeight.bold,
             ),
           ),
         ),
         const SizedBox(width: 12),
-        const Expanded(
-          child: Divider(color: AppColors.borderDefault, thickness: 1.0),
-        ),
+        Expanded(child: Divider(color: sem.borderSubtle, thickness: 1.0)),
       ],
     );
   }
@@ -3471,7 +3416,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         Text(
           label,
           style: AppTypography.label.copyWith(
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
             fontSize: 12,
           ),
         ),
@@ -3482,7 +3427,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               child: Text(
                 value.isEmpty ? '—' : value,
                 style: AppTypography.body.copyWith(
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -3660,7 +3605,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                       'Present Mailing Address',
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.label.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                         fontSize: 12,
                       ),
                     ),
@@ -3672,7 +3617,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     child: Text(
                       'Copy Permanent',
                       style: AppTypography.label.copyWith(
-                        color: AppColors.brandPrimary,
+                        color: sem.brandPrimary,
                         fontSize: 11,
                       ),
                     ),
@@ -3737,7 +3682,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               Text(
                 'Full Fee Waiver',
                 style: AppTypography.label.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                   fontSize: 12,
                 ),
               ),
@@ -3746,7 +3691,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 children: [
                   Checkbox(
                     value: _fullDiscount == 1,
-                    activeColor: AppColors.brandPrimary,
+                    activeColor: sem.brandPrimary,
                     onChanged: (val) {
                       setState(() {
                         _fullDiscount = (val ?? false) ? 1 : 0;
@@ -3757,7 +3702,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   Text(
                     '100% Full Fee Concession',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -3769,7 +3714,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   '100% fee waiver — no vouchers will be generated for this student.',
                   style: AppTypography.monospace
                       .copyWith(fontSize: 11)
-                      .copyWith(color: AppColors.statusInfoText),
+                      .copyWith(color: sem.info.fg),
                 ),
               ],
             ],
@@ -3797,7 +3742,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           Text(
             label,
             style: AppTypography.label.copyWith(
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
               fontSize: 12,
             ),
           ),
@@ -3809,13 +3754,13 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             controller: controller,
             focusNode: focusNode,
             style: AppTypography.body.copyWith(
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
               fontSize: 13,
             ),
             decoration: InputDecoration(
               isDense: true,
               hintText: hintText,
-              fillColor: AppColors.surfaceRaised,
+              fillColor: sem.surfaceCard,
               filled: true,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 10,
@@ -3823,18 +3768,15 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(color: AppColors.borderDefault),
+                borderSide: BorderSide(color: sem.borderSubtle),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(color: AppColors.borderDefault),
+                borderSide: BorderSide(color: sem.borderSubtle),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(
-                  color: AppColors.borderFocus,
-                  width: 1.5,
-                ),
+                borderSide: BorderSide(color: sem.brandPrimary, width: 1.5),
               ),
             ),
           ),
@@ -3859,7 +3801,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         Text(
           label,
           style: AppTypography.label.copyWith(
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
             fontSize: 12,
           ),
         ),
@@ -3885,9 +3827,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             height: 38,
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
-              color: AppColors.surfaceRaised,
+              color: sem.surfaceCard,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.borderDefault),
+              border: Border.all(color: sem.borderSubtle),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -3895,16 +3837,14 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 Text(
                   display,
                   style: AppTypography.body.copyWith(
-                    color: value != null
-                        ? AppColors.textPrimary
-                        : AppColors.textDisabled,
+                    color: value != null ? sem.textPrimary : sem.textMuted,
                     fontSize: 13,
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.calendar_today_outlined,
                   size: 15,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ],
             ),
@@ -3927,7 +3867,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         Text(
           label,
           style: AppTypography.label.copyWith(
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
             fontSize: 12,
           ),
         ),
@@ -3936,20 +3876,17 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           height: 38,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<T>(
               value: value,
               isExpanded: true,
-              icon: const Icon(
-                Icons.arrow_drop_down,
-                color: AppColors.textSecondary,
-              ),
+              icon: Icon(Icons.arrow_drop_down, color: sem.textSecondary),
               style: AppTypography.body.copyWith(
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
                 fontSize: 13,
               ),
               items: items.map((item) {
@@ -3983,10 +3920,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.md,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(12)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
       ),
       child: isEditMode
           ? Row(
@@ -3995,7 +3932,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   icon: const Icon(Icons.close_rounded, size: 16),
                   label: const Text('Cancel Changes (Esc)'),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.textSecondary,
+                    foregroundColor: sem.textSecondary,
                   ),
                   onPressed: () => _cancelEdit(student),
                 ),
@@ -4005,7 +3942,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     'You have unsaved changes in student profile.',
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textMuted,
+                      color: sem.textMuted,
                     ),
                   ),
                 ),
@@ -4026,7 +3963,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         ? 'View Mode — Press F2 or click Edit Profile to unlock and modify student registration fields.'
                         : 'Read-Only View - Modification requires #12 access.',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textMuted,
+                      color: sem.textMuted,
                     ),
                   ),
                 ),
@@ -4067,9 +4004,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -4077,10 +4014,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.history_edu_outlined,
                 size: 20,
-                color: AppColors.brandPrimary,
+                color: sem.brandPrimary,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -4089,7 +4026,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.h3.copyWith(
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -4098,15 +4035,15 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
+                  color: sem.surfaceSunken,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Text(
                   '${enrollments.length} Record${enrollments.length == 1 ? "" : "s"}',
                   style: AppTypography.monospace
                       .copyWith(fontSize: 11)
-                      .copyWith(color: AppColors.textSecondary),
+                      .copyWith(color: sem.textSecondary),
                 ),
               ),
             ],
@@ -4144,7 +4081,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: Container(
         decoration: BoxDecoration(
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Table(
@@ -4158,7 +4095,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           },
           children: [
             TableRow(
-              decoration: const BoxDecoration(color: AppColors.surfaceSubtle),
+              decoration: BoxDecoration(color: sem.surfaceSunken),
               children: [
                 _buildTableHeaderCell('Session Year'),
                 _buildTableHeaderCell('Class'),
@@ -4170,10 +4107,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             ),
             ...enrollments.map((e) {
               return TableRow(
-                decoration: const BoxDecoration(
-                  border: Border(
-                    top: BorderSide(color: AppColors.borderDefault),
-                  ),
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: sem.borderSubtle)),
                 ),
                 children: [
                   _buildTableCell(e.sessionYr, isBold: true),
@@ -4194,13 +4129,13 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: e.isActive
-                                ? AppColors.statusSuccessBg
-                                : AppColors.surfaceSubtle,
+                                ? sem.success.bg
+                                : sem.surfaceSunken,
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                             border: Border.all(
                               color: e.isActive
-                                  ? AppColors.statusSuccessBorder
-                                  : AppColors.borderDefault,
+                                  ? sem.success.border
+                                  : sem.borderSubtle,
                             ),
                           ),
                           child: Text(
@@ -4209,8 +4144,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                 .copyWith(fontSize: 11)
                                 .copyWith(
                                   color: e.isActive
-                                      ? AppColors.statusSuccessText
-                                      : AppColors.textSecondary,
+                                      ? sem.success.fg
+                                      : sem.textSecondary,
                                   fontWeight: FontWeight.bold,
                                 ),
                           ),
@@ -4254,26 +4189,20 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       _buildKpiCard(
         title: 'TOTAL PAID TO DATE',
         value: 'Rs. ${currencyFormat.format(totalPaid)}',
-        valueColor: AppColors.statusSuccessText,
+        valueColor: sem.success.fg,
         subtitle: '$realizationRate% Realization Rate',
         icon: Icons.check_circle_outline,
       ),
       _buildKpiCard(
         title: 'OUTSTANDING ARREARS',
         value: 'Rs. ${currencyFormat.format(outstanding)}',
-        valueColor: outstanding > 0
-            ? AppColors.statusErrorText
-            : AppColors.textPrimary,
+        valueColor: outstanding > 0 ? sem.danger.fg : sem.textPrimary,
         subtitle: outstanding <= 0
             ? 'No pending fines or dues'
             : 'Action Required',
         badgeText: outstanding <= 0 ? 'ALL CLEARED' : 'PENDING DUES',
-        badgeColor: outstanding <= 0
-            ? AppColors.statusSuccessText
-            : AppColors.statusErrorText,
-        badgeBg: outstanding <= 0
-            ? AppColors.statusSuccessBg
-            : AppColors.statusErrorBg,
+        badgeColor: outstanding <= 0 ? sem.success.fg : sem.danger.fg,
+        badgeBg: outstanding <= 0 ? sem.success.bg : sem.danger.bg,
         icon: Icons.account_balance_wallet_outlined,
       ),
     ];
@@ -4306,18 +4235,14 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.table_chart_outlined,
-              size: 18,
-              color: AppColors.brandPrimary,
-            ),
+            Icon(Icons.table_chart_outlined, size: 18, color: sem.brandPrimary),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
                 'OFFICIAL VOUCHER ISSUANCE & PAYMENT LEDGER',
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.label.copyWith(
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                 ),
@@ -4327,15 +4252,15 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: AppColors.surfaceSubtle,
+                color: sem.surfaceSunken,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
-                border: Border.all(color: AppColors.borderDefault),
+                border: Border.all(color: sem.borderSubtle),
               ),
               child: Text(
                 '${vouchers.length} Records',
                 style: AppTypography.monospace
                     .copyWith(fontSize: 11)
-                    .copyWith(color: AppColors.textSecondary),
+                    .copyWith(color: sem.textSecondary),
               ),
             ),
           ],
@@ -4414,9 +4339,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
 
     final voucherCard = Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       padding: const EdgeInsets.all(AppSpacing.lg),
       // Shot 2a: natural height — the page-level scroll carries the ledger.
@@ -4440,7 +4365,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: Container(
         decoration: BoxDecoration(
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Table(
@@ -4458,7 +4383,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           },
           children: [
             TableRow(
-              decoration: const BoxDecoration(color: AppColors.surfaceSubtle),
+              decoration: BoxDecoration(color: sem.surfaceSunken),
               children: [
                 _buildTableHeaderCell('VOUCHER ID'),
                 _buildTableHeaderCell('BILLING MONTH'),
@@ -4479,10 +4404,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               final canCollect = !isFullyPaid;
               final isPaid = isFullyPaid;
               return TableRow(
-                decoration: const BoxDecoration(
-                  border: Border(
-                    top: BorderSide(color: AppColors.borderDefault),
-                  ),
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: sem.borderSubtle)),
                 ),
                 children: [
                   _buildTableCell(v.voucherMasId, isMono: true),
@@ -4515,14 +4438,12 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: isPaid
-                            ? AppColors.statusSuccessBg
-                            : AppColors.statusErrorBg,
+                        color: isPaid ? sem.success.bg : sem.danger.bg,
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                         border: Border.all(
                           color: isPaid
-                              ? AppColors.statusSuccessBorder
-                              : AppColors.statusErrorBorder,
+                              ? sem.success.border
+                              : sem.danger.border,
                         ),
                       ),
                       child: Text(
@@ -4531,9 +4452,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         style: AppTypography.monospace
                             .copyWith(fontSize: 11)
                             .copyWith(
-                              color: isPaid
-                                  ? AppColors.statusSuccessText
-                                  : AppColors.statusErrorText,
+                              color: isPaid ? sem.success.fg : sem.danger.fg,
                               fontWeight: FontWeight.bold,
                               fontSize: 10,
                             ),
@@ -4580,10 +4499,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                 },
                               ),
                               IconButton(
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.visibility_outlined,
                                   size: 15,
-                                  color: AppColors.textMuted,
+                                  color: sem.textMuted,
                                 ),
                                 tooltip: 'View in Fee Collection',
                                 visualDensity: VisualDensity.compact,
@@ -4602,10 +4521,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                 },
                               ),
                               IconButton(
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.print_outlined,
                                   size: 15,
-                                  color: AppColors.textMuted,
+                                  color: sem.textMuted,
                                 ),
                                 tooltip: 'Print Voucher',
                                 visualDensity: VisualDensity.compact,
@@ -4617,10 +4536,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                 onPressed: () => _printVoucher(v.voucherMasId),
                               ),
                               IconButton(
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.delete_outline,
                                   size: 15,
-                                  color: AppColors.statusErrorText,
+                                  color: sem.danger.fg,
                                 ),
                                 tooltip: 'Delete Voucher',
                                 visualDensity: VisualDensity.compact,
@@ -4662,10 +4581,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                     _onPrintReceipt(v.voucherMasId),
                               ),
                               IconButton(
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.delete_outline,
                                   size: 15,
-                                  color: AppColors.statusErrorText,
+                                  color: sem.danger.fg,
                                 ),
                                 tooltip: 'Delete Voucher',
                                 visualDensity: VisualDensity.compact,
@@ -4678,10 +4597,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                                     _confirmDeleteVoucher(v.voucherMasId),
                               ),
                               IconButton(
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.visibility_outlined,
                                   size: 15,
-                                  color: AppColors.textMuted,
+                                  color: sem.textMuted,
                                 ),
                                 tooltip: 'View in Fee Collection',
                                 visualDensity: VisualDensity.compact,
@@ -4724,9 +4643,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
         boxShadow: const [
           BoxShadow(
             color: Color(0x05000000),
@@ -4744,7 +4663,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               Text(
                 title,
                 style: AppTypography.label.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                   fontSize: 11,
                 ),
               ),
@@ -4755,7 +4674,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: badgeBg ?? AppColors.surfaceSubtle,
+                    color: badgeBg ?? sem.surfaceSunken,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                   child: Text(
@@ -4763,7 +4682,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     style: AppTypography.monospace
                         .copyWith(fontSize: 11)
                         .copyWith(
-                          color: badgeColor ?? AppColors.textPrimary,
+                          color: badgeColor ?? sem.textPrimary,
                           fontWeight: FontWeight.bold,
                           fontSize: 10,
                         ),
@@ -4775,14 +4694,14 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           Text(
             value,
             style: AppTypography.h1.copyWith(
-              color: valueColor ?? AppColors.textPrimary,
+              color: valueColor ?? sem.textPrimary,
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             subtitle,
-            style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+            style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
           ),
         ],
       ),
@@ -4824,7 +4743,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       return Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
         ),
@@ -4858,7 +4777,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.label.copyWith(
                             fontSize: 11,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                         ),
                       ),
@@ -4992,19 +4911,19 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       labelText: label,
       labelStyle: AppTypography.label.copyWith(
         fontSize: 12.5,
-        color: AppColors.textSecondary,
+        color: sem.textSecondary,
       ),
       isDense: true,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: sem.surfaceSunken,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: Color(0xFF94A3B8), width: 1.5),
+        borderSide: BorderSide(color: sem.borderSubtle, width: 1.5),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: Color(0xFF2563EB), width: 2.0),
+        borderSide: BorderSide(color: sem.brandPrimary, width: 2.0),
       ),
     );
   }
@@ -5047,7 +4966,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
       ),
@@ -5120,7 +5039,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         'Waives the entire monthly gross fee',
                         style: AppTypography.bodySmall.copyWith(
                           fontSize: 11.5,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                       ),
                       onChanged: (v) => setState(() => _advFullWaiver = v),
@@ -5224,11 +5143,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.event_outlined,
-                size: 14,
-                color: AppColors.textSecondary,
-              ),
+              Icon(Icons.event_outlined, size: 14, color: sem.textSecondary),
               const SizedBox(width: 5),
               Text(
                 today,
@@ -5258,7 +5173,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
       ),
@@ -5412,8 +5327,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: i.isEven ? Colors.white : const Color(0xFFF8FAFC),
-              border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+              color: i.isEven ? sem.surfaceCard : sem.surfaceSunken,
+              border: Border.all(color: sem.borderSubtle, width: 1),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -5439,7 +5354,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                             : ''),
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ),
                 ),
@@ -5499,10 +5414,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                             vertical: 2,
                           ),
                           minimumSize: const Size(0, 26),
-                          foregroundColor: AppColors.statusErrorText,
-                          side: const BorderSide(
-                            color: AppColors.statusErrorBorder,
-                          ),
+                          foregroundColor: sem.danger.fg,
+                          side: BorderSide(color: sem.danger.border),
                         ),
                         onPressed: () => _deleteAdvanceDialog(advances[i]),
                       ),
@@ -5558,10 +5471,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.event_outlined,
                       size: 15,
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -5659,8 +5572,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.statusErrorText,
-              foregroundColor: Colors.white,
+              backgroundColor: sem.danger.fg,
+              foregroundColor: sem.onBrand,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Delete Advance'),
@@ -5692,9 +5605,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: exams.isEmpty
@@ -5735,9 +5648,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: attendance.isEmpty
@@ -5758,7 +5671,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     Text(
                       'MONTHLY ATTENDANCE HEATMAP (OCTOBER 2026)',
                       style: AppTypography.label.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -5766,7 +5679,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                       '$presentPct% Present  |  $absentPct% Absent  |  $leavePct% Leave',
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppColors.brandPrimary,
+                        color: sem.brandPrimary,
                       ),
                     ),
                   ],
@@ -5811,12 +5724,12 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
 
                           final isWeekend =
                               (index % 7 == 5) || (index % 7 == 6);
-                          Color cellColor = AppColors.surfaceSubtle;
-                          Color textColor = AppColors.textDisabled;
+                          Color cellColor = sem.surfaceSunken;
+                          Color textColor = sem.textMuted;
 
                           if (!isWeekend) {
-                            cellColor = AppColors.statusSuccessBg;
-                            textColor = AppColors.statusSuccessText;
+                            cellColor = sem.success.bg;
+                            textColor = sem.success.fg;
                           }
 
                           return Container(
@@ -5825,8 +5738,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                               borderRadius: BorderRadius.circular(AppRadius.sm),
                               border: Border.all(
                                 color: isWeekend
-                                    ? AppColors.borderDefault
-                                    : AppColors.statusSuccessBorder,
+                                    ? sem.borderSubtle
+                                    : sem.success.border,
                               ),
                             ),
                             alignment: Alignment.center,
@@ -5850,23 +5763,23 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         runSpacing: 6,
                         children: [
                           _buildLegendDot(
-                            AppColors.statusSuccessBg,
-                            AppColors.statusSuccessBorder,
+                            sem.success.bg,
+                            sem.success.border,
                             'Present',
                           ),
                           _buildLegendDot(
-                            AppColors.statusErrorBg,
-                            AppColors.statusErrorBorder,
+                            sem.danger.bg,
+                            sem.danger.border,
                             'Absent',
                           ),
                           _buildLegendDot(
-                            AppColors.statusWarningBg,
-                            AppColors.statusWarningBorder,
+                            sem.warning.bg,
+                            sem.warning.border,
                             'Leave',
                           ),
                           _buildLegendDot(
-                            AppColors.surfaceSubtle,
-                            AppColors.borderDefault,
+                            sem.surfaceSunken,
+                            sem.borderSubtle,
                             'Weekend',
                           ),
                         ],
@@ -5914,12 +5827,12 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                           // Seeded attendance or simulation for weekdays
                           final isWeekend =
                               (index % 7 == 5) || (index % 7 == 6);
-                          Color cellColor = AppColors.surfaceSubtle;
-                          Color textColor = AppColors.textDisabled;
+                          Color cellColor = sem.surfaceSunken;
+                          Color textColor = sem.textMuted;
 
                           if (!isWeekend) {
-                            cellColor = AppColors.statusSuccessBg;
-                            textColor = AppColors.statusSuccessText;
+                            cellColor = sem.success.bg;
+                            textColor = sem.success.fg;
                           }
 
                           return Container(
@@ -5928,8 +5841,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                               borderRadius: BorderRadius.circular(AppRadius.sm),
                               border: Border.all(
                                 color: isWeekend
-                                    ? AppColors.borderDefault
-                                    : AppColors.statusSuccessBorder,
+                                    ? sem.borderSubtle
+                                    : sem.success.border,
                               ),
                             ),
                             alignment: Alignment.center,
@@ -5951,26 +5864,26 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           _buildLegendDot(
-                            AppColors.statusSuccessBg,
-                            AppColors.statusSuccessBorder,
+                            sem.success.bg,
+                            sem.success.border,
                             'Present',
                           ),
                           const SizedBox(width: 16),
                           _buildLegendDot(
-                            AppColors.statusErrorBg,
-                            AppColors.statusErrorBorder,
+                            sem.danger.bg,
+                            sem.danger.border,
                             'Absent',
                           ),
                           const SizedBox(width: 16),
                           _buildLegendDot(
-                            AppColors.statusWarningBg,
-                            AppColors.statusWarningBorder,
+                            sem.warning.bg,
+                            sem.warning.border,
                             'Leave',
                           ),
                           const SizedBox(width: 16),
                           _buildLegendDot(
-                            AppColors.surfaceSubtle,
-                            AppColors.borderDefault,
+                            sem.surfaceSunken,
+                            sem.borderSubtle,
                             'Weekend',
                           ),
                         ],
@@ -5998,9 +5911,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         const SizedBox(width: 6),
         Text(
           label,
-          style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
         ),
       ],
     );
@@ -6030,9 +5941,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -6041,7 +5952,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           Text(
             'OFFICIAL DOCUMENTS & CERTIFICATES',
             style: AppTypography.h3.copyWith(
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -6078,16 +5989,16 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: sem.surfaceCanvas,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 24, color: AppColors.brandPrimary),
+              Icon(icon, size: 24, color: sem.brandPrimary),
               const SizedBox(width: 8),
               if (ResponsiveBreakpoints.isMobile(context))
                 Expanded(
@@ -6112,9 +6023,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           const SizedBox(height: AppSpacing.sm),
           Text(
             description,
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
           ),
           const SizedBox(height: AppSpacing.md),
           OutlinedButton(onPressed: onTap, child: Text(buttonLabel)),
@@ -6137,21 +6046,19 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 48, color: AppColors.textDisabled),
+          Icon(icon, size: 48, color: sem.textMuted),
           const SizedBox(height: AppSpacing.sm),
           Text(
             title,
             style: AppTypography.h3.copyWith(
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             subtitle,
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
             textAlign: TextAlign.center,
           ),
           if (buttonLabel != null && onButtonTap != null) ...[
@@ -6165,15 +6072,15 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
 
   Widget _buildStudentNotFound(int stuRegId) {
     return Material(
-      color: AppColors.surface,
+      color: sem.surfaceCanvas,
       child: Center(
         child: Container(
           constraints: const BoxConstraints(maxWidth: 480),
           padding: const EdgeInsets.all(AppSpacing.xl),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x0A000000),
@@ -6185,21 +6092,17 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.person_off_outlined,
-                size: 56,
-                color: AppColors.statusErrorText,
-              ),
+              Icon(Icons.person_off_outlined, size: 56, color: sem.danger.fg),
               const SizedBox(height: AppSpacing.md),
               Text(
                 'Student not found',
-                style: AppTypography.h1.copyWith(color: AppColors.textPrimary),
+                style: AppTypography.h1.copyWith(color: sem.textPrimary),
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 'No student record exists with Registration ID #$stuRegId.',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -6218,7 +6121,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
 
   Widget _buildLoadingSkeleton() {
     return Material(
-      color: AppColors.surface,
+      color: sem.surfaceCanvas,
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
@@ -6226,27 +6129,27 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             Container(
               height: 120,
               decoration: BoxDecoration(
-                color: AppColors.surfaceRaised,
+                color: sem.surfaceCard,
                 borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(color: AppColors.borderDefault),
+                border: Border.all(color: sem.borderSubtle),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
             Container(
               height: 42,
               decoration: BoxDecoration(
-                color: AppColors.surfaceRaised,
+                color: sem.surfaceCard,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
-                border: Border.all(color: AppColors.borderDefault),
+                border: Border.all(color: sem.borderSubtle),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceRaised,
+                  color: sem.surfaceCard,
                   borderRadius: BorderRadius.circular(AppRadius.lg),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
               ),
             ),
@@ -6267,7 +6170,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         style: AppTypography.monospace
             .copyWith(fontSize: 11)
             .copyWith(
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
               fontWeight: FontWeight.bold,
               fontSize: 11,
             ),
@@ -6288,11 +6191,11 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             ? AppTypography.monospace.copyWith(
                 fontSize: 12,
                 fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
               )
             : AppTypography.bodySmall.copyWith(
                 fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
               ),
       ),
     );
@@ -6314,7 +6217,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       error: (e, _) => Center(
         child: Text(
           'Error loading siblings: $e',
-          style: const TextStyle(color: AppColors.statusErrorText),
+          style: TextStyle(color: sem.danger.fg),
         ),
       ),
       data: (siblings) {
@@ -6323,16 +6226,12 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.people_outline,
-                  size: 48,
-                  color: AppColors.textMuted,
-                ),
+                Icon(Icons.people_outline, size: 48, color: sem.textMuted),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   'No siblings linked for this student.',
                   style: AppTypography.body.copyWith(
-                    color: AppColors.textMuted,
+                    color: sem.textMuted,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -6391,19 +6290,19 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             return Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: sem.surfaceCanvas,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.borderDefault),
+                border: Border.all(color: sem.borderSubtle),
               ),
               child: Row(
                 children: [
                   CircleAvatar(
                     radius: 18,
-                    backgroundColor: AppColors.brandPrimary,
+                    backgroundColor: sem.brandPrimary,
                     child: Text(
                       initials,
-                      style: const TextStyle(
-                        color: AppColors.textOnPrimary,
+                      style: TextStyle(
+                        color: sem.onBrand,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),
@@ -6419,7 +6318,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                             Text(
                               fullName,
                               style: AppTypography.label.copyWith(
-                                color: AppColors.textPrimary,
+                                color: sem.textPrimary,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -6428,7 +6327,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                               '(Reg #$sibId)',
                               style: AppTypography.monospace.copyWith(
                                 fontSize: 12,
-                                color: AppColors.textSecondary,
+                                color: sem.textSecondary,
                               ),
                             ),
                           ],
@@ -6440,14 +6339,14 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceSubtle,
+                            color: sem.surfaceSunken,
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Text(
                             classDisplay,
                             style: AppTypography.bodySmall.copyWith(
                               fontSize: 11,
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                           ),
                         ),
@@ -6461,11 +6360,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   IconButton(
-                    icon: const Icon(
-                      Icons.link_off,
-                      size: 18,
-                      color: AppColors.statusErrorText,
-                    ),
+                    icon: Icon(Icons.link_off, size: 18, color: sem.danger.fg),
                     tooltip: 'Unlink Sibling',
                     onPressed: () async {
                       final confirm = await showDialog<bool>(
@@ -6483,8 +6378,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                             ElevatedButton(
                               onPressed: () => Navigator.of(ctx).pop(true),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.statusErrorText,
-                                foregroundColor: AppColors.textOnPrimary,
+                                backgroundColor: sem.danger.fg,
+                                foregroundColor: sem.onBrand,
                               ),
                               child: const Text('Unlink'),
                             ),
@@ -6524,9 +6419,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -6541,7 +6436,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               Text(
                 'LINKED SIBLINGS & FAMILY MEMBERS',
                 style: AppTypography.h3.copyWith(
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -6573,6 +6468,7 @@ class _ManageSiblingLinksDialog extends ConsumerStatefulWidget {
 
 class _ManageSiblingLinksDialogState
     extends ConsumerState<_ManageSiblingLinksDialog> {
+  AppSemanticColors get sem => context.sem;
   late final TextEditingController _searchController;
   List<Map<String, dynamic>> _searchResults = [];
   bool _searching = false;
@@ -6644,7 +6540,7 @@ class _ManageSiblingLinksDialogState
               'SEARCH STUDENT BY NAME OR REG ID',
               style: AppTypography.label.copyWith(
                 fontSize: 11,
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -6662,9 +6558,7 @@ class _ManageSiblingLinksDialogState
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    borderSide: const BorderSide(
-                      color: AppColors.borderDefault,
-                    ),
+                    borderSide: BorderSide(color: sem.borderSubtle),
                   ),
                 ),
                 onChanged: _performSearch,
@@ -6681,7 +6575,7 @@ class _ManageSiblingLinksDialogState
                             ? 'Search for a student to link as sibling'
                             : 'No students found',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textMuted,
+                          color: sem.textMuted,
                         ),
                       ),
                     )
@@ -6705,7 +6599,7 @@ class _ManageSiblingLinksDialogState
                           subtitle: Text(
                             '${fName != null ? "Father: $fName • " : ""}${cName ?? "Unassigned"}',
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textMuted,
+                              color: sem.textMuted,
                             ),
                           ),
                           trailing: ElevatedButton(
@@ -6743,7 +6637,7 @@ class _ManageSiblingLinksDialogState
                                     content: Text(
                                       'Linked with $name successfully',
                                     ),
-                                    backgroundColor: AppColors.statusSuccessBg,
+                                    backgroundColor: sem.success.bg,
                                   ),
                                 );
                                 navigator.pop();
@@ -6779,16 +6673,14 @@ class _DayHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     return Expanded(
       child: Center(
         child: Text(
           day,
           style: AppTypography.monospace
               .copyWith(fontSize: 11)
-              .copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.bold,
-              ),
+              .copyWith(color: sem.textSecondary, fontWeight: FontWeight.bold),
         ),
       ),
     );

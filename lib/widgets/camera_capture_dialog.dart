@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/theme/app_semantic_colors.dart';
 import '../core/theme/app_theme_tokens.dart';
 import '../core/utils/photo_processor.dart';
 import '../repositories/photo_repository.dart';
@@ -323,11 +324,13 @@ class _CameraCaptureDialogState extends State<CameraCaptureDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     return Dialog(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(color: sem.borderSubtle),
       ),
-      backgroundColor: AppColors.surfaceRaised,
+      backgroundColor: sem.surfaceCard,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480, maxHeight: 600),
         child: Padding(
@@ -342,23 +345,23 @@ class _CameraCaptureDialogState extends State<CameraCaptureDialog> {
                 children: [
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.camera_alt_outlined,
-                        color: AppColors.brandPrimary,
+                        color: sem.brandPrimary,
                         size: 24,
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Text(
                         'Take Student Photo',
                         style: AppTypography.h2.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                         ),
                       ),
                     ],
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(null),
-                    icon: const Icon(Icons.close),
+                    icon: Icon(Icons.close, color: sem.textSecondary),
                     tooltip: 'Close',
                   ),
                 ],
@@ -379,7 +382,7 @@ class _CameraCaptureDialogState extends State<CameraCaptureDialog> {
                   decoration: BoxDecoration(
                     color: Colors.black,
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(color: AppColors.borderDefault),
+                    border: Border.all(color: sem.borderSubtle),
                   ),
                   clipBehavior: Clip.antiAlias,
                   alignment: Alignment.center,
@@ -545,26 +548,35 @@ class _CameraCaptureDialogState extends State<CameraCaptureDialog> {
   }
 
   Widget _buildActions() {
+    final sem = context.sem;
     if (_capturedBytes != null) {
       // Review Captured Photo: Retake or Confirm
       return Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
           OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: sem.textPrimary,
+              side: BorderSide(color: sem.borderSubtle),
+            ),
             onPressed: _isProcessingCapture ? null : _retakePhoto,
             icon: const Icon(Icons.refresh, size: 18),
             label: const Text('Retake'),
           ),
           const SizedBox(width: AppSpacing.sm),
           FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: sem.brandPrimary,
+              foregroundColor: sem.onBrand,
+            ),
             onPressed: _isProcessingCapture ? null : _confirmAndUsePhoto,
             icon: _isProcessingCapture
-                ? const SizedBox(
+                ? SizedBox(
                     width: 16,
                     height: 16,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: sem.onBrand,
                     ),
                   )
                 : const Icon(Icons.check, size: 18),
@@ -579,22 +591,27 @@ class _CameraCaptureDialogState extends State<CameraCaptureDialog> {
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         TextButton(
+          style: TextButton.styleFrom(foregroundColor: sem.textSecondary),
           onPressed: () => Navigator.of(context).pop(null),
           child: const Text('Cancel'),
         ),
         const SizedBox(width: AppSpacing.sm),
         FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: sem.brandPrimary,
+            foregroundColor: sem.onBrand,
+          ),
           onPressed:
               (_isLoading || _errorMessage != null || _isProcessingCapture)
               ? null
               : _capturePhoto,
           icon: _isProcessingCapture
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: sem.onBrand,
                   ),
                 )
               : const Icon(Icons.camera_alt, size: 18),

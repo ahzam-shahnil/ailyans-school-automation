@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/providers/available_sessions_provider.dart';
 import '../../core/providers/batch_promotion_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../models/promotion_candidate_row.dart';
@@ -37,20 +38,15 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
 
   void _showSnackBar(String message, {bool isError = false}) {
     if (!mounted) return;
+    final sem = context.sem;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           message,
-          style: TextStyle(
-            color: isError
-                ? AppColors.statusErrorText
-                : AppColors.statusSuccessText,
-          ),
+          style: TextStyle(color: isError ? sem.danger.fg : sem.success.fg),
         ),
-        backgroundColor: isError
-            ? AppColors.statusErrorBg
-            : AppColors.statusSuccessBg,
+        backgroundColor: isError ? sem.danger.bg : sem.success.bg,
         duration: const Duration(seconds: 3),
       ),
     );
@@ -95,27 +91,32 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) {
+        final sem = ctx.sem;
         return AlertDialog(
+          backgroundColor: sem.surfaceCard,
           title: Text(
             isGrad ? 'Confirm Graduation' : 'Confirm Batch Promotion',
+            style: TextStyle(color: sem.textPrimary),
           ),
           content: Text(
             isGrad
                 ? 'Are you sure you want to graduate $selectedCount students from Class 10? They will be marked as left in School Leaving and will not be enrolled in any class.'
                 : 'Are you sure you want to promote $selectedCount selected students to the destination cohort?',
+            style: TextStyle(color: sem.textSecondary),
           ),
           actions: [
             TextButton(
               autofocus: true,
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('No, Go Back'),
+              child: Text(
+                'No, Go Back',
+                style: TextStyle(color: sem.textSecondary),
+              ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: isGrad
-                    ? AppColors.statusErrorText
-                    : AppColors.brandPrimary,
-                foregroundColor: AppColors.textOnPrimary,
+                backgroundColor: isGrad ? sem.danger.fg : sem.brandPrimary,
+                foregroundColor: sem.onBrand,
               ),
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(isGrad ? 'Yes, Graduate' : 'Yes, Promote'),
@@ -150,21 +151,30 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) {
+        final sem = ctx.sem;
         return AlertDialog(
-          title: const Text('Clear Staging History'),
-          content: const Text(
+          backgroundColor: sem.surfaceCard,
+          title: Text(
+            'Clear Staging History',
+            style: TextStyle(color: sem.textPrimary),
+          ),
+          content: Text(
             'Are you Sure want to clear Temprary History of Promotion',
+            style: TextStyle(color: sem.textSecondary),
           ),
           actions: [
             TextButton(
               autofocus: true,
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('No, Keep'),
+              child: Text(
+                'No, Keep',
+                style: TextStyle(color: sem.textSecondary),
+              ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.statusErrorText,
-                foregroundColor: AppColors.textOnPrimary,
+                backgroundColor: sem.danger.fg,
+                foregroundColor: sem.onBrand,
               ),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Yes, Clear'),
@@ -199,6 +209,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(batchPromotionProvider);
+    final sem = context.sem;
 
     ref.listen<BatchPromotionState>(batchPromotionProvider, (prev, next) {
       if (next.errorMessage != null &&
@@ -236,7 +247,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
       child: Focus(
         autofocus: true,
         child: Container(
-          color: AppColors.surface,
+          color: sem.surfaceCanvas,
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -252,14 +263,14 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                       Text(
                         'Batch Promotion',
                         style: AppTypography.h2.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'Move students from one session and class to the next.',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textMuted,
+                          color: sem.textMuted,
                         ),
                       ),
                     ],
@@ -271,13 +282,13 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: state.isGraduationMode
-                          ? AppColors.statusWarningBg
-                          : AppColors.surfaceSubtle,
+                          ? sem.warning.bg
+                          : sem.surfaceSunken,
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                       border: Border.all(
                         color: state.isGraduationMode
-                            ? AppColors.statusWarningBorder
-                            : AppColors.borderDefault,
+                            ? sem.warning.border
+                            : sem.borderSubtle,
                       ),
                     ),
                     child: Text(
@@ -288,8 +299,8 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                 : 'Ready'),
                       style: AppTypography.bodySmall.copyWith(
                         color: state.isGraduationMode
-                            ? AppColors.statusWarningText
-                            : AppColors.textSecondary,
+                            ? sem.warning.fg
+                            : sem.textSecondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -307,9 +318,9 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceRaised,
+                        color: sem.surfaceCard,
                         borderRadius: BorderRadius.circular(AppRadius.lg),
-                        border: Border.all(color: AppColors.borderDefault),
+                        border: Border.all(color: sem.borderSubtle),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -322,7 +333,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                 style: AppTypography.label.copyWith(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 12,
-                                  color: AppColors.textPrimary,
+                                  color: sem.textPrimary,
                                 ),
                               ),
                               Container(
@@ -331,7 +342,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.surfaceSubtle,
+                                  color: sem.surfaceSunken,
                                   borderRadius: BorderRadius.circular(
                                     AppRadius.sm,
                                   ),
@@ -340,7 +351,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                   'Active: ${state.candidates.length}',
                                   style: AppTypography.bodySmall.copyWith(
                                     fontSize: 11,
-                                    color: AppColors.textSecondary,
+                                    color: sem.textSecondary,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -476,9 +487,9 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceRaised,
+                        color: sem.surfaceCard,
                         borderRadius: BorderRadius.circular(AppRadius.lg),
-                        border: Border.all(color: AppColors.borderDefault),
+                        border: Border.all(color: sem.borderSubtle),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -489,7 +500,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                 width: 4,
                                 height: 14,
                                 decoration: BoxDecoration(
-                                  color: AppColors.brandPrimary,
+                                  color: sem.brandPrimary,
                                   borderRadius: BorderRadius.circular(
                                     AppRadius.full,
                                   ),
@@ -501,7 +512,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                 style: AppTypography.label.copyWith(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 12,
-                                  color: AppColors.textPrimary,
+                                  color: sem.textPrimary,
                                 ),
                               ),
                             ],
@@ -515,18 +526,16 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                 horizontal: 12,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.surfaceSubtle,
+                                color: sem.surfaceSunken,
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.md,
                                 ),
-                                border: Border.all(
-                                  color: AppColors.borderDefault,
-                                ),
+                                border: Border.all(color: sem.borderSubtle),
                               ),
                               child: Text(
                                 'Graduating (School Leaving)',
                                 style: AppTypography.bodySmall.copyWith(
-                                  color: AppColors.textMuted,
+                                  color: sem.textMuted,
                                   fontStyle: FontStyle.italic,
                                 ),
                               ),
@@ -735,8 +744,8 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                     icon: const Icon(Icons.refresh, size: 16),
                     label: const Text('Load Candidates (Ctrl+L)'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandPrimary,
-                      foregroundColor: AppColors.textOnPrimary,
+                      backgroundColor: sem.brandPrimary,
+                      foregroundColor: sem.onBrand,
                       minimumSize: const Size(150, 36),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -757,7 +766,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                     ),
                     label: Text(allSelected ? 'Deselect All' : 'Select All'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textPrimary,
+                      foregroundColor: sem.textPrimary,
                       minimumSize: const Size(120, 36),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -777,9 +786,9 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: state.isGraduationMode
-                          ? AppColors.statusErrorText
-                          : AppColors.brandPrimary,
-                      foregroundColor: AppColors.textOnPrimary,
+                          ? sem.danger.fg
+                          : sem.brandPrimary,
+                      foregroundColor: sem.onBrand,
                       minimumSize: const Size(180, 36),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -797,7 +806,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                       icon: const Icon(Icons.format_list_numbered, size: 16),
                       label: const Text('Auto Re-Roll'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textPrimary,
+                        foregroundColor: sem.textPrimary,
                         minimumSize: const Size(120, 36),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -809,19 +818,17 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                     message: 'Clear promotion staging history',
                     child: OutlinedButton.icon(
                       onPressed: _handleClearHistory,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.delete_sweep_outlined,
                         size: 16,
-                        color: AppColors.statusErrorText,
+                        color: sem.danger.fg,
                       ),
-                      label: const Text(
+                      label: Text(
                         'Clear Staging History',
-                        style: TextStyle(color: AppColors.statusErrorText),
+                        style: TextStyle(color: sem.danger.fg),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(
-                          color: AppColors.statusErrorBorder,
-                        ),
+                        side: BorderSide(color: sem.danger.border),
                         minimumSize: const Size(140, 36),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -837,9 +844,9 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceRaised,
+                    color: sem.surfaceCard,
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(color: AppColors.borderDefault),
+                    border: Border.all(color: sem.borderSubtle),
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(AppRadius.md),
@@ -854,16 +861,16 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                 height: 44,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceRaised,
+                  color: sem.surfaceCard,
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Row(
                   children: [
                     Text(
                       '${state.selectedCount} of ${state.candidates.length} students selected',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -877,9 +884,9 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                   value: state.commitTotal > 0
                                       ? state.commitProgress / state.commitTotal
                                       : null,
-                                  backgroundColor: AppColors.surfaceSubtle,
-                                  valueColor: const AlwaysStoppedAnimation(
-                                    AppColors.brandPrimary,
+                                  backgroundColor: sem.surfaceSunken,
+                                  valueColor: AlwaysStoppedAnimation(
+                                    sem.brandPrimary,
                                   ),
                                   minHeight: 6,
                                   borderRadius: BorderRadius.circular(
@@ -890,7 +897,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                 Text(
                                   'Committing ${state.commitProgress} of ${state.commitTotal} students...',
                                   style: AppTypography.bodySmall.copyWith(
-                                    color: AppColors.textMuted,
+                                    color: sem.textMuted,
                                     fontSize: 10,
                                   ),
                                 ),
@@ -904,7 +911,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                           ? 'Committing'
                           : (state.loadedRoster ? 'Cohort loaded' : 'Ready'),
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                       ),
                     ),
                   ],
@@ -918,8 +925,9 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
   }
 
   Widget _buildRouteStrip(BatchPromotionState state) {
-    Color bg = AppColors.surfaceSubtle;
-    Color textColor = AppColors.textSecondary;
+    final sem = context.sem;
+    Color bg = sem.surfaceSunken;
+    Color textColor = sem.textSecondary;
     String message = '';
     IconData icon = Icons.info_outline;
 
@@ -927,42 +935,42 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
     final tgtYr = BatchPromotionNotifier.parseStartYear(state.targetSessionYr);
 
     if (state.sourceClassId == 13) {
-      bg = AppColors.statusWarningBg;
-      textColor = AppColors.statusWarningText;
+      bg = sem.warning.bg;
+      textColor = sem.warning.fg;
       icon = Icons.school_outlined;
       message = 'Class 10 is the graduation class. Selected students will be marked as graduated and recorded in School Leaving with the Promotion Date as their leaving date. They will not be enrolled in any class.';
     } else if (state.targetSessionYr != null &&
         state.sourceSessionYr != null &&
         tgtYr <= srcYr) {
-      bg = AppColors.statusErrorBg;
-      textColor = AppColors.statusErrorText;
+      bg = sem.danger.bg;
+      textColor = sem.danger.fg;
       icon = Icons.error_outline;
       message = 'Target session must be later than source session.';
     } else if (state.targetClassId != null &&
         state.sourceClassId != null &&
         state.targetClassId! < state.sourceClassId!) {
-      bg = AppColors.statusErrorBg;
-      textColor = AppColors.statusErrorText;
+      bg = sem.danger.bg;
+      textColor = sem.danger.fg;
       icon = Icons.error_outline;
       message = 'Target class is lower than source class. Choose the same or a higher class.';
     } else if (state.targetClassId != null &&
         state.sourceClassId != null &&
         state.targetClassId! == state.sourceClassId!) {
-      bg = AppColors.statusWarningBg;
-      textColor = AppColors.statusWarningText;
+      bg = sem.warning.bg;
+      textColor = sem.warning.fg;
       icon = Icons.warning_amber_rounded;
       message = 'Promoting to the same class is unusual. Confirm this is intentional.';
     } else if (state.targetClassId != null &&
         state.sourceClassId != null &&
         (state.targetClassId! - state.sourceClassId!) >= 2) {
-      bg = AppColors.statusWarningBg;
-      textColor = AppColors.statusWarningText;
+      bg = sem.warning.bg;
+      textColor = sem.warning.fg;
       icon = Icons.warning_amber_rounded;
       message =
           'Skipping a class level is unusual. Confirm this is intentional.';
     } else {
-      bg = AppColors.surfaceSubtle;
-      textColor = AppColors.textSecondary;
+      bg = sem.surfaceSunken;
+      textColor = sem.textSecondary;
       icon = Icons.arrow_forward;
       final srcClass = state.classes.firstWhere(
         (c) => c['ClassID'] == state.sourceClassId,
@@ -1002,27 +1010,22 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
   }
 
   Widget _buildCandidateGrid(BatchPromotionState state) {
+    final sem = context.sem;
     if (!state.loadedRoster) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.group_add_outlined,
-              size: 44,
-              color: AppColors.textMuted,
-            ),
+            Icon(Icons.group_add_outlined, size: 44, color: sem.textMuted),
             const SizedBox(height: 10),
             Text(
               'No candidates loaded',
-              style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+              style: AppTypography.h3.copyWith(color: sem.textPrimary),
             ),
             const SizedBox(height: 4),
             Text(
               'Select the source session, class and section, then click Load Candidates.',
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
             ),
           ],
         ),
@@ -1043,22 +1046,16 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.warning_amber_rounded,
-              size: 44,
-              color: AppColors.textMuted,
-            ),
+            Icon(Icons.warning_amber_rounded, size: 44, color: sem.textMuted),
             const SizedBox(height: 10),
             Text(
               'No active students found',
-              style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+              style: AppTypography.h3.copyWith(color: sem.textPrimary),
             ),
             const SizedBox(height: 4),
             Text(
               'Class $className-$secName has no active students in session ${state.sourceSessionYr}.',
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
             ),
           ],
         ),
@@ -1070,7 +1067,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
         // Sticky Header Row (40px)
         Container(
           height: 40,
-          color: AppColors.surfaceSubtle,
+          color: sem.surfaceSunken,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: [
@@ -1132,7 +1129,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
             ],
           ),
         ),
-        const Divider(height: 1, thickness: 1, color: AppColors.borderDefault),
+        Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
         // Scrollable Table Body
         Expanded(
@@ -1151,7 +1148,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
               return Container(
                 height: 40,
                 color: isEven
-                    ? AppColors.surfaceSubtle.withValues(alpha: 0.3)
+                    ? sem.surfaceSunken.withValues(alpha: 0.3)
                     : Colors.transparent,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(
@@ -1173,21 +1170,30 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                       width: 80,
                       child: Text(
                         '#${c.stuRegId}',
-                        style: AppTypography.monospace.copyWith(fontSize: 12),
+                        style: AppTypography.monospace.copyWith(
+                          fontSize: 12,
+                          color: sem.textPrimary,
+                        ),
                       ),
                     ),
                     SizedBox(
                       width: 60,
                       child: Text(
                         c.rollNo.toString().padLeft(2, '0'),
-                        style: AppTypography.monospace.copyWith(fontSize: 12),
+                        style: AppTypography.monospace.copyWith(
+                          fontSize: 12,
+                          color: sem.textPrimary,
+                        ),
                       ),
                     ),
                     Expanded(
                       flex: 3,
                       child: Text(
                         c.studentName,
-                        style: AppTypography.label.copyWith(fontSize: 12),
+                        style: AppTypography.label.copyWith(
+                          fontSize: 12,
+                          color: sem.textPrimary,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -1195,7 +1201,10 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                       flex: 3,
                       child: Text(
                         c.fatherName ?? '-',
-                        style: AppTypography.bodySmall.copyWith(fontSize: 12),
+                        style: AppTypography.bodySmall.copyWith(
+                          fontSize: 12,
+                          color: sem.textSecondary,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -1210,7 +1219,10 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                           controller: controller,
                           keyboardType: TextInputType.number,
                           textAlign: TextAlign.right,
-                          style: AppTypography.monospace.copyWith(fontSize: 12),
+                          style: AppTypography.monospace.copyWith(
+                            fontSize: 12,
+                            color: sem.textPrimary,
+                          ),
                           decoration: InputDecoration(
                             isDense: true,
                             contentPadding: const EdgeInsets.symmetric(
@@ -1219,15 +1231,15 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                             ),
                             border: const OutlineInputBorder(),
                             enabledBorder: c.isManuallyEdited
-                                ? const OutlineInputBorder(
+                                ? OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: AppColors.brandPrimary,
+                                      color: sem.brandPrimary,
                                       width: 1.5,
                                     ),
                                   )
-                                : const OutlineInputBorder(
+                                : OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: AppColors.borderDefault,
+                                      color: sem.borderSubtle,
                                     ),
                                   ),
                           ),
@@ -1258,17 +1270,18 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
     BatchPromotionState state,
     PromotionCandidateRow c,
   ) {
+    final sem = context.sem;
     if (c.isFailed) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: AppColors.statusErrorBg,
+          color: sem.danger.bg,
           borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
         child: Text(
           'Retained (Failed)',
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.statusErrorText,
+            color: sem.danger.fg,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -1279,13 +1292,13 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: AppColors.statusWarningBg,
+          color: sem.warning.bg,
           borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
         child: Text(
           'Graduating Matric',
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.statusWarningText,
+            color: sem.warning.fg,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -1304,13 +1317,13 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.statusSuccessBg,
+        color: sem.success.bg,
         borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Text(
         'Promotes to $tgtClass${tgtSec.isNotEmpty ? '-$tgtSec' : ''}',
         style: AppTypography.bodySmall.copyWith(
-          color: AppColors.statusSuccessText,
+          color: sem.success.fg,
           fontWeight: FontWeight.w600,
         ),
         overflow: TextOverflow.ellipsis,
@@ -1323,8 +1336,9 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
     List<PromotionCandidateRow> eligibleCandidates,
     bool allSelected,
   ) {
+    final sem = context.sem;
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      backgroundColor: sem.surfaceCanvas,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -1364,6 +1378,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
   }
 
   Widget _buildMobileHeroCard(BatchPromotionState state) {
+    final sem = context.sem;
     final sourceClass = state.classes.firstWhere(
       (cls) => cls['ClassID'] == state.sourceClassId,
       orElse: () => {'CName': 'Class'},
@@ -1383,25 +1398,18 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
       (sec) => sec['ClassSecID'] == state.targetClassSecId,
       orElse: () => {'SecName': ''},
     )['SecName'];
-    final targetClassLabel =
-        '$tgtClass${tgtSec.isNotEmpty ? '-$tgtSec' : ''}';
+    final targetClassLabel = '$tgtClass${tgtSec.isNotEmpty ? '-$tgtSec' : ''}';
 
-    final destinationText =
-        state.isGraduationMode ? 'Graduated' : targetClassLabel;
+    final destinationText = state.isGraduationMode
+        ? 'Graduated'
+        : targetClassLabel;
 
     return Container(
       padding: const EdgeInsets.all(12.0),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(12.0),
-        border: Border.all(color: AppColors.borderDefault),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x06000000),
-            blurRadius: 4,
-            offset: Offset(0, 1),
-          ),
-        ],
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1413,11 +1421,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
-                      Icons.swap_horiz,
-                      size: 15.0,
-                      color: AppColors.accentStudents,
-                    ),
+                    Icon(Icons.swap_horiz, size: 15.0, color: sem.brandPrimary),
                     const SizedBox(width: 4.0),
                     Flexible(
                       child: Text(
@@ -1425,7 +1429,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.label.copyWith(
-                          color: AppColors.accentStudents,
+                          color: sem.brandPrimary,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.5,
                           fontSize: 11.0,
@@ -1442,7 +1446,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                   style: AppTypography.h2.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 16.0,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
               ],
@@ -1459,30 +1463,29 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: state.isGraduationMode
-                      ? AppColors.statusWarningBg
-                      : AppColors.accentStudentsSoftBg,
+                      ? sem.warning.bg
+                      : sem.brandSoft,
                   borderRadius: BorderRadius.circular(12.0),
                 ),
                 child: Text(
                   state.isGraduationMode
                       ? 'Graduation'
-                      : (state.candidates.isEmpty ? 'Step 1 of 2' : 'Step 2 of 2'),
+                      : (state.candidates.isEmpty
+                            ? 'Step 1 of 2'
+                            : 'Step 2 of 2'),
                   style: TextStyle(
                     fontSize: 11.0,
                     fontWeight: FontWeight.w700,
                     color: state.isGraduationMode
-                        ? AppColors.statusWarningText
-                        : AppColors.accentStudents,
+                        ? sem.warning.fg
+                        : sem.brandPrimary,
                   ),
                 ),
               ),
               const SizedBox(height: 2.0),
               Text(
                 state.loadedRoster ? 'Review & Promote' : 'Configure Cohort',
-                style: const TextStyle(
-                  fontSize: 10.0,
-                  color: AppColors.textSecondary,
-                ),
+                style: TextStyle(fontSize: 10.0, color: sem.textSecondary),
               ),
             ],
           ),
@@ -1493,6 +1496,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
 
   Widget _buildMobileKpiRow(BatchPromotionState state) {
     final unselectedCount = state.candidates.length - state.selectedCount;
+    final sem = context.sem;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1514,8 +1518,8 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                       label: 'CANDIDATES',
                       value: '${state.candidates.length}',
                       icon: Icons.groups_outlined,
-                      accentColor: AppColors.accentStudents,
-                      accentSoftBg: AppColors.accentStudentsSoftBg,
+                      accentColor: sem.brandPrimary,
+                      accentSoftBg: sem.brandSoft,
                     ),
                   ),
                   Expanded(
@@ -1523,8 +1527,8 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                       label: 'SELECTED FOR ACTION',
                       value: '${state.selectedCount}',
                       icon: Icons.check_circle_outline,
-                      accentColor: AppColors.chartTeal,
-                      accentSoftBg: AppColors.chartTeal.withValues(alpha: 0.12),
+                      accentColor: sem.info.fg,
+                      accentSoftBg: sem.info.bg,
                     ),
                   ),
                 ],
@@ -1541,16 +1545,9 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
               child: Container(
                 padding: const EdgeInsets.all(12.0),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceRaised,
+                  color: sem.surfaceCard,
                   borderRadius: BorderRadius.circular(12.0),
-                  border: Border.all(color: AppColors.borderDefault),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x06000000),
-                      blurRadius: 4,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1562,7 +1559,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                             'Eligible for Promotion',
                             style: AppTypography.bodySmall.copyWith(
                               fontSize: 11.0,
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1571,15 +1568,15 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                         Container(
                           width: 22.0,
                           height: 22.0,
-                          decoration: const BoxDecoration(
-                            color: AppColors.accentStudentsSoftBg,
+                          decoration: BoxDecoration(
+                            color: sem.brandSoft,
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
-                          child: const Icon(
+                          child: Icon(
                             Icons.verified_outlined,
                             size: 13.0,
-                            color: AppColors.accentStudents,
+                            color: sem.brandPrimary,
                           ),
                         ),
                       ],
@@ -1593,7 +1590,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                             style: AppTypography.monospace.copyWith(
                               fontSize: 20.0,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.accentStudents,
+                              color: sem.brandPrimary,
                             ),
                           ),
                           TextSpan(
@@ -1601,7 +1598,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                             style: AppTypography.bodySmall.copyWith(
                               fontSize: 12.0,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.accentStudents,
+                              color: sem.brandPrimary,
                             ),
                           ),
                         ],
@@ -1613,8 +1610,8 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                         Container(
                           width: 6.0,
                           height: 6.0,
-                          decoration: const BoxDecoration(
-                            color: AppColors.accentStudents,
+                          decoration: BoxDecoration(
+                            color: sem.brandPrimary,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -1624,7 +1621,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                             'Passed Annual Exam',
                             style: AppTypography.bodySmall.copyWith(
                               fontSize: 10.5,
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1643,16 +1640,9 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
               child: Container(
                 padding: const EdgeInsets.all(12.0),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceRaised,
+                  color: sem.surfaceCard,
                   borderRadius: BorderRadius.circular(12.0),
-                  border: Border.all(color: AppColors.borderDefault),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x06000000),
-                      blurRadius: 4,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1664,7 +1654,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                             'Conditional / Hold',
                             style: AppTypography.bodySmall.copyWith(
                               fontSize: 11.0,
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1674,16 +1664,14 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                           width: 22.0,
                           height: 22.0,
                           decoration: BoxDecoration(
-                            color: AppColors.accentAttendance.withValues(
-                              alpha: 0.15,
-                            ),
+                            color: sem.warning.bg,
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
-                          child: const Icon(
+                          child: Icon(
                             Icons.error_outline,
                             size: 13.0,
-                            color: AppColors.accentAttendance,
+                            color: sem.warning.fg,
                           ),
                         ),
                       ],
@@ -1697,7 +1685,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                             style: AppTypography.monospace.copyWith(
                               fontSize: 20.0,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.accentAttendance,
+                              color: sem.warning.fg,
                             ),
                           ),
                           TextSpan(
@@ -1705,7 +1693,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                             style: AppTypography.bodySmall.copyWith(
                               fontSize: 12.0,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.accentAttendance,
+                              color: sem.warning.fg,
                             ),
                           ),
                         ],
@@ -1717,8 +1705,8 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                         Container(
                           width: 6.0,
                           height: 6.0,
-                          decoration: const BoxDecoration(
-                            color: AppColors.accentAttendance,
+                          decoration: BoxDecoration(
+                            color: sem.warning.fg,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -1728,7 +1716,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                             'Pending Fee Dues',
                             style: AppTypography.bodySmall.copyWith(
                               fontSize: 10.5,
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1747,18 +1735,12 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
   }
 
   Widget _buildMobileCohortsCard(BatchPromotionState state) {
+    final sem = context.sem;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(12.0),
-        border: Border.all(color: AppColors.borderDefault),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x06000000),
-            blurRadius: 4,
-            offset: Offset(0, 1),
-          ),
-        ],
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1781,14 +1763,14 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                       width: 32.0,
                       height: 32.0,
                       decoration: BoxDecoration(
-                        color: AppColors.accentStudentsSoftBg,
+                        color: sem.brandSoft,
                         borderRadius: BorderRadius.circular(8.0),
                       ),
                       alignment: Alignment.center,
-                      child: const Icon(
+                      child: Icon(
                         Icons.tune,
                         size: 16.0,
-                        color: AppColors.accentStudents,
+                        color: sem.brandPrimary,
                       ),
                     ),
                     const SizedBox(width: 10.0),
@@ -1802,7 +1784,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                               fontWeight: FontWeight.w700,
                               fontSize: 11.0,
                               letterSpacing: 0.4,
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 2.0),
@@ -1810,7 +1792,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                             'Session ${state.sourceSessionYr ?? '-'} → ${state.isGraduationMode ? "Graduation" : (state.targetSessionYr ?? "-")}',
                             style: AppTypography.bodySmall.copyWith(
                               fontSize: 11.0,
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                           ),
                         ],
@@ -1821,7 +1803,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                           ? Icons.keyboard_arrow_up
                           : Icons.keyboard_arrow_down,
                       size: 20.0,
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ],
                 ),
@@ -1830,7 +1812,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
           ),
 
           if (_isMobileCohortExpanded) ...[
-            const Divider(height: 1),
+            Divider(height: 1, color: sem.borderSubtle),
             Padding(
               padding: const EdgeInsets.all(12.0),
               child: Column(
@@ -1845,15 +1827,16 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(8.0),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceSubtle,
+                            color: sem.surfaceSunken,
                             borderRadius: BorderRadius.circular(8.0),
-                            border: Border.all(color: AppColors.borderDefault),
+                            border: Border.all(color: sem.borderSubtle),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Flexible(
                                     child: Text(
@@ -1863,15 +1846,15 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                       style: AppTypography.label.copyWith(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 10.0,
-                                        color: AppColors.textSecondary,
+                                        color: sem.textSecondary,
                                       ),
                                     ),
                                   ),
                                   const SizedBox(width: 4.0),
-                                  const Icon(
+                                  Icon(
                                     Icons.lock_outline,
                                     size: 12.0,
-                                    color: AppColors.textMuted,
+                                    color: sem.textMuted,
                                   ),
                                 ],
                               ),
@@ -1952,24 +1935,21 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                           padding: const EdgeInsets.all(8.0),
                           decoration: BoxDecoration(
                             color: state.isGraduationMode
-                                ? AppColors.statusWarningBg
-                                : AppColors.accentStudentsSoftBg.withValues(
-                                    alpha: 0.35,
-                                  ),
+                                ? sem.warning.bg
+                                : sem.brandSoft,
                             borderRadius: BorderRadius.circular(8.0),
                             border: Border.all(
                               color: state.isGraduationMode
-                                  ? AppColors.statusWarningBorder
-                                  : AppColors.accentStudents.withValues(
-                                      alpha: 0.3,
-                                    ),
+                                  ? sem.warning.border
+                                  : sem.brandPrimary.withValues(alpha: 0.3),
                             ),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Flexible(
                                     child: Text(
@@ -1980,8 +1960,8 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                         fontWeight: FontWeight.w700,
                                         fontSize: 10.0,
                                         color: state.isGraduationMode
-                                            ? AppColors.statusWarningText
-                                            : AppColors.accentStudents,
+                                            ? sem.warning.fg
+                                            : sem.brandPrimary,
                                       ),
                                     ),
                                   ),
@@ -1990,8 +1970,8 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                     Icons.edit_outlined,
                                     size: 12.0,
                                     color: state.isGraduationMode
-                                        ? AppColors.statusWarningText
-                                        : AppColors.accentStudents,
+                                        ? sem.warning.fg
+                                        : sem.brandPrimary,
                                   ),
                                 ],
                               ),
@@ -2014,13 +1994,13 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                 Container(
                                   padding: const EdgeInsets.all(6.0),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.7),
+                                    color: sem.surfaceCard,
                                     borderRadius: BorderRadius.circular(6.0),
                                   ),
                                   child: Text(
                                     'Graduation Mode: Students will graduate and record in School Leaving.',
                                     style: AppTypography.bodySmall.copyWith(
-                                      color: AppColors.statusWarningText,
+                                      color: sem.warning.fg,
                                       fontWeight: FontWeight.w600,
                                       fontSize: 10.5,
                                     ),
@@ -2094,13 +2074,13 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: state.isGraduationMode
-                          ? AppColors.statusWarningBg
-                          : AppColors.surfaceSubtle,
+                          ? sem.warning.bg
+                          : sem.surfaceSunken,
                       borderRadius: BorderRadius.circular(8.0),
                       border: Border.all(
                         color: state.isGraduationMode
-                            ? AppColors.statusWarningBorder
-                            : AppColors.borderDefault,
+                            ? sem.warning.border
+                            : sem.borderSubtle,
                       ),
                     ),
                     child: Row(
@@ -2111,8 +2091,8 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                               : Icons.trending_up,
                           size: 16.0,
                           color: state.isGraduationMode
-                              ? AppColors.statusWarningText
-                              : AppColors.accentStudents,
+                              ? sem.warning.fg
+                              : sem.brandPrimary,
                         ),
                         const SizedBox(width: 8.0),
                         Expanded(
@@ -2127,8 +2107,8 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                   fontWeight: FontWeight.w600,
                                   fontSize: 12.0,
                                   color: state.isGraduationMode
-                                      ? AppColors.statusWarningText
-                                      : AppColors.textPrimary,
+                                      ? sem.warning.fg
+                                      : sem.textPrimary,
                                 ),
                               ),
                               Text(
@@ -2138,8 +2118,8 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                 style: AppTypography.bodySmall.copyWith(
                                   fontSize: 10.5,
                                   color: state.isGraduationMode
-                                      ? AppColors.statusWarningText
-                                      : AppColors.textMuted,
+                                      ? sem.warning.fg
+                                      : sem.textMuted,
                                 ),
                               ),
                             ],
@@ -2152,14 +2132,14 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: state.isGraduationMode
-                                ? AppColors.statusWarningText
-                                : AppColors.accentStudents,
+                                ? sem.warning.fg
+                                : sem.brandPrimary,
                             borderRadius: BorderRadius.circular(4.0),
                           ),
                           child: Text(
                             state.isGraduationMode ? 'GRADUATION' : 'STANDARD',
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: sem.onBrand,
                               fontSize: 9.0,
                               fontWeight: FontWeight.w700,
                             ),
@@ -2176,19 +2156,19 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                     child: ElevatedButton.icon(
                       onPressed: state.loading ? null : _handleLoadCandidates,
                       icon: state.loading
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 16.0,
                               height: 16.0,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: sem.onBrand,
                               ),
                             )
                           : const Icon(Icons.refresh, size: 18.0),
                       label: const Text('Load Candidates (Ctrl+L)'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.accentStudents,
-                        foregroundColor: Colors.white,
+                        backgroundColor: sem.brandPrimary,
+                        foregroundColor: sem.onBrand,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8.0),
                         ),
@@ -2209,6 +2189,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
     List<PromotionCandidateRow> eligibleCandidates,
     bool allSelected,
   ) {
+    final sem = context.sem;
     return Row(
       children: [
         Expanded(
@@ -2220,22 +2201,22 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
               fontSize: 11.0,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.5,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
           ),
         ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
           decoration: BoxDecoration(
-            color: AppColors.accentStudentsSoftBg,
+            color: sem.brandSoft,
             borderRadius: BorderRadius.circular(10.0),
           ),
           child: Text(
             '${state.candidates.length}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.0,
               fontWeight: FontWeight.w700,
-              color: AppColors.accentStudents,
+              color: sem.brandPrimary,
             ),
           ),
         ),
@@ -2247,7 +2228,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
               : (_) {
                   ref.read(batchPromotionProvider.notifier).toggleSelectAll();
                 },
-          activeColor: AppColors.accentStudents,
+          activeColor: sem.brandPrimary,
           materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           visualDensity: VisualDensity.compact,
         ),
@@ -2265,7 +2246,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
               style: AppTypography.label.copyWith(
                 fontSize: 11.0,
                 fontWeight: FontWeight.w600,
-                color: AppColors.accentStudents,
+                color: sem.brandPrimary,
               ),
             ),
           ),
@@ -2275,27 +2256,24 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
   }
 
   Widget _buildMobileCandidateList(BatchPromotionState state) {
+    final sem = context.sem;
     if (!state.loadedRoster) {
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 36.0, horizontal: 16.0),
         decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           borderRadius: BorderRadius.circular(12.0),
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
         ),
         child: Column(
           children: [
-            const Icon(
-              Icons.groups_outlined,
-              size: 40.0,
-              color: AppColors.textMuted,
-            ),
+            Icon(Icons.groups_outlined, size: 40.0, color: sem.textMuted),
             const SizedBox(height: 8.0),
             Text(
               'Cohort Roster Not Loaded',
               style: AppTypography.body.copyWith(
                 fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
               ),
             ),
             const SizedBox(height: 4.0),
@@ -2303,7 +2281,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
               'Select source cohort parameters above and tap "Load Candidates".',
               textAlign: TextAlign.center,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
+                color: sem.textMuted,
                 fontSize: 12.0,
               ),
             ),
@@ -2316,23 +2294,19 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 36.0, horizontal: 16.0),
         decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           borderRadius: BorderRadius.circular(12.0),
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
         ),
         child: Column(
           children: [
-            const Icon(
-              Icons.person_off_outlined,
-              size: 40.0,
-              color: AppColors.textMuted,
-            ),
+            Icon(Icons.person_off_outlined, size: 40.0, color: sem.textMuted),
             const SizedBox(height: 8.0),
             Text(
               'No Students Found',
               style: AppTypography.body.copyWith(
                 fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
               ),
             ),
             const SizedBox(height: 4.0),
@@ -2340,7 +2314,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
               'No active students found in the selected source cohort.',
               textAlign: TextAlign.center,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
+                color: sem.textMuted,
                 fontSize: 12.0,
               ),
             ),
@@ -2366,28 +2340,21 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
         final c = state.candidates[index];
         final disabled = c.isFailed;
         final stripColor = c.isSelected
-            ? AppColors.accentStudents
-            : (c.isFailed
-                ? AppColors.statusErrorText
-                : AppColors.accentAttendance);
+            ? sem.brandPrimary
+            : (c.isFailed ? sem.danger.fg : sem.warning.fg);
 
         return Card(
           margin: const EdgeInsets.only(bottom: 8.0),
           elevation: 0,
           clipBehavior: Clip.antiAlias,
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12.0),
-            side: const BorderSide(color: AppColors.borderDefault),
+            side: BorderSide(color: sem.borderSubtle),
           ),
           child: Container(
             decoration: BoxDecoration(
-              border: Border(
-                left: BorderSide(
-                  color: stripColor,
-                  width: 3.5,
-                ),
-              ),
+              border: Border(left: BorderSide(color: stripColor, width: 3.5)),
             ),
             padding: const EdgeInsets.symmetric(
               horizontal: 10.0,
@@ -2409,7 +2376,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                   .read(batchPromotionProvider.notifier)
                                   .toggleRowSelected(c.stuRegId);
                             },
-                      activeColor: AppColors.accentStudents,
+                      activeColor: sem.brandPrimary,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       visualDensity: VisualDensity.compact,
                     ),
@@ -2423,7 +2390,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                             style: AppTypography.body.copyWith(
                               fontWeight: FontWeight.w700,
                               fontSize: 14.0,
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -2436,7 +2403,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                 style: AppTypography.monospace.copyWith(
                                   fontSize: 11.0,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary,
+                                  color: sem.textSecondary,
                                 ),
                               ),
                               Flexible(
@@ -2446,7 +2413,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                   overflow: TextOverflow.ellipsis,
                                   style: AppTypography.monospace.copyWith(
                                     fontSize: 11.0,
-                                    color: AppColors.textSecondary,
+                                    color: sem.textSecondary,
                                   ),
                                 ),
                               ),
@@ -2462,9 +2429,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                         vertical: 3.0,
                       ),
                       decoration: BoxDecoration(
-                        color: c.isFailed
-                            ? AppColors.statusErrorBg
-                            : AppColors.accentStudentsSoftBg,
+                        color: c.isFailed ? sem.danger.bg : sem.brandSoft,
                         borderRadius: BorderRadius.circular(6.0),
                       ),
                       child: Text(
@@ -2474,9 +2439,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w600,
-                          color: c.isFailed
-                              ? AppColors.statusErrorText
-                              : AppColors.accentStudents,
+                          color: c.isFailed ? sem.danger.fg : sem.brandPrimary,
                         ),
                       ),
                     ),
@@ -2498,8 +2461,8 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: c.isSelected
-                                ? AppColors.accentStudentsSoftBg
-                                : AppColors.statusWarningBg,
+                                ? sem.brandSoft
+                                : sem.warning.bg,
                             borderRadius: BorderRadius.circular(6.0),
                           ),
                           child: Row(
@@ -2511,16 +2474,16 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                     : Icons.warning_amber_rounded,
                                 size: 13.0,
                                 color: c.isSelected
-                                    ? AppColors.accentStudents
-                                    : AppColors.statusWarningText,
+                                    ? sem.brandPrimary
+                                    : sem.warning.fg,
                               ),
                               const SizedBox(width: 4.0),
                               Flexible(
                                 child: Text(
                                   c.isSelected
                                       ? (state.isGraduationMode
-                                          ? 'Graduating Cohort'
-                                          : 'Promoted to $tgtClass${tgtSec.isNotEmpty ? "-$tgtSec" : ""}')
+                                            ? 'Graduating Cohort'
+                                            : 'Promoted to $tgtClass${tgtSec.isNotEmpty ? "-$tgtSec" : ""}')
                                       : 'Held / Not Selected',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -2528,8 +2491,8 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w600,
                                     color: c.isSelected
-                                        ? AppColors.accentStudents
-                                        : AppColors.statusWarningText,
+                                        ? sem.brandPrimary
+                                        : sem.warning.fg,
                                   ),
                                 ),
                               ),
@@ -2547,7 +2510,7 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                           textAlign: TextAlign.end,
                           style: AppTypography.bodySmall.copyWith(
                             fontSize: 11.0,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -2566,19 +2529,13 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
 
   Widget _buildMobileStickyPromoteBar(BatchPromotionState state) {
     final unselectedCount = state.candidates.length - state.selectedCount;
+    final sem = context.sem;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 4,
-            offset: Offset(0, -1),
-          ),
-        ],
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: Row(
         children: [
@@ -2592,14 +2549,14 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
                   style: AppTypography.body.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 14.0,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
                 Text(
                   '$unselectedCount on hold',
                   style: AppTypography.bodySmall.copyWith(
                     fontSize: 11.0,
-                    color: AppColors.accentAttendance,
+                    color: sem.warning.fg,
                   ),
                 ),
               ],
@@ -2622,9 +2579,9 @@ class _BatchPromotionScreenState extends ConsumerState<BatchPromotionScreen> {
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: state.isGraduationMode
-                    ? AppColors.statusErrorText
-                    : AppColors.brandPrimary,
-                foregroundColor: Colors.white,
+                    ? sem.danger.fg
+                    : sem.brandPrimary,
+                foregroundColor: sem.onBrand,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8.0),
                 ),

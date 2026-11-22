@@ -13,6 +13,7 @@ import '../../core/providers/shell_metadata_provider.dart';
 import '../../core/providers/student_registration_provider.dart';
 import '../../core/providers/dashboard_metrics_provider.dart';
 import '../../core/sync/sync_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../models/school_class.dart';
@@ -160,9 +161,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     required VoidCallback onTap,
     bool compact = false,
   }) {
-    final Color foreground = isPrimary
-        ? AppColors.brandPrimary
-        : AppColors.textSecondary;
+    final sem = context.sem;
+    final Color foreground = isPrimary ? sem.brandPrimary : sem.textSecondary;
     // Phase K-6-d item 5: compact (narrow-viewport) variant — icon-only,
     // fixed 30x30, no text, no horizontal padding. Tooltip preserves the
     // label affordance; KeyedSubtree gives tests a stable handle without
@@ -176,14 +176,12 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
             width: 30.0,
             height: 30.0,
             decoration: BoxDecoration(
-              color: isPrimary
-                  ? AppColors.brandPrimary.withValues(alpha: 0.10)
-                  : Colors.transparent,
+              color: isPrimary ? sem.brandSoft : Colors.transparent,
               borderRadius: BorderRadius.circular(AppRadius.full),
               border: Border.all(
                 color: isPrimary
-                    ? AppColors.brandPrimary.withValues(alpha: 0.25)
-                    : AppColors.borderDefault,
+                    ? sem.brandPrimary.withValues(alpha: 0.25)
+                    : sem.borderSubtle,
               ),
             ),
             child: Material(
@@ -191,9 +189,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
               child: InkWell(
                 onTap: onTap,
                 borderRadius: BorderRadius.circular(AppRadius.full),
-                child: Center(
-                  child: Icon(icon, size: 13.0, color: foreground),
-                ),
+                child: Center(child: Icon(icon, size: 13.0, color: foreground)),
               ),
             ),
           ),
@@ -203,14 +199,12 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     return Container(
       height: 30.0,
       decoration: BoxDecoration(
-        color: isPrimary
-            ? AppColors.brandPrimary.withValues(alpha: 0.10)
-            : Colors.transparent,
+        color: isPrimary ? sem.brandSoft : Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadius.full),
         border: Border.all(
           color: isPrimary
-              ? AppColors.brandPrimary.withValues(alpha: 0.25)
-              : AppColors.borderDefault,
+              ? sem.brandPrimary.withValues(alpha: 0.25)
+              : sem.borderSubtle,
         ),
       ),
       child: Material(
@@ -289,6 +283,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     final shellMeta = ref.watch(shellMetadataProvider);
     final filters = ref.watch(studentListFiltersProvider);
     final studentsAsync = ref.watch(studentListProvider);
@@ -296,13 +291,16 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     final sectionsAsync = ref.watch(sectionsProvider);
 
     if (shellMeta.isLoading && !studentsAsync.hasValue && !shellMeta.hasValue) {
-      return const Scaffold(
-        backgroundColor: AppColors.surface,
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: sem.surfaceCanvas,
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
-    ref.listen<AsyncValue<ShellMetadata>>(shellMetadataProvider, (previous, next) {
+    ref.listen<AsyncValue<ShellMetadata>>(shellMetadataProvider, (
+      previous,
+      next,
+    ) {
       final nextYear = next.valueOrNull?.sessionYear;
       if (nextYear != null && nextYear.isNotEmpty) {
         final current = ref.read(studentListFiltersProvider).sessionYr;
@@ -316,9 +314,11 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     // 100% synchronized. When the filter changes from OUTSIDE this field
     // (Reset Filters, deep links, programmatic resets), mirror it back into
     // the box — but never while the user is actively typing.
-    ref.listen<StudentListFilters>(studentListFiltersProvider, (previous, next) {
-      if (!_searchFocusNode.hasFocus &&
-          _searchController.text != next.search) {
+    ref.listen<StudentListFilters>(studentListFiltersProvider, (
+      previous,
+      next,
+    ) {
+      if (!_searchFocusNode.hasFocus && _searchController.text != next.search) {
         _searchController.text = next.search;
       }
     });
@@ -340,7 +340,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         : () {
             final seenSecNames = <String>{};
             final list = <ClassSec>[];
-            for (final s in allSections.where((s) => s.classId == filters.classId)) {
+            for (final s in allSections.where(
+              (s) => s.classId == filters.classId,
+            )) {
               if (seenSecNames.add(s.secName.trim().toUpperCase())) {
                 list.add(s);
               }
@@ -391,7 +393,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         child: Focus(
           autofocus: true,
           child: Scaffold(
-            backgroundColor: AppColors.surfaceCanvas,
+            backgroundColor: sem.surfaceCanvas,
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -399,74 +401,74 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                   // G-10 Shot 9: pull-to-refresh on mobile syncs (push + pull)
                   // and re-reads local SQLite without destroying filters.
                   child: RefreshIndicator(
-                    color: AppColors.accentStudents,
+                    color: sem.brandPrimary,
                     onRefresh: _handleRefreshAndSync,
                     child: CustomScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       slivers: [
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-                        sliver: SliverToBoxAdapter(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _buildMobileHeaderRow(
-                                context,
-                                filters,
-                                totalCount,
-                                canNewAdmission,
-                              ),
-                              const SizedBox(height: 8),
-                              _buildMobileBatchWorkflows(
-                                context,
-                                canBulkEnrollment,
-                                canBatchPromotion,
-                                canSchoolLeaving,
-                              ),
-                              const SizedBox(height: 8),
-                              _buildMobileFilterCard(
-                                context,
-                                filters,
-                                classesAsync,
-                                availableSections,
-                              ),
-                            ],
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                          sliver: SliverToBoxAdapter(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildMobileHeaderRow(
+                                  context,
+                                  filters,
+                                  totalCount,
+                                  canNewAdmission,
+                                ),
+                                const SizedBox(height: 8),
+                                _buildMobileBatchWorkflows(
+                                  context,
+                                  canBulkEnrollment,
+                                  canBatchPromotion,
+                                  canSchoolLeaving,
+                                ),
+                                const SizedBox(height: 8),
+                                _buildMobileFilterCard(
+                                  context,
+                                  filters,
+                                  classesAsync,
+                                  availableSections,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      if (paginatedStudents.isEmpty)
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 40.0,
-                              horizontal: 20.0,
-                            ),
-                            child: Center(
-                              child: Text(
-                                'No students found',
-                                style: AppTypography.body.copyWith(
-                                  color: AppColors.textSecondary,
+                        if (paginatedStudents.isEmpty)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 40.0,
+                                horizontal: 20.0,
+                              ),
+                              child: Center(
+                                child: Text(
+                                  'No students found',
+                                  style: AppTypography.body.copyWith(
+                                    color: sem.textSecondary,
+                                  ),
                                 ),
                               ),
                             ),
+                          )
+                        else
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                            sliver: SliverList.separated(
+                              itemCount: paginatedStudents.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 8),
+                              itemBuilder: (context, i) {
+                                return _buildMobileStudentCard(
+                                  context,
+                                  paginatedStudents[i],
+                                );
+                              },
+                            ),
                           ),
-                        )
-                      else
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                          sliver: SliverList.separated(
-                            itemCount: paginatedStudents.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: 8),
-                            itemBuilder: (context, i) {
-                              return _buildMobileStudentCard(
-                                context,
-                                paginatedStudents[i],
-                              );
-                            },
-                          ),
-                        ),
-                    ],
+                      ],
                     ),
                   ),
                 ),
@@ -499,25 +501,25 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       child: Focus(
         autofocus: true,
         child: Material(
-          color: AppColors.surface,
+          color: sem.surfaceCanvas,
           child: Container(
-            color: AppColors.surface,
+            color: sem.surfaceCanvas,
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // ── 1. PAGE HEADER ──
                 Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           'Students',
                           style: AppTypography.h1.copyWith(
-                            color: AppColors.textPrimary,
+                            color: sem.textPrimary,
                           ),
                         ),
                         const SizedBox(width: AppSpacing.sm),
@@ -527,9 +529,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                             vertical: 3.0,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceSubtle,
+                            color: sem.surfaceSunken,
                             borderRadius: BorderRadius.circular(AppRadius.sm),
-                            border: Border.all(color: AppColors.borderDefault),
+                            border: Border.all(color: sem.borderSubtle),
                           ),
                           child: Text(
                             switch (filters.status) {
@@ -539,7 +541,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               _ => '$totalCount Students',
                             },
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -563,10 +565,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               ),
                               label: const Text('Bulk Enrollment'),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: AppColors.textPrimary,
-                                side: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
+                                foregroundColor: sem.textPrimary,
+                                side: BorderSide(color: sem.borderSubtle),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(
                                     AppRadius.md,
@@ -581,10 +581,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               icon: const Icon(Icons.trending_up, size: 16.0),
                               label: const Text('Batch Promotion'),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: AppColors.textPrimary,
-                                side: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
+                                foregroundColor: sem.textPrimary,
+                                side: BorderSide(color: sem.borderSubtle),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(
                                     AppRadius.md,
@@ -599,10 +597,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               icon: const Icon(Icons.exit_to_app, size: 16.0),
                               label: const Text('School Leaving'),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: AppColors.textPrimary,
-                                side: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
+                                foregroundColor: sem.textPrimary,
+                                side: BorderSide(color: sem.borderSubtle),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(
                                     AppRadius.md,
@@ -616,10 +612,10 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                           IconButton(
                             onPressed: _handleRefreshAndSync,
                             tooltip: 'Sync & Refresh',
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.refresh,
                               size: 20,
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                             visualDensity: VisualDensity.compact,
                           ),
@@ -632,8 +628,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               ),
                               label: const Text('+ New Student (Ctrl+N)'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.brandPrimary,
-                                foregroundColor: AppColors.textOnPrimary,
+                                backgroundColor: sem.brandPrimary,
+                                foregroundColor: sem.onBrand,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(
                                     AppRadius.md,
@@ -646,24 +642,17 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                         ],
                       ),
                     ),
-                    ],
-                  ),
+                  ],
+                ),
                 const SizedBox(height: AppSpacing.md),
 
                 // ── 2. FILTER BAR CARD ──
                 Container(
-                    padding: const EdgeInsets.all(AppSpacing.md),
+                  padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceRaised,
+                    color: sem.surfaceCard,
                     borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: AppColors.borderDefault),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x06000000),
-                        blurRadius: 4,
-                        offset: Offset(0, 1),
-                      ),
-                    ],
+                    border: Border.all(color: sem.borderSubtle),
                   ),
                   child: _mobileBoundedScroll(
                     context,
@@ -671,86 +660,236 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                      // Search Input (Flex 2)
-                      Expanded(
-                        flex: 2,
-                        child: SizedBox(
-                          height: 40.0,
-                          child: TextField(
-                            controller: _searchController,
-                            focusNode: _searchFocusNode,
-                            onChanged: _onSearchChanged,
-                            style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textPrimary,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: 'Search by name, reg ID, CNIC, or father name...',
-                              hintStyle: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textMuted,
+                        // Search Input (Flex 2)
+                        Expanded(
+                          flex: 2,
+                          child: SizedBox(
+                            height: 40.0,
+                            child: TextField(
+                              controller: _searchController,
+                              focusNode: _searchFocusNode,
+                              onChanged: _onSearchChanged,
+                              style: AppTypography.bodySmall.copyWith(
+                                color: sem.textPrimary,
                               ),
-                              prefixIcon: const Icon(
-                                Icons.search,
-                                size: 18.0,
-                                color: AppColors.textSecondary,
-                              ),
-                              suffixIcon: _searchController.text.isNotEmpty
-                                  ? IconButton(
-                                      icon: const Icon(
-                                        Icons.clear,
-                                        size: 16.0,
-                                        color: AppColors.textSecondary,
-                                      ),
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        ref
-                                            .read(
-                                              studentListFiltersProvider
-                                                  .notifier,
-                                            )
-                                            .setSearch('');
-                                      },
-                                    )
-                                  : null,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.sm,
-                                vertical: 8.0,
-                              ),
-                              fillColor: AppColors.surfaceRaised,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.md,
+                              decoration: InputDecoration(
+                                hintText: 'Search by name, reg ID, CNIC, or father name...',
+                                hintStyle: AppTypography.bodySmall.copyWith(
+                                  color: sem.textMuted,
                                 ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
+                                prefixIcon: Icon(
+                                  Icons.search,
+                                  size: 18.0,
+                                  color: sem.textSecondary,
                                 ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.md,
+                                suffixIcon: _searchController.text.isNotEmpty
+                                    ? IconButton(
+                                        icon: Icon(
+                                          Icons.clear,
+                                          size: 16.0,
+                                          color: sem.textSecondary,
+                                        ),
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          ref
+                                              .read(
+                                                studentListFiltersProvider
+                                                    .notifier,
+                                              )
+                                              .setSearch('');
+                                        },
+                                      )
+                                    : null,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.sm,
+                                  vertical: 8.0,
                                 ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
+                                fillColor: sem.surfaceCard,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
+                                  borderSide: BorderSide(
+                                    color: sem.borderSubtle,
+                                  ),
                                 ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.md,
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
+                                  borderSide: BorderSide(
+                                    color: sem.borderSubtle,
+                                  ),
                                 ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderFocus,
-                                  width: 1.5,
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
+                                  borderSide: BorderSide(
+                                    color: sem.brandPrimary,
+                                    width: 1.5,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
+                        const SizedBox(width: AppSpacing.md),
 
-                      // Class Dropdown (Flex 1)
-                      Expanded(
-                        flex: 1,
-                        child: SizedBox(
+                        // Class Dropdown (Flex 1)
+                        Expanded(
+                          flex: 1,
+                          child: SizedBox(
+                            height: 40.0,
+                            child: InputDecorator(
+                              decoration: InputDecoration(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.sm,
+                                  vertical: 4.0,
+                                ),
+                                fillColor: sem.surfaceCard,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
+                                  borderSide: BorderSide(
+                                    color: sem.borderSubtle,
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
+                                  borderSide: BorderSide(
+                                    color: sem.borderSubtle,
+                                  ),
+                                ),
+                              ),
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<int?>(
+                                  value: filters.classId,
+                                  isDense: true,
+                                  isExpanded: true,
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: sem.textPrimary,
+                                  ),
+                                  items: [
+                                    DropdownMenuItem<int?>(
+                                      value: null,
+                                      child: Text(
+                                        'All Classes',
+                                        style: AppTypography.bodySmall.copyWith(
+                                          color: sem.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                    for (final c in classesAsync.value ?? [])
+                                      DropdownMenuItem<int?>(
+                                        value: c.classId,
+                                        child: Text(
+                                          c.cName,
+                                          style: AppTypography.bodySmall
+                                              .copyWith(color: sem.textPrimary),
+                                        ),
+                                      ),
+                                  ],
+                                  onChanged: (val) {
+                                    ref
+                                        .read(
+                                          studentListFiltersProvider.notifier,
+                                        )
+                                        .setClassId(val);
+                                  },
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+
+                        // Section Dropdown (Flex 1)
+                        Expanded(
+                          flex: 1,
+                          child: SizedBox(
+                            height: 40.0,
+                            child: InputDecorator(
+                              decoration: InputDecoration(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.sm,
+                                  vertical: 4.0,
+                                ),
+                                fillColor: sem.surfaceCard,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
+                                  borderSide: BorderSide(
+                                    color: sem.borderSubtle,
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
+                                  borderSide: BorderSide(
+                                    color: sem.borderSubtle,
+                                  ),
+                                ),
+                              ),
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<int?>(
+                                  value: filters.classId == null
+                                      ? null
+                                      : filters.classSecId,
+                                  isDense: true,
+                                  isExpanded: true,
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: filters.classId == null
+                                        ? sem.textMuted
+                                        : sem.textPrimary,
+                                  ),
+                                  items: [
+                                    DropdownMenuItem<int?>(
+                                      value: null,
+                                      child: Text(
+                                        'All Sections',
+                                        style: AppTypography.bodySmall.copyWith(
+                                          color: filters.classId == null
+                                              ? sem.textMuted
+                                              : sem.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                    for (final s in availableSections)
+                                      DropdownMenuItem<int?>(
+                                        value: s.classSecId,
+                                        child: Text(
+                                          s.secName,
+                                          style: AppTypography.bodySmall
+                                              .copyWith(color: sem.textPrimary),
+                                        ),
+                                      ),
+                                  ],
+                                  onChanged: filters.classId == null
+                                      ? null
+                                      : (val) {
+                                          ref
+                                              .read(
+                                                studentListFiltersProvider
+                                                    .notifier,
+                                              )
+                                              .setClassSecId(val);
+                                        },
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+
+                        // Status Dropdown (Fixed width 130px)
+                        SizedBox(
+                          width: 130.0,
                           height: 40.0,
                           child: InputDecorator(
                             decoration: InputDecoration(
@@ -758,225 +897,77 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                 horizontal: AppSpacing.sm,
                                 vertical: 4.0,
                               ),
-                              fillColor: AppColors.surfaceRaised,
+                              fillColor: sem.surfaceCard,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.md,
                                 ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
+                                borderSide: BorderSide(color: sem.borderSubtle),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.md,
                                 ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
+                                borderSide: BorderSide(color: sem.borderSubtle),
                               ),
                             ),
                             child: DropdownButtonHideUnderline(
-                              child: DropdownButton<int?>(
-                                value: filters.classId,
+                              child: DropdownButton<String>(
+                                value: filters.status,
                                 isDense: true,
                                 isExpanded: true,
                                 style: AppTypography.bodySmall.copyWith(
-                                  color: AppColors.textPrimary,
+                                  color: sem.textPrimary,
                                 ),
-                                items: [
-                                  DropdownMenuItem<int?>(
-                                    value: null,
-                                    child: Text(
-                                      'All Classes',
-                                      style: AppTypography.bodySmall.copyWith(
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: 'Active',
+                                    child: Text('Active'),
                                   ),
-                                  for (final c in classesAsync.value ?? [])
-                                    DropdownMenuItem<int?>(
-                                      value: c.classId,
-                                      child: Text(
-                                        c.cName,
-                                        style: AppTypography.bodySmall.copyWith(
-                                          color: AppColors.textPrimary,
-                                        ),
-                                      ),
-                                    ),
+                                  DropdownMenuItem(
+                                    value: 'Left',
+                                    child: Text('Left'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'All',
+                                    child: Text('All'),
+                                  ),
                                 ],
                                 onChanged: (val) {
-                                  ref
-                                      .read(studentListFiltersProvider.notifier)
-                                      .setClassId(val);
+                                  if (val != null) {
+                                    ref
+                                        .read(
+                                          studentListFiltersProvider.notifier,
+                                        )
+                                        .setStatus(val);
+                                  }
                                 },
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
+                        const SizedBox(width: AppSpacing.md),
 
-                      // Section Dropdown (Flex 1)
-                      Expanded(
-                        flex: 1,
-                        child: SizedBox(
-                          height: 40.0,
-                          child: InputDecorator(
-                            decoration: InputDecoration(
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.sm,
-                                vertical: 4.0,
-                              ),
-                              fillColor: AppColors.surfaceRaised,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.md,
-                                ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.md,
-                                ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
-                              ),
-                            ),
-                            child: DropdownButtonHideUnderline(
-                              child: DropdownButton<int?>(
-                                value: filters.classId == null
-                                    ? null
-                                    : filters.classSecId,
-                                isDense: true,
-                                isExpanded: true,
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: filters.classId == null
-                                      ? AppColors.textMuted
-                                      : AppColors.textPrimary,
-                                ),
-                                items: [
-                                  DropdownMenuItem<int?>(
-                                    value: null,
-                                    child: Text(
-                                      'All Sections',
-                                      style: AppTypography.bodySmall.copyWith(
-                                        color: filters.classId == null
-                                            ? AppColors.textMuted
-                                            : AppColors.textPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                  for (final s in availableSections)
-                                    DropdownMenuItem<int?>(
-                                      value: s.classSecId,
-                                      child: Text(
-                                        s.secName,
-                                        style: AppTypography.bodySmall.copyWith(
-                                          color: AppColors.textPrimary,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                                onChanged: filters.classId == null
-                                    ? null
-                                    : (val) {
-                                        ref
-                                            .read(
-                                              studentListFiltersProvider
-                                                  .notifier,
-                                            )
-                                            .setClassSecId(val);
-                                      },
-                              ),
+                        // Reset Filters Button
+                        TextButton.icon(
+                          onPressed: _resetFilters,
+                          icon: Icon(
+                            Icons.refresh,
+                            size: 16.0,
+                            color: sem.brandPrimary,
+                          ),
+                          label: Text(
+                            'Reset Filters',
+                            style: AppTypography.label.copyWith(
+                              color: sem.brandPrimary,
                             ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-
-                      // Status Dropdown (Fixed width 130px)
-                      SizedBox(
-                        width: 130.0,
-                        height: 40.0,
-                        child: InputDecorator(
-                          decoration: InputDecoration(
-                            contentPadding: const EdgeInsets.symmetric(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
                               horizontal: AppSpacing.sm,
-                              vertical: 4.0,
-                            ),
-                            fillColor: AppColors.surfaceRaised,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(AppRadius.md),
-                              borderSide: const BorderSide(
-                                color: AppColors.borderDefault,
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(AppRadius.md),
-                              borderSide: const BorderSide(
-                                color: AppColors.borderDefault,
-                              ),
+                              vertical: AppSpacing.xs,
                             ),
                           ),
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<String>(
-                              value: filters.status,
-                              isDense: true,
-                              isExpanded: true,
-                              style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textPrimary,
-                              ),
-                              items: const [
-                                DropdownMenuItem(
-                                  value: 'Active',
-                                  child: Text('Active'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'Left',
-                                  child: Text('Left'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'All',
-                                  child: Text('All'),
-                                ),
-                              ],
-                              onChanged: (val) {
-                                if (val != null) {
-                                  ref
-                                      .read(studentListFiltersProvider.notifier)
-                                      .setStatus(val);
-                                }
-                              },
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-
-                      // Reset Filters Button
-                      TextButton.icon(
-                        onPressed: _resetFilters,
-                        icon: const Icon(
-                          Icons.refresh,
-                          size: 16.0,
-                          color: AppColors.brandPrimary,
-                        ),
-                        label: Text(
-                          'Reset Filters',
-                          style: AppTypography.label.copyWith(
-                            color: AppColors.brandPrimary,
-                          ),
-                        ),
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: AppSpacing.xs,
-                          ),
-                        ),
                         ),
                       ],
                     ),
@@ -988,16 +979,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceRaised,
+                      color: sem.surfaceCard,
                       borderRadius: BorderRadius.circular(AppRadius.lg),
-                      border: Border.all(color: AppColors.borderDefault),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x06000000),
-                          blurRadius: 4,
-                          offset: Offset(0, 1),
-                        ),
-                      ],
+                      border: Border.all(color: sem.borderSubtle),
                     ),
                     child: LayoutBuilder(
                       builder: (context, constraints) {
@@ -1011,7 +995,11 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                         // resizable columns + the row's horizontal insets. The
                         // name columns are fixed-width now, so tableWidth must
                         // never drop below this or the rows overflow.
-                        final columnsFloor = 40.0 + 56.0 + 80.0 + 12.0 +
+                        final columnsFloor =
+                            40.0 +
+                            56.0 +
+                            80.0 +
+                            12.0 +
                             (_colWidths['regId'] ?? 0) +
                             (_colWidths['rollNo'] ?? 0) +
                             (_colWidths['studentName'] ?? 0) +
@@ -1033,8 +1021,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                         // back and oscillate.
                         final bool compact =
                             constraints.maxWidth < columnsFloor;
-                        final double cellInset =
-                            compact ? AppSpacing.xs : AppSpacing.md;
+                        final double cellInset = compact
+                            ? AppSpacing.xs
+                            : AppSpacing.md;
                         // Effective widths are DERIVED per build; _colWidths
                         // is never mutated, so drag-resize keeps working and
                         // wide mode is byte-identical to the defaults map.
@@ -1051,15 +1040,18 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                         // siblings 80) + the two 6px resize handles + the
                         // effective columns + the mode's row insets.
                         final double effectiveFloor =
-                            40.0 + 56.0 + 80.0 + 12.0 +
-                                (effWidths['regId'] ?? 0) +
-                                (effWidths['rollNo'] ?? 0) +
-                                (effWidths['studentName'] ?? 0) +
-                                (effWidths['fatherName'] ?? 0) +
-                                (effWidths['classSec'] ?? 0) +
-                                (effWidths['status'] ?? 0) +
-                                (effWidths['actions'] ?? 0) +
-                                2 * cellInset;
+                            40.0 +
+                            56.0 +
+                            80.0 +
+                            12.0 +
+                            (effWidths['regId'] ?? 0) +
+                            (effWidths['rollNo'] ?? 0) +
+                            (effWidths['studentName'] ?? 0) +
+                            (effWidths['fatherName'] ?? 0) +
+                            (effWidths['classSec'] ?? 0) +
+                            (effWidths['status'] ?? 0) +
+                            (effWidths['actions'] ?? 0) +
+                            2 * cellInset;
                         var tableWidth = constraints.maxWidth > minTableWidth
                             ? constraints.maxWidth
                             : minTableWidth;
@@ -1075,500 +1067,604 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                             controller: _tableHorizontalScroll,
                             scrollDirection: Axis.horizontal,
                             child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                minWidth: tableWidth,
-                              ),
+                              constraints: BoxConstraints(minWidth: tableWidth),
                               child: SizedBox(
                                 width: tableWidth,
                                 child: Column(
                                   children: [
-                        // Table Header Row
-                        Container(
-                          height: 40.0,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: cellInset,
-                          ),
-                          decoration: const BoxDecoration(
-                            color: AppColors.surfaceSubtle,
-                            borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(AppRadius.lg),
-                            ),
-                            border: Border(
-                              bottom: BorderSide(
-                                color: AppColors.borderDefault,
-                              ),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                width: 40.0,
-                                child: Checkbox(
-                                  value: isAllSelected,
-                                  tristate:
-                                      _selectedStuRegIds.isNotEmpty &&
-                                      !isAllSelected,
-                                  onChanged: (checked) {
-                                    setState(() {
-                                      if (checked == true) {
-                                        _selectedStuRegIds.addAll(
-                                          paginatedStudents.map(
-                                            (s) => s.stuRegId,
-                                          ),
-                                        );
-                                      } else {
-                                        _selectedStuRegIds.removeAll(
-                                          paginatedStudents.map(
-                                            (s) => s.stuRegId,
-                                          ),
-                                        );
-                                      }
-                                    });
-                                  },
-                                ),
-                              ),
-                              SizedBox(
-                                width: effWidths['regId'],
-                                child: _buildSortableHeader(
-                                  'REG ID',
-                                  StudentSortColumn.regId,
-                                  filters,
-                                ),
-                              ),
-                              SizedBox(
-                                width: 56.0,
-                                child: Center(
-                                  child: Text(
-                                    'PHOTO',
-                                    style: AppTypography.label.copyWith(
-                                      fontSize: 11.0,
-                                      color: AppColors.textSecondary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              SizedBox(
-                                width: effWidths['studentName'],
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: _buildSortableHeader(
-                                        'STUDENT NAME',
-                                        StudentSortColumn.studentName,
-                                        filters,
-                                      ),
-                                    ),
-                                    _buildColumnResizeHandle('studentName'),
-                                  ],
-                                ),
-                              ),
-                              SizedBox(
-                                width: effWidths['fatherName'],
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        'FATHER NAME',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTypography.label.copyWith(
-                                          fontSize: 11.0,
-                                          color: AppColors.textSecondary,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    _buildColumnResizeHandle('fatherName'),
-                                  ],
-                                ),
-                              ),
-                              SizedBox(
-                                width: effWidths['classSec'],
-                                child: Text(
-                                  'CLASS-SEC',
-                                  style: AppTypography.label.copyWith(
-                                    fontSize: 11.0,
-                                    color: AppColors.textSecondary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(
-                                width: effWidths['rollNo'],
-                                child: _buildSortableHeader(
-                                  'ROLL NO',
-                                  StudentSortColumn.rollNo,
-                                  filters,
-                                  alignRight: true,
-                                ),
-                              ),
-                              SizedBox(
-                                width: effWidths['status'],
-                                child: Center(
-                                  child: Text(
-                                    'STATUS',
-                                    style: AppTypography.label.copyWith(
-                                      fontSize: 11.0,
-                                      color: AppColors.textSecondary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              SizedBox(
-                                width: 80.0,
-                                child: Center(
-                                  child: Text(
-                                    'SIBLINGS',
-                                    style: AppTypography.label.copyWith(
-                                      fontSize: 11.0,
-                                      color: AppColors.textSecondary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              SizedBox(
-                                width: effWidths['actions'],
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  child: Text(
-                                    'ACTIONS',
-                                    style: AppTypography.label.copyWith(
-                                      fontSize: 11.0,
-                                      color: AppColors.textSecondary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        // Table Body
-                        Expanded(
-                          child: Builder(
-                            builder: (context) {
-                              if (studentsAsync.isLoading &&
-                                  studentsAsync.value == null) {
-                                return _buildSkeletonTableRows();
-                              }
-
-                              if (studentsAsync.hasError) {
-                                return Center(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.error_outline,
-                                        size: 40.0,
-                                        color: AppColors.statusErrorText,
-                                      ),
-                                      const SizedBox(height: AppSpacing.sm),
-                                      Text(
-                                        'Failed to load student directory: ${studentsAsync.error}',
-                                        style: AppTypography.body.copyWith(
-                                          color: AppColors.statusErrorText,
-                                        ),
-                                      ),
-                                      const SizedBox(height: AppSpacing.md),
-                                      ElevatedButton(
-                                        onPressed: () =>
-                                            ref.invalidate(studentListProvider),
-                                        child: const Text('Retry'),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }
-
-                              if (allStudents.isEmpty) {
-                                // Empty state matching spec verbatim
-                                return Center(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(
-                                      AppSpacing.xl,
-                                    ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(
-                                          Icons.search_off,
-                                          size: 64.0,
-                                          color: AppColors.textMuted,
-                                        ),
-                                        const SizedBox(height: AppSpacing.md),
-                                        Text(
-                                          'No Student Found',
-                                          style: AppTypography.h2.copyWith(
-                                            color: AppColors.textPrimary,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        const SizedBox(height: AppSpacing.xs),
-                                        ConstrainedBox(
-                                          constraints: const BoxConstraints(
-                                            maxWidth: 420.0,
-                                          ),
-                                          child: Text(
-                                            'No students match your active search or filter criteria. Check your spelling or reset filters to see the full directory.',
-                                            style: AppTypography.body.copyWith(
-                                              color: AppColors.textMuted,
-                                            ),
-                                            textAlign: TextAlign.center,
-                                          ),
-                                        ),
-                                        const SizedBox(height: AppSpacing.lg),
-                                        ElevatedButton.icon(
-                                          onPressed: _resetFilters,
-                                          icon: const Icon(
-                                            Icons.refresh,
-                                            size: 16.0,
-                                          ),
-                                          label: const Text('Reset Filters'),
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor:
-                                                AppColors.brandPrimary,
-                                            foregroundColor:
-                                                AppColors.textOnPrimary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              }
-
-                              return ListView.separated(
-                                itemCount: paginatedStudents.length,
-                                separatorBuilder: (context, index) =>
-                                    const Divider(
-                                      height: 1.0,
-                                      color: AppColors.borderSubtle,
-                                    ),
-                                itemBuilder: (context, index) {
-                                  final student = paginatedStudents[index];
-                                  final isSelected = _selectedStuRegIds
-                                      .contains(student.stuRegId);
-
-                                  return InkWell(
-                                    onTap: () => context.go(
-                                      '/students/${student.stuRegId}',
-                                    ),
-                                    hoverColor: AppColors.brandPrimary
-                                        .withValues(alpha: 0.04),
-                                    child: Container(
-                                      height: 48.0,
+                                    // Table Header Row
+                                    Container(
+                                      height: 40.0,
                                       padding: EdgeInsets.symmetric(
                                         horizontal: cellInset,
                                       ),
+                                      decoration: BoxDecoration(
+                                        color: sem.surfaceSunken,
+                                        borderRadius:
+                                            const BorderRadius.vertical(
+                                              top: Radius.circular(
+                                                AppRadius.lg,
+                                              ),
+                                            ),
+                                        border: Border(
+                                          bottom: BorderSide(
+                                            color: sem.borderSubtle,
+                                          ),
+                                        ),
+                                      ),
                                       child: Row(
                                         children: [
-                                          // Checkbox
                                           SizedBox(
                                             width: 40.0,
                                             child: Checkbox(
-                                              value: isSelected,
+                                              value: isAllSelected,
+                                              tristate:
+                                                  _selectedStuRegIds
+                                                      .isNotEmpty &&
+                                                  !isAllSelected,
                                               onChanged: (checked) {
                                                 setState(() {
                                                   if (checked == true) {
-                                                    _selectedStuRegIds.add(
-                                                      student.stuRegId,
+                                                    _selectedStuRegIds.addAll(
+                                                      paginatedStudents.map(
+                                                        (s) => s.stuRegId,
+                                                      ),
                                                     );
                                                   } else {
-                                                    _selectedStuRegIds.remove(
-                                                      student.stuRegId,
-                                                    );
+                                                    _selectedStuRegIds
+                                                        .removeAll(
+                                                          paginatedStudents.map(
+                                                            (s) => s.stuRegId,
+                                                          ),
+                                                        );
                                                   }
                                                 });
                                               },
                                             ),
                                           ),
-
-                                          // Reg ID (link-styled, opens profile)
                                           SizedBox(
                                             width: effWidths['regId'],
-                                            child: _StudentLinkText(
-                                              text: '${student.stuRegId}',
-                                              onTap: () =>
-                                                  _openStudentProfile(
-                                                      student.stuRegId),
-                                              style: AppTypography.monospace
-                                                  .copyWith(
-                                                fontSize: 13.0,
-                                                fontWeight: FontWeight.w600,
-                                                fontFeatures: const [
-                                                  ui.FontFeature.tabularFigures(),
-                                                ],
-                                              ),
+                                            child: _buildSortableHeader(
+                                              'REG ID',
+                                              StudentSortColumn.regId,
+                                              filters,
                                             ),
                                           ),
-
-                                          // Photo Avatar
                                           SizedBox(
                                             width: 56.0,
                                             child: Center(
-                                              child: _buildAvatar(student),
-                                            ),
-                                          ),
-
-                                          // Student Full Name (link-styled)
-                                          SizedBox(
-                                            width:
-                                                effWidths['studentName'],
-                                            child: _StudentLinkText(
-                                              text: student.fullName,
-                                              onTap: () =>
-                                                  _openStudentProfile(
-                                                      student.stuRegId),
-                                              style: AppTypography.body
-                                                  .copyWith(
-                                                fontWeight: FontWeight.w600,
+                                              child: Text(
+                                                'PHOTO',
+                                                style: AppTypography.label
+                                                    .copyWith(
+                                                      fontSize: 11.0,
+                                                      color: sem.textSecondary,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
                                               ),
                                             ),
                                           ),
-
-                                          // Father Name
+                                          SizedBox(
+                                            width: effWidths['studentName'],
+                                            child: Row(
+                                              children: [
+                                                Expanded(
+                                                  child: _buildSortableHeader(
+                                                    'STUDENT NAME',
+                                                    StudentSortColumn
+                                                        .studentName,
+                                                    filters,
+                                                  ),
+                                                ),
+                                                _buildColumnResizeHandle(
+                                                  'studentName',
+                                                ),
+                                              ],
+                                            ),
+                                          ),
                                           SizedBox(
                                             width: effWidths['fatherName'],
-                                            child: Text(
-                                              student.fatherName ?? '-',
-                                              style: AppTypography.body
-                                                  .copyWith(
-                                                    color: AppColors
-                                                        .textSecondary,
+                                            child: Row(
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    'FATHER NAME',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: AppTypography.label
+                                                        .copyWith(
+                                                          fontSize: 11.0,
+                                                          color:
+                                                              sem.textSecondary,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                        ),
                                                   ),
-                                              overflow: TextOverflow.ellipsis,
-                                              maxLines: 2,
+                                                ),
+                                                _buildColumnResizeHandle(
+                                                  'fatherName',
+                                                ),
+                                              ],
                                             ),
                                           ),
-
-                                          // Class-Sec Badge
                                           SizedBox(
                                             width: effWidths['classSec'],
-                                            child: Align(
-                                              alignment: Alignment.centerLeft,
-                                              child: Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 8.0,
-                                                      vertical: 3.0,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color:
-                                                      AppColors.surfaceSubtle,
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                        AppRadius.sm,
-                                                      ),
-                                                  border: Border.all(
-                                                    color:
-                                                        AppColors.borderDefault,
+                                            child: Text(
+                                              'CLASS-SEC',
+                                              style: AppTypography.label
+                                                  .copyWith(
+                                                    fontSize: 11.0,
+                                                    color: sem.textSecondary,
+                                                    fontWeight: FontWeight.w600,
                                                   ),
-                                                ),
-                                                child: Text(
-                                                  student.classSecDisplay,
-                                                  style: AppTypography.label
-                                                      .copyWith(
-                                                        fontSize: 11.0,
-                                                        color: AppColors
-                                                            .textPrimary,
-                                                      ),
-                                                ),
-                                              ),
                                             ),
                                           ),
-
-                                          // Roll No
                                           SizedBox(
                                             width: effWidths['rollNo'],
-                                            child: Align(
-                                              alignment: Alignment.centerRight,
-                                              child: Text(
-                                                student.rollNo != null
-                                                    ? '${student.rollNo}'
-                                                    : '-',
-                                                style: AppTypography.monospace
-                                                    .copyWith(
-                                                  fontSize: 13.0,
-                                                  color: AppColors
-                                                      .textSecondary,
-                                                  fontFeatures: const [
-                                                    ui.FontFeature.tabularFigures(),
-                                                  ],
-                                                ),
-                                              ),
+                                            child: _buildSortableHeader(
+                                              'ROLL NO',
+                                              StudentSortColumn.rollNo,
+                                              filters,
+                                              alignRight: true,
                                             ),
                                           ),
-
-                                          // Status Badge
                                           SizedBox(
                                             width: effWidths['status'],
                                             child: Center(
-                                              child: _buildStatusBadge(
-                                                student.status,
+                                              child: Text(
+                                                'STATUS',
+                                                style: AppTypography.label
+                                                    .copyWith(
+                                                      fontSize: 11.0,
+                                                      color: sem.textSecondary,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
                                               ),
                                             ),
                                           ),
-
-                                          // Sibling Count Badge
                                           SizedBox(
                                             width: 80.0,
                                             child: Center(
-                                              child: _buildSiblingBadge(
-                                                student.siblingCount,
+                                              child: Text(
+                                                'SIBLINGS',
+                                                style: AppTypography.label
+                                                    .copyWith(
+                                                      fontSize: 11.0,
+                                                      color: sem.textSecondary,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
                                               ),
                                             ),
                                           ),
-
-                                          // Actions: View + Edit pill buttons
                                           SizedBox(
                                             width: effWidths['actions'],
                                             child: Align(
                                               alignment: Alignment.centerRight,
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  _buildRowActionPill(
-                                                    context,
-                                                    label: 'View',
-                                                    icon: Icons
-                                                        .visibility_outlined,
-                                                    isPrimary: true,
-                                                    compact: compact,
-                                                    onTap: () =>
-                                                        _openStudentProfile(
-                                                            student.stuRegId),
-                                                  ),
-                                                  const SizedBox(width: 6.0),
-                                                  if (canNewAdmission)
-                                                    _buildRowActionPill(
-                                                      context,
-                                                      label: 'Edit',
-                                                      icon: Icons.edit_outlined,
-                                                      isPrimary: false,
-                                                      compact: compact,
-                                                      onTap: () =>
-                                                          _openStudentEdit(
-                                                              student),
+                                              child: Text(
+                                                'ACTIONS',
+                                                style: AppTypography.label
+                                                    .copyWith(
+                                                      fontSize: 11.0,
+                                                      color: sem.textSecondary,
+                                                      fontWeight:
+                                                          FontWeight.w600,
                                                     ),
-                                                ],
                                               ),
                                             ),
                                           ),
                                         ],
                                       ),
                                     ),
-                                  );
-                                },
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
+
+                                    // Table Body
+                                    Expanded(
+                                      child: Builder(
+                                        builder: (context) {
+                                          if (studentsAsync.isLoading &&
+                                              studentsAsync.value == null) {
+                                            return _buildSkeletonTableRows();
+                                          }
+
+                                          if (studentsAsync.hasError) {
+                                            return Center(
+                                              child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    Icons.error_outline,
+                                                    size: 40.0,
+                                                    color: sem.danger.fg,
+                                                  ),
+                                                  const SizedBox(
+                                                    height: AppSpacing.sm,
+                                                  ),
+                                                  Text(
+                                                    'Failed to load student directory: ${studentsAsync.error}',
+                                                    style: AppTypography.body
+                                                        .copyWith(
+                                                          color: sem.danger.fg,
+                                                        ),
+                                                  ),
+                                                  const SizedBox(
+                                                    height: AppSpacing.md,
+                                                  ),
+                                                  ElevatedButton(
+                                                    onPressed: () =>
+                                                        ref.invalidate(
+                                                          studentListProvider,
+                                                        ),
+                                                    child: const Text('Retry'),
+                                                  ),
+                                                ],
+                                              ),
+                                            );
+                                          }
+
+                                          if (allStudents.isEmpty) {
+                                            // Empty state matching spec verbatim
+                                            return Center(
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  AppSpacing.xl,
+                                                ),
+                                                child: Column(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Icon(
+                                                      Icons.search_off,
+                                                      size: 64.0,
+                                                      color: sem.textMuted,
+                                                    ),
+                                                    const SizedBox(
+                                                      height: AppSpacing.md,
+                                                    ),
+                                                    Text(
+                                                      'No Student Found',
+                                                      style: AppTypography.h2
+                                                          .copyWith(
+                                                            color:
+                                                                sem.textPrimary,
+                                                            fontWeight:
+                                                                FontWeight.bold,
+                                                          ),
+                                                    ),
+                                                    const SizedBox(
+                                                      height: AppSpacing.xs,
+                                                    ),
+                                                    ConstrainedBox(
+                                                      constraints:
+                                                          const BoxConstraints(
+                                                            maxWidth: 420.0,
+                                                          ),
+                                                      child: Text(
+                                                        'No students match your active search or filter criteria. Check your spelling or reset filters to see the full directory.',
+                                                        style: AppTypography
+                                                            .body
+                                                            .copyWith(
+                                                              color:
+                                                                  sem.textMuted,
+                                                            ),
+                                                        textAlign:
+                                                            TextAlign.center,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(
+                                                      height: AppSpacing.lg,
+                                                    ),
+                                                    ElevatedButton.icon(
+                                                      onPressed: _resetFilters,
+                                                      icon: const Icon(
+                                                        Icons.refresh,
+                                                        size: 16.0,
+                                                      ),
+                                                      label: const Text(
+                                                        'Reset Filters',
+                                                      ),
+                                                      style:
+                                                          ElevatedButton.styleFrom(
+                                                            backgroundColor: sem
+                                                                .brandPrimary,
+                                                            foregroundColor:
+                                                                sem.onBrand,
+                                                          ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            );
+                                          }
+
+                                          return ListView.separated(
+                                            itemCount: paginatedStudents.length,
+                                            separatorBuilder:
+                                                (context, index) => Divider(
+                                                  height: 1.0,
+                                                  color: sem.borderSubtle,
+                                                ),
+                                            itemBuilder: (context, index) {
+                                              final student =
+                                                  paginatedStudents[index];
+                                              final isSelected =
+                                                  _selectedStuRegIds.contains(
+                                                    student.stuRegId,
+                                                  );
+
+                                              return InkWell(
+                                                onTap: () => context.go(
+                                                  '/students/${student.stuRegId}',
+                                                ),
+                                                hoverColor: sem.brandPrimary
+                                                    .withValues(alpha: 0.04),
+                                                child: Container(
+                                                  height: 48.0,
+                                                  padding: EdgeInsets.symmetric(
+                                                    horizontal: cellInset,
+                                                  ),
+                                                  child: Row(
+                                                    children: [
+                                                      // Checkbox
+                                                      SizedBox(
+                                                        width: 40.0,
+                                                        child: Checkbox(
+                                                          value: isSelected,
+                                                          onChanged: (checked) {
+                                                            setState(() {
+                                                              if (checked ==
+                                                                  true) {
+                                                                _selectedStuRegIds
+                                                                    .add(
+                                                                      student
+                                                                          .stuRegId,
+                                                                    );
+                                                              } else {
+                                                                _selectedStuRegIds
+                                                                    .remove(
+                                                                      student
+                                                                          .stuRegId,
+                                                                    );
+                                                              }
+                                                            });
+                                                          },
+                                                        ),
+                                                      ),
+
+                                                      // Reg ID (link-styled, opens profile)
+                                                      SizedBox(
+                                                        width:
+                                                            effWidths['regId'],
+                                                        child: _StudentLinkText(
+                                                          text:
+                                                              '${student.stuRegId}',
+                                                          onTap: () =>
+                                                              _openStudentProfile(
+                                                                student
+                                                                    .stuRegId,
+                                                              ),
+                                                          style: AppTypography
+                                                              .monospace
+                                                              .copyWith(
+                                                                fontSize: 13.0,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                                fontFeatures:
+                                                                    const [
+                                                                      ui.FontFeature.tabularFigures(),
+                                                                    ],
+                                                              ),
+                                                        ),
+                                                      ),
+
+                                                      // Photo Avatar
+                                                      SizedBox(
+                                                        width: 56.0,
+                                                        child: Center(
+                                                          child: _buildAvatar(
+                                                            student,
+                                                          ),
+                                                        ),
+                                                      ),
+
+                                                      // Student Full Name (link-styled)
+                                                      SizedBox(
+                                                        width:
+                                                            effWidths['studentName'],
+                                                        child: _StudentLinkText(
+                                                          text:
+                                                              student.fullName,
+                                                          onTap: () =>
+                                                              _openStudentProfile(
+                                                                student
+                                                                    .stuRegId,
+                                                              ),
+                                                          style: AppTypography
+                                                              .body
+                                                              .copyWith(
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                              ),
+                                                        ),
+                                                      ),
+
+                                                      // Father Name
+                                                      SizedBox(
+                                                        width:
+                                                            effWidths['fatherName'],
+                                                        child: Text(
+                                                          student.fatherName ??
+                                                              '-',
+                                                          style: AppTypography
+                                                              .body
+                                                              .copyWith(
+                                                                color: sem
+                                                                    .textSecondary,
+                                                              ),
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          maxLines: 2,
+                                                        ),
+                                                      ),
+
+                                                      // Class-Sec Badge
+                                                      SizedBox(
+                                                        width:
+                                                            effWidths['classSec'],
+                                                        child: Align(
+                                                          alignment: Alignment
+                                                              .centerLeft,
+                                                          child: Container(
+                                                            padding:
+                                                                const EdgeInsets.symmetric(
+                                                                  horizontal:
+                                                                      8.0,
+                                                                  vertical: 3.0,
+                                                                ),
+                                                            decoration: BoxDecoration(
+                                                              color: sem
+                                                                  .surfaceSunken,
+                                                              borderRadius:
+                                                                  BorderRadius.circular(
+                                                                    AppRadius
+                                                                        .sm,
+                                                                  ),
+                                                              border: Border.all(
+                                                                color: sem
+                                                                    .borderSubtle,
+                                                              ),
+                                                            ),
+                                                            child: Text(
+                                                              student
+                                                                  .classSecDisplay,
+                                                              style: AppTypography
+                                                                  .label
+                                                                  .copyWith(
+                                                                    fontSize:
+                                                                        11.0,
+                                                                    color: sem
+                                                                        .textPrimary,
+                                                                  ),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+
+                                                      // Roll No
+                                                      SizedBox(
+                                                        width:
+                                                            effWidths['rollNo'],
+                                                        child: Align(
+                                                          alignment: Alignment
+                                                              .centerRight,
+                                                          child: Text(
+                                                            student.rollNo !=
+                                                                    null
+                                                                ? '${student.rollNo}'
+                                                                : '-',
+                                                            style: AppTypography
+                                                                .monospace
+                                                                .copyWith(
+                                                                  fontSize:
+                                                                      13.0,
+                                                                  color: sem
+                                                                      .textSecondary,
+                                                                  fontFeatures:
+                                                                      const [
+                                                                        ui.FontFeature.tabularFigures(),
+                                                                      ],
+                                                                ),
+                                                          ),
+                                                        ),
+                                                      ),
+
+                                                      // Status Badge
+                                                      SizedBox(
+                                                        width:
+                                                            effWidths['status'],
+                                                        child: Center(
+                                                          child:
+                                                              _buildStatusBadge(
+                                                                student.status,
+                                                              ),
+                                                        ),
+                                                      ),
+
+                                                      // Sibling Count Badge
+                                                      SizedBox(
+                                                        width: 80.0,
+                                                        child: Center(
+                                                          child:
+                                                              _buildSiblingBadge(
+                                                                student
+                                                                    .siblingCount,
+                                                              ),
+                                                        ),
+                                                      ),
+
+                                                      // Actions: View + Edit pill buttons
+                                                      SizedBox(
+                                                        width:
+                                                            effWidths['actions'],
+                                                        child: Align(
+                                                          alignment: Alignment
+                                                              .centerRight,
+                                                          child: Row(
+                                                            mainAxisSize:
+                                                                MainAxisSize
+                                                                    .min,
+                                                            children: [
+                                                              _buildRowActionPill(
+                                                                context,
+                                                                label: 'View',
+                                                                icon: Icons
+                                                                    .visibility_outlined,
+                                                                isPrimary: true,
+                                                                compact:
+                                                                    compact,
+                                                                onTap: () =>
+                                                                    _openStudentProfile(
+                                                                      student
+                                                                          .stuRegId,
+                                                                    ),
+                                                              ),
+                                                              const SizedBox(
+                                                                width: 6.0,
+                                                              ),
+                                                              if (canNewAdmission)
+                                                                _buildRowActionPill(
+                                                                  context,
+                                                                  label: 'Edit',
+                                                                  icon: Icons
+                                                                      .edit_outlined,
+                                                                  isPrimary:
+                                                                      false,
+                                                                  compact:
+                                                                      compact,
+                                                                  onTap: () =>
+                                                                      _openStudentEdit(
+                                                                        student,
+                                                                      ),
+                                                                ),
+                                                            ],
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -1580,111 +1676,108 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 const SizedBox(height: AppSpacing.sm),
 
                 // ── 4. PAGINATION ROW ──
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4.0),
-                    child: _mobileBoundedScroll(
-                      context,
-                      width: 820,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          // Total range label
-                          Text(
-                            totalCount == 0
-                                ? 'Showing 0-0 of 0 students'
-                                : 'Showing ${startIndex + 1}-$endIndex of $totalCount students',
-                            style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textMuted,
-                            ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4.0),
+                  child: _mobileBoundedScroll(
+                    context,
+                    width: 820,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        // Total range label
+                        Text(
+                          totalCount == 0
+                              ? 'Showing 0-0 of 0 students'
+                              : 'Showing ${startIndex + 1}-$endIndex of $totalCount students',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: sem.textMuted,
                           ),
+                        ),
 
-                          // Controls
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              TextButton(
-                                onPressed: currentPage > 1
-                                    ? () {
-                                        ref
-                                            .read(
-                                              studentListFiltersProvider
-                                                  .notifier,
-                                            )
-                                            .setPage(currentPage - 1);
-                                      }
-                                    : null,
-                                child: const Text('Previous'),
-                              ),
-                              const SizedBox(width: AppSpacing.xs),
-                              Container(
-                                width: 32.0,
-                                height: 32.0,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: AppColors.brandPrimary,
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.md),
-                                ),
-                                child: Text(
-                                  '$currentPage',
-                                  style: AppTypography.label.copyWith(
-                                    color: AppColors.textOnPrimary,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                        // Controls
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TextButton(
+                              onPressed: currentPage > 1
+                                  ? () {
+                                      ref
+                                          .read(
+                                            studentListFiltersProvider.notifier,
+                                          )
+                                          .setPage(currentPage - 1);
+                                    }
+                                  : null,
+                              child: const Text('Previous'),
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Container(
+                              width: 32.0,
+                              height: 32.0,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: sem.brandPrimary,
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.md,
                                 ),
                               ),
-                              const SizedBox(width: AppSpacing.xs),
-                              TextButton(
-                                onPressed: currentPage < totalPages
-                                    ? () {
-                                        ref
-                                            .read(
-                                              studentListFiltersProvider
-                                                  .notifier,
-                                            )
-                                            .setPage(currentPage + 1);
-                                      }
-                                    : null,
-                                child: const Text('Next'),
-                              ),
-                              const SizedBox(width: AppSpacing.md),
-                              DropdownButton<int>(
-                                value: pageSize,
-                                underline: const SizedBox.shrink(),
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: AppColors.textPrimary,
+                              child: Text(
+                                '$currentPage',
+                                style: AppTypography.label.copyWith(
+                                  color: sem.onBrand,
+                                  fontWeight: FontWeight.bold,
                                 ),
-                                items: const [
-                                  DropdownMenuItem(
-                                    value: 25,
-                                    child: Text('25 per page'),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: 50,
-                                    child: Text('50 per page'),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: 100,
-                                    child: Text('100 per page'),
-                                  ),
-                                ],
-                                onChanged: (val) {
-                                  if (val != null) {
-                                    ref
-                                        .read(
-                                          studentListFiltersProvider.notifier,
-                                        )
-                                        .setPageSize(val);
-                                  }
-                                },
                               ),
-                            ],
-                          ),
-                        ],
-                      ),
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            TextButton(
+                              onPressed: currentPage < totalPages
+                                  ? () {
+                                      ref
+                                          .read(
+                                            studentListFiltersProvider.notifier,
+                                          )
+                                          .setPage(currentPage + 1);
+                                    }
+                                  : null,
+                              child: const Text('Next'),
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            DropdownButton<int>(
+                              value: pageSize,
+                              underline: const SizedBox.shrink(),
+                              style: AppTypography.bodySmall.copyWith(
+                                color: sem.textPrimary,
+                              ),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 25,
+                                  child: Text('25 per page'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 50,
+                                  child: Text('50 per page'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 100,
+                                  child: Text('100 per page'),
+                                ),
+                              ],
+                              onChanged: (val) {
+                                if (val != null) {
+                                  ref
+                                      .read(studentListFiltersProvider.notifier)
+                                      .setPageSize(val);
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
+                ),
               ],
             ),
           ),
@@ -1699,6 +1792,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     AsyncValue<List<SchoolClass>> classesAsync,
     List<ClassSec> availableSections,
   ) {
+    final sem = context.sem;
     int activeFilterCount = 0;
     if (filters.classId != null) activeFilterCount++;
     if (filters.classSecId != null) activeFilterCount++;
@@ -1708,9 +1802,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     return Container(
       padding: const EdgeInsets.all(12.0),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(10.0),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06000000),
@@ -1733,26 +1827,24 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                     controller: _searchController,
                     focusNode: _searchFocusNode,
                     onChanged: _onSearchChanged,
-                    style: AppTypography.body.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
+                    style: AppTypography.body.copyWith(color: sem.textPrimary),
                     decoration: InputDecoration(
                       hintText:
                           'Search by name, reg ID, CNIC, or father name...',
                       hintStyle: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                       ),
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.search,
                         size: 18.0,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                       suffixIcon: _searchController.text.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.clear,
                                 size: 16.0,
-                                color: AppColors.textSecondary,
+                                color: sem.textSecondary,
                               ),
                               onPressed: () {
                                 _searchController.clear();
@@ -1766,24 +1858,20 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                         horizontal: AppSpacing.sm,
                         vertical: 10.0,
                       ),
-                      fillColor: AppColors.surfaceSubtle,
+                      fillColor: sem.surfaceSunken,
                       filled: true,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: AppColors.borderDefault,
-                        ),
+                        borderSide: BorderSide(color: sem.borderSubtle),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: AppColors.borderDefault,
-                        ),
+                        borderSide: BorderSide(color: sem.borderSubtle),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: AppColors.borderFocus,
+                        borderSide: BorderSide(
+                          color: sem.brandPrimary,
                           width: 1.5,
                         ),
                       ),
@@ -1794,7 +1882,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
               const SizedBox(width: 8),
               // Filter Toggle Button (height: 44)
               Material(
-                color: AppColors.accentStudentsSoftBg,
+                color: sem.brandSoft,
                 borderRadius: BorderRadius.circular(8),
                 child: InkWell(
                   onTap: () {
@@ -1810,28 +1898,28 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
-                          Icons.tune,
-                          size: 16,
-                          color: AppColors.accentStudents,
-                        ),
+                        Icon(Icons.tune, size: 16, color: sem.brandPrimary),
                         const SizedBox(width: 4),
-                        const Text(
+                        Text(
                           'Filters',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.accentStudents),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: sem.brandPrimary,
+                          ),
                         ),
                         if (activeFilterCount > 0) ...[
                           const SizedBox(width: 4),
                           Container(
                             padding: const EdgeInsets.all(4),
-                            decoration: const BoxDecoration(
-                              color: AppColors.accentStudents,
+                            decoration: BoxDecoration(
+                              color: sem.brandPrimary,
                               shape: BoxShape.circle,
                             ),
                             child: Text(
                               '$activeFilterCount',
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: sem.onBrand,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
                                 height: 1,
@@ -1845,7 +1933,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               ? Icons.keyboard_arrow_up
                               : Icons.keyboard_arrow_down,
                           size: 16,
-                          color: AppColors.accentStudents,
+                          color: sem.brandPrimary,
                         ),
                       ],
                     ),
@@ -1856,7 +1944,10 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
           ),
 
           // Hidden discovery text for tests
-          const Offstage(offstage: true, child: Text('Search by name, reg ID, CNIC, or father name...')),
+          const Offstage(
+            offstage: true,
+            child: Text('Search by name, reg ID, CNIC, or father name...'),
+          ),
 
           // Collapsible filter body
           if (_isMobileFilterExpanded) ...[
@@ -1876,7 +1967,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                         style: AppTypography.bodySmall.copyWith(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -1885,9 +1976,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceSubtle,
+                            color: sem.surfaceSunken,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: AppColors.borderDefault),
+                            border: Border.all(color: sem.borderSubtle),
                           ),
                           alignment: Alignment.center,
                           child: DropdownButtonHideUnderline(
@@ -1896,7 +1987,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               isDense: true,
                               isExpanded: true,
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textPrimary,
+                                color: sem.textPrimary,
                               ),
                               selectedItemBuilder: (context) {
                                 return [
@@ -1905,7 +1996,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTypography.bodySmall.copyWith(
-                                      color: AppColors.textPrimary,
+                                      color: sem.textPrimary,
                                     ),
                                   ),
                                   for (final c in classesAsync.value ?? [])
@@ -1914,7 +2005,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: AppTypography.bodySmall.copyWith(
-                                        color: AppColors.textPrimary,
+                                        color: sem.textPrimary,
                                       ),
                                     ),
                                 ];
@@ -1925,7 +2016,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                   child: Text(
                                     'All Classes',
                                     style: AppTypography.bodySmall.copyWith(
-                                      color: AppColors.textPrimary,
+                                      color: sem.textPrimary,
                                     ),
                                   ),
                                 ),
@@ -1935,7 +2026,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                     child: Text(
                                       c.cName,
                                       style: AppTypography.bodySmall.copyWith(
-                                        color: AppColors.textPrimary,
+                                        color: sem.textPrimary,
                                       ),
                                     ),
                                   ),
@@ -1965,7 +2056,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                         style: AppTypography.bodySmall.copyWith(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -1975,10 +2066,10 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           decoration: BoxDecoration(
                             color: filters.classId == null
-                                ? AppColors.surfaceSubtle.withValues(alpha: 0.5)
-                                : AppColors.surfaceSubtle,
+                                ? sem.surfaceSunken.withValues(alpha: 0.5)
+                                : sem.surfaceSunken,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: AppColors.borderDefault),
+                            border: Border.all(color: sem.borderSubtle),
                           ),
                           alignment: Alignment.center,
                           child: DropdownButtonHideUnderline(
@@ -1990,8 +2081,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               isExpanded: true,
                               style: AppTypography.bodySmall.copyWith(
                                 color: filters.classId == null
-                                    ? AppColors.textMuted
-                                    : AppColors.textPrimary,
+                                    ? sem.textMuted
+                                    : sem.textPrimary,
                               ),
                               selectedItemBuilder: (context) {
                                 return [
@@ -2001,8 +2092,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTypography.bodySmall.copyWith(
                                       color: filters.classId == null
-                                          ? AppColors.textMuted
-                                          : AppColors.textPrimary,
+                                          ? sem.textMuted
+                                          : sem.textPrimary,
                                     ),
                                   ),
                                   for (final s in availableSections)
@@ -2011,7 +2102,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: AppTypography.bodySmall.copyWith(
-                                        color: AppColors.textPrimary,
+                                        color: sem.textPrimary,
                                       ),
                                     ),
                                 ];
@@ -2023,8 +2114,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                     'All Sections',
                                     style: AppTypography.bodySmall.copyWith(
                                       color: filters.classId == null
-                                          ? AppColors.textMuted
-                                          : AppColors.textPrimary,
+                                          ? sem.textMuted
+                                          : sem.textPrimary,
                                     ),
                                   ),
                                 ),
@@ -2034,7 +2125,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                     child: Text(
                                       s.secName,
                                       style: AppTypography.bodySmall.copyWith(
-                                        color: AppColors.textPrimary,
+                                        color: sem.textPrimary,
                                       ),
                                     ),
                                   ),
@@ -2069,7 +2160,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                   style: AppTypography.bodySmall.copyWith(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -2082,9 +2173,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceSubtle,
+                            color: sem.surfaceSunken,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: AppColors.borderDefault),
+                            border: Border.all(color: sem.borderSubtle),
                           ),
                           alignment: Alignment.center,
                           child: DropdownButtonHideUnderline(
@@ -2093,7 +2184,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               isDense: true,
                               isExpanded: true,
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textPrimary,
+                                color: sem.textPrimary,
                               ),
                               selectedItemBuilder: (context) {
                                 return const [
@@ -2149,8 +2240,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                         child: OutlinedButton(
                           onPressed: _resetFilters,
                           style: OutlinedButton.styleFrom(
-                            backgroundColor: AppColors.surfaceSubtle,
-                            side: const BorderSide(color: AppColors.borderDefault),
+                            backgroundColor: sem.surfaceSunken,
+                            side: BorderSide(color: sem.borderSubtle),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
@@ -2162,7 +2253,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.label.copyWith(
-                                color: AppColors.textPrimary,
+                                color: sem.textPrimary,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 11,
                               ),
@@ -2200,6 +2291,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     int currentPage,
     int totalPages,
   ) {
+    final sem = context.sem;
     final start = totalCount == 0 ? 0 : startIndex + 1;
     final end = endIndex;
     final canGoPrev = currentPage > 1;
@@ -2212,9 +2304,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     return Container(
       height: 48.0,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: Row(
         children: [
@@ -2223,9 +2315,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
               'Showing $start-$end of $totalCount',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
             ),
           ),
           IconButton(
@@ -2237,7 +2327,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.accentStudentsSoftBg,
+              color: sem.brandSoft,
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
@@ -2245,7 +2335,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
               style: AppTypography.monospace.copyWith(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: AppColors.accentStudents,
+                color: sem.brandPrimary,
               ),
             ),
           ),
@@ -2266,6 +2356,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     int totalCount,
     bool canNewAdmission,
   ) {
+    final sem = context.sem;
     final statusText = switch (filters.status) {
       'Active' => '$totalCount Active Students',
       'Left' => '$totalCount Left Students',
@@ -2278,28 +2369,28 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Left: Pill container (color: AppColors.accentStudentsSoftBg, 20px radius)
+          // Left: Pill container (color: sem.brandSoft, 20px radius)
           Flexible(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.accentStudentsSoftBg,
+                color: sem.brandSoft,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.groups_outlined,
                     size: 16,
-                    color: AppColors.accentStudents,
+                    color: sem.brandPrimary,
                   ),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
                       statusText,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.accentStudents,
+                        color: sem.brandPrimary,
                         fontWeight: FontWeight.w700,
                       ),
                       maxLines: 1,
@@ -2317,17 +2408,14 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
               height: 42,
               child: ElevatedButton.icon(
                 onPressed: () => context.go('/students/new'),
-                icon: const Icon(
-                  Icons.person_add_alt_1_outlined,
-                  size: 16.0,
-                ),
+                icon: const Icon(Icons.person_add_alt_1_outlined, size: 16.0),
                 label: const Text(
                   '+ New Student',
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.accentStudents,
-                  foregroundColor: Colors.white,
+                  backgroundColor: sem.brandPrimary,
+                  foregroundColor: sem.onBrand,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -2347,17 +2435,13 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
               tooltip: 'Sync & Refresh',
               padding: EdgeInsets.zero,
               style: IconButton.styleFrom(
-                backgroundColor: AppColors.surfaceRaised,
+                backgroundColor: sem.surfaceCard,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
-                  side: const BorderSide(color: AppColors.borderDefault),
+                  side: BorderSide(color: sem.borderSubtle),
                 ),
               ),
-              icon: const Icon(
-                Icons.refresh,
-                size: 20,
-                color: AppColors.accentStudents,
-              ),
+              icon: Icon(Icons.refresh, size: 20, color: sem.brandPrimary),
             ),
           ),
         ],
@@ -2371,12 +2455,13 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     bool canBatchPromotion,
     bool canSchoolLeaving,
   ) {
+    final sem = context.sem;
     return Row(
       children: [
         // Tile 1: Enrollment | Bulk Enrollment
         Expanded(
           child: Material(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(10),
             child: InkWell(
               onTap: canBulkEnrollment
@@ -2387,7 +2472,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -2397,23 +2482,23 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: AppColors.accentStudentsSoftBg,
+                        color: sem.brandSoft,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       alignment: Alignment.center,
-                      child: const Icon(
+                      child: Icon(
                         Icons.group_add_outlined,
                         size: 16,
-                        color: AppColors.accentStudents,
+                        color: sem.brandPrimary,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Enrollment',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -2422,7 +2507,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                       'Bulk Enrollment',
                       style: AppTypography.bodySmall.copyWith(
                         fontSize: 10,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -2437,7 +2522,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         // Tile 2: Promotion | Batch Promotion
         Expanded(
           child: Material(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(10),
             child: InkWell(
               onTap: canBatchPromotion
@@ -2448,7 +2533,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -2458,23 +2543,23 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: AppColors.accentExamsSoftBg,
+                        color: sem.info.bg,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       alignment: Alignment.center,
-                      child: const Icon(
+                      child: Icon(
                         Icons.upload_outlined,
                         size: 16,
-                        color: AppColors.accentExams,
+                        color: sem.info.fg,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Promotion',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -2483,7 +2568,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                       'Batch Promotion',
                       style: AppTypography.bodySmall.copyWith(
                         fontSize: 10,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -2498,7 +2583,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         // Tile 3: Departure | School Leaving
         Expanded(
           child: Material(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(10),
             child: InkWell(
               onTap: canSchoolLeaving
@@ -2509,7 +2594,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -2519,23 +2604,23 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: AppColors.accentAttendanceSoftBg,
+                        color: sem.warning.bg,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       alignment: Alignment.center,
-                      child: const Icon(
+                      child: Icon(
                         Icons.exit_to_app_outlined,
                         size: 16,
-                        color: AppColors.accentAttendance,
+                        color: sem.warning.fg,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Departure',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -2544,7 +2629,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                       'School Leaving',
                       style: AppTypography.bodySmall.copyWith(
                         fontSize: 10,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -2560,17 +2645,18 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   }
 
   Widget _buildMobileStudentCard(BuildContext context, StudentListRow student) {
+    final sem = context.sem;
     final fatherNameTrimmed = student.fatherName?.trim() ?? '';
     final bool isLeft = student.status.toLowerCase() != 'active';
 
     return Card(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 8),
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.borderDefault),
+        side: BorderSide(color: sem.borderSubtle),
       ),
       child: InkWell(
         onTap: () => context.go('/students/${student.stuRegId}'),
@@ -2578,7 +2664,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
           decoration: BoxDecoration(
             border: Border(
               left: BorderSide(
-                color: isLeft ? AppColors.statusErrorText : AppColors.accentStudents,
+                color: isLeft ? sem.danger.fg : sem.brandPrimary,
                 width: 3.5,
               ),
             ),
@@ -2599,7 +2685,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                       style: AppTypography.body.copyWith(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -2608,7 +2694,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                     Text(
                       'F/N: ${fatherNameTrimmed.isNotEmpty ? fatherNameTrimmed : "-"}',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                         fontSize: 12,
                       ),
                       maxLines: 1,
@@ -2623,16 +2709,16 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceSubtle,
+                            color: sem.surfaceSunken,
                             borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: AppColors.borderDefault),
+                            border: Border.all(color: sem.borderSubtle),
                           ),
                           child: Text(
                             '#${student.stuRegId}',
                             style: AppTypography.monospace.copyWith(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                           ),
                         ),
@@ -2643,7 +2729,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                               fontSize: 12,
                             ),
                           ),
@@ -2664,11 +2750,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                         : MobileStatusVariant.info,
                   ),
                   const SizedBox(width: 4),
-                  const Icon(
-                    Icons.chevron_right,
-                    size: 18,
-                    color: AppColors.textSecondary,
-                  ),
+                  Icon(Icons.chevron_right, size: 18, color: sem.textSecondary),
                 ],
               ),
             ],
@@ -2679,12 +2761,13 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   }
 
   Widget _buildMobileAvatar(StudentListRow student, {bool isLeft = false}) {
+    final sem = context.sem;
     final photoFile = _resolvePhotoFile(student);
 
     if (photoFile != null) {
       return CircleAvatar(
         radius: 21.0,
-        backgroundColor: AppColors.surfaceSubtle,
+        backgroundColor: sem.surfaceSunken,
         backgroundImage: FileImage(photoFile),
       );
     }
@@ -2693,13 +2776,11 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
 
     return CircleAvatar(
       radius: 21.0,
-      backgroundColor: isLeft
-          ? AppColors.statusErrorBg
-          : AppColors.accentStudentsSoftBg,
+      backgroundColor: isLeft ? sem.danger.bg : sem.brandSoft,
       child: Text(
         initials,
         style: AppTypography.label.copyWith(
-          color: isLeft ? AppColors.statusErrorText : AppColors.accentStudents,
+          color: isLeft ? sem.danger.fg : sem.brandPrimary,
           fontWeight: FontWeight.w700,
           fontSize: 13.0,
         ),
@@ -2714,6 +2795,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     StudentListFilters filters, {
     bool alignRight = false,
   }) {
+    final sem = context.sem;
     final isSorted = filters.sortColumn == column;
     final isAsc = filters.sortDirection == SortDirection.ascending;
 
@@ -2725,7 +2807,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         overflow: TextOverflow.ellipsis,
         style: AppTypography.label.copyWith(
           fontSize: 11.0,
-          color: isSorted ? AppColors.brandPrimary : AppColors.textSecondary,
+          color: isSorted ? sem.brandPrimary : sem.textSecondary,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -2735,7 +2817,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         ? Icon(
             isAsc ? Icons.arrow_upward : Icons.arrow_downward,
             size: 13.0,
-            color: AppColors.brandPrimary,
+            color: sem.brandPrimary,
           )
         : const SizedBox.shrink();
 
@@ -2758,12 +2840,13 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
 
   /// Builds the 32px circle photo avatar with graceful initials fallback.
   Widget _buildAvatar(StudentListRow student) {
+    final sem = context.sem;
     final photoFile = _resolvePhotoFile(student);
 
     if (photoFile != null) {
       return CircleAvatar(
         radius: 16.0,
-        backgroundColor: AppColors.surfaceSubtle,
+        backgroundColor: sem.surfaceSunken,
         backgroundImage: FileImage(photoFile),
       );
     }
@@ -2772,11 +2855,11 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
 
     return CircleAvatar(
       radius: 16.0,
-      backgroundColor: AppColors.brandPrimary.withValues(alpha: 0.15),
+      backgroundColor: sem.brandSoft,
       child: Text(
         initials,
         style: AppTypography.label.copyWith(
-          color: AppColors.brandPrimary,
+          color: sem.brandPrimary,
           fontWeight: FontWeight.w700,
           fontSize: 11.0,
         ),
@@ -2786,17 +2869,12 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
 
   /// Builds the enrollment status badge (Active vs Left).
   Widget _buildStatusBadge(String status) {
+    final sem = context.sem;
     final isActive = status.toLowerCase() == 'active';
 
-    final bgColor = isActive
-        ? AppColors.statusSuccessBg
-        : AppColors.surfaceSubtle;
-    final textColor = isActive
-        ? AppColors.statusSuccessText
-        : AppColors.textMuted;
-    final borderColor = isActive
-        ? AppColors.statusSuccessBorder
-        : AppColors.borderDefault;
+    final bgColor = isActive ? sem.success.bg : sem.surfaceSunken;
+    final textColor = isActive ? sem.success.fg : sem.textMuted;
+    final borderColor = isActive ? sem.success.border : sem.borderSubtle;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
@@ -2818,11 +2896,12 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
 
   /// Builds the sibling count indicator badge ('-', '1', 'N').
   Widget _buildSiblingBadge(int count) {
+    final sem = context.sem;
     if (count == 0) {
       return Text(
         '-',
         style: AppTypography.bodySmall.copyWith(
-          color: AppColors.textMuted,
+          color: sem.textMuted,
           fontWeight: FontWeight.w600,
         ),
       );
@@ -2831,16 +2910,16 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.0),
         decoration: BoxDecoration(
-          color: AppColors.surfaceSubtle,
+          color: sem.surfaceSunken,
           borderRadius: BorderRadius.circular(AppRadius.full),
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
         ),
         child: Text(
           '1',
           style: AppTypography.label.copyWith(
             fontSize: 11.0,
             fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
           ),
         ),
       );
@@ -2848,16 +2927,16 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.0),
       decoration: BoxDecoration(
-        color: AppColors.statusInfoBg,
+        color: sem.info.bg,
         borderRadius: BorderRadius.circular(AppRadius.full),
-        border: Border.all(color: AppColors.statusInfoBorder),
+        border: Border.all(color: sem.info.border),
       ),
       child: Text(
         '$count',
         style: AppTypography.label.copyWith(
           fontSize: 11.0,
           fontWeight: FontWeight.w600,
-          color: AppColors.statusInfoText,
+          color: sem.info.fg,
         ),
       ),
     );
@@ -2865,11 +2944,12 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
 
   /// Builds 5 placeholder skeleton rows during asynchronous query loading.
   Widget _buildSkeletonTableRows() {
+    final sem = context.sem;
     return ListView.separated(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       itemCount: 5,
       separatorBuilder: (context, index) =>
-          const Divider(height: 1.0, color: AppColors.borderSubtle),
+          Divider(height: 1.0, color: sem.borderSubtle),
       itemBuilder: (context, index) {
         return Container(
           height: 48.0,
@@ -2880,7 +2960,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 width: 18.0,
                 height: 18.0,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
+                  color: sem.surfaceSunken,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
               ),
@@ -2889,22 +2969,19 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 width: 60.0,
                 height: 16.0,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
+                  color: sem.surfaceSunken,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
-              const CircleAvatar(
-                radius: 16.0,
-                backgroundColor: AppColors.surfaceSubtle,
-              ),
+              CircleAvatar(radius: 16.0, backgroundColor: sem.surfaceSunken),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 flex: 2,
                 child: Container(
                   height: 16.0,
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceSubtle,
+                    color: sem.surfaceSunken,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                 ),
@@ -2915,7 +2992,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 child: Container(
                   height: 16.0,
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceSubtle,
+                    color: sem.surfaceSunken,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                 ),
@@ -2925,7 +3002,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 width: 90.0,
                 height: 20.0,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
+                  color: sem.surfaceSunken,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
               ),
@@ -2960,6 +3037,7 @@ class _StudentLinkTextState extends State<_StudentLinkText> {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovering = true),
@@ -2970,11 +3048,11 @@ class _StudentLinkTextState extends State<_StudentLinkText> {
         child: Text(
           widget.text,
           style: widget.style.copyWith(
-            color: AppColors.brandPrimary,
+            color: sem.brandPrimary,
             decoration: _hovering
                 ? TextDecoration.underline
                 : TextDecoration.none,
-            decorationColor: AppColors.brandPrimary,
+            decorationColor: sem.brandPrimary,
             decorationThickness: 1.5,
           ),
           overflow: TextOverflow.ellipsis,

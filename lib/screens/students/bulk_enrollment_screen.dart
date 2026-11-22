@@ -7,6 +7,7 @@ import '../../core/providers/available_sessions_provider.dart';
 import '../../core/providers/bulk_enrollment_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
 import '../../core/providers/student_list_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/class_biodata_pdf_generator.dart';
 import '../../core/utils/responsive_breakpoints.dart';
@@ -65,20 +66,15 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
   }
 
   void _showSnackBar(String message, {bool isError = false}) {
+    final sem = context.sem;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           message,
-          style: TextStyle(
-            color: isError
-                ? AppColors.statusErrorText
-                : AppColors.statusSuccessText,
-          ),
+          style: TextStyle(color: isError ? sem.danger.fg : sem.success.fg),
         ),
-        backgroundColor: isError
-            ? AppColors.statusErrorBg
-            : AppColors.statusSuccessBg,
+        backgroundColor: isError ? sem.danger.bg : sem.success.bg,
         duration: const Duration(seconds: 3),
       ),
     );
@@ -212,21 +208,31 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) {
+        final sem = context.sem;
         return AlertDialog(
+          backgroundColor: sem.surfaceCard,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            side: BorderSide(color: sem.borderSubtle),
+          ),
           // Verbatim legacy copy-paste bug from FeeParameter: S7 line 562
-          title: const Text('Removing a Parameter from Class'),
+          title: Text(
+            'Removing a Parameter from Class',
+            style: AppTypography.h3.copyWith(color: sem.textPrimary),
+          ),
           content: Text(
             'Are you sure want to Remove student ${row.fullName} from Class ${row.className ?? ''} and Section ${row.sectionName ?? ''}',
+            style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
+              child: Text('Cancel', style: TextStyle(color: sem.textSecondary)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.statusErrorBg,
-                foregroundColor: AppColors.statusErrorText,
+                backgroundColor: sem.danger.bg,
+                foregroundColor: sem.danger.fg,
               ),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: const Text('Remove'),
@@ -270,19 +276,21 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
     }
 
     final classItem = classes.cast<SchoolClass?>().firstWhere(
-          (c) => c?.classId == state.selectedClassId,
-          orElse: () => null,
-        );
-    final className = classItem?.cName ??
+      (c) => c?.classId == state.selectedClassId,
+      orElse: () => null,
+    );
+    final className =
+        classItem?.cName ??
         (state.selectedClassId != null
             ? 'Class ${state.selectedClassId}'
             : 'Class');
 
     final secItem = sections.cast<ClassSec?>().firstWhere(
-          (s) => s?.classSecId == state.selectedSecId,
-          orElse: () => null,
-        );
-    final sectionName = secItem?.secName ??
+      (s) => s?.classSecId == state.selectedSecId,
+      orElse: () => null,
+    );
+    final sectionName =
+        secItem?.secName ??
         (state.selectedSecId != null
             ? 'Sec ${state.selectedSecId}'
             : 'Section');
@@ -314,12 +322,12 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
         locksOrientation: true,
         customBytesBuilderWithFormat: (PdfPageFormat? pageFormat) =>
             ClassBiodataPdfGenerator.generate(
-          className: className,
-          sectionName: sectionName,
-          sessionYr: sessionYr,
-          students: students,
-          pageFormat: pageFormat,
-        ),
+              className: className,
+              sectionName: sectionName,
+              sessionYr: sessionYr,
+              students: students,
+              pageFormat: pageFormat,
+            ),
       ),
     );
   }
@@ -342,14 +350,10 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
     final sections = state.selectedClassId == null
         ? allSections
         : allSections.where((s) => s.classId == state.selectedClassId).toList();
+    final sem = context.sem;
 
     if (ResponsiveBreakpoints.isMobile(context)) {
-      return _buildMobileScaffold(
-        state,
-        classes,
-        sections,
-        effectiveSessions,
-      );
+      return _buildMobileScaffold(state, classes, sections, effectiveSessions);
     }
 
     return CallbackShortcuts(
@@ -365,7 +369,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
       child: Focus(
         autofocus: true,
         child: Container(
-          color: AppColors.surface,
+          color: sem.surfaceCanvas,
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -385,7 +389,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                             Text(
                               'Bulk Class Enrollment',
                               style: AppTypography.h2.copyWith(
-                                color: AppColors.textPrimary,
+                                color: sem.textPrimary,
                               ),
                             ),
                             const SizedBox(width: AppSpacing.sm),
@@ -395,20 +399,18 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                                 vertical: 3.0,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.surfaceSubtle,
+                                color: sem.surfaceSunken,
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.sm,
                                 ),
-                                border: Border.all(
-                                  color: AppColors.borderDefault,
-                                ),
+                                border: Border.all(color: sem.borderSubtle),
                               ),
                               child: Text(
                                 state.isRosterLoaded
                                     ? '${state.roster.length} Enrolled'
                                     : 'Ready',
                                 style: AppTypography.bodySmall.copyWith(
-                                  color: AppColors.textSecondary,
+                                  color: sem.textSecondary,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -419,7 +421,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                         Text(
                           'Manage the student roster for a class. Load to see enrolled students, add new ones, fix roll numbers, or remove students.',
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textMuted,
+                            color: sem.textMuted,
                           ),
                         ),
                       ],
@@ -427,61 +429,80 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.help_outline,
                       size: 18,
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                     onPressed: () => showDialog<void>(
                       context: context,
                       builder: (ctx) => AlertDialog(
-                        title: const Text('How to use Bulk Enrollment'),
+                        backgroundColor: sem.surfaceCard,
+                        title: Text(
+                          'How to use Bulk Enrollment',
+                          style: TextStyle(color: sem.textPrimary),
+                        ),
                         content: SingleChildScrollView(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Text(
+                              Text(
                                 'This screen lets you manage the student roster for any class.',
-                                style: AppTypography.body,
+                                style: AppTypography.body.copyWith(
+                                  color: sem.textPrimary,
+                                ),
                               ),
                               const SizedBox(height: 12),
                               Text(
                                 'Workflow:',
                                 style: AppTypography.label.copyWith(
                                   fontWeight: FontWeight.w600,
+                                  color: sem.textPrimary,
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              const Text(
+                              Text(
                                 '1. Choose a Class, Section, and Session',
-                                style: AppTypography.bodySmall,
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: sem.textSecondary,
+                                ),
                               ),
-                              const Text(
+                              Text(
                                 '2. Click Load Roster to see currently enrolled students',
-                                style: AppTypography.bodySmall,
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: sem.textSecondary,
+                                ),
                               ),
-                              const Text(
+                              Text(
                                 '3. Use Quick Enroll to add a student by their Reg ID',
-                                style: AppTypography.bodySmall,
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: sem.textSecondary,
+                                ),
                               ),
-                              const Text(
+                              Text(
                                 '4. Auto Re-Roll No renumbers all students 1 to N',
-                                style: AppTypography.bodySmall,
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: sem.textSecondary,
+                                ),
                               ),
-                              const Text(
+                              Text(
                                 '5. Show Missing Students finds dropped students without an SLC',
-                                style: AppTypography.bodySmall,
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: sem.textSecondary,
+                                ),
                               ),
-                              const Text(
+                              Text(
                                 '6. Trash icon removes a student from this section',
-                                style: AppTypography.bodySmall,
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: sem.textSecondary,
+                                ),
                               ),
                               const SizedBox(height: 12),
                               Text(
                                 'Note: Enrolling a student here does NOT create them in Stu_Reg - they must already be registered.',
                                 style: AppTypography.bodySmall.copyWith(
-                                  color: AppColors.textMuted,
+                                  color: sem.textMuted,
                                   fontStyle: FontStyle.italic,
                                 ),
                               ),
@@ -509,9 +530,9 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                   vertical: AppSpacing.sm,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceRaised,
+                  color: sem.surfaceCard,
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Row(
                   children: [
@@ -637,8 +658,8 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                       icon: const Icon(Icons.refresh, size: 16),
                       label: const Text('Load Roster (Ctrl+L)'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.brandPrimary,
-                        foregroundColor: AppColors.textOnPrimary,
+                        backgroundColor: sem.brandPrimary,
+                        foregroundColor: sem.onBrand,
                         minimumSize: const Size(140, 40),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -665,7 +686,8 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                       icon: const Icon(Icons.format_list_numbered, size: 16),
                       label: const Text('Auto Re-Roll No'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textPrimary,
+                        foregroundColor: sem.textPrimary,
+                        side: BorderSide(color: sem.borderSubtle),
                         minimumSize: const Size(0, 36),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -683,7 +705,8 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                       icon: const Icon(Icons.warning_amber_rounded, size: 16),
                       label: const Text('Show Missing Students'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textPrimary,
+                        foregroundColor: sem.textPrimary,
+                        side: BorderSide(color: sem.borderSubtle),
                         minimumSize: const Size(0, 36),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -700,7 +723,8 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                       icon: const Icon(Icons.print_outlined, size: 16),
                       label: const Text('Print Class Biodata'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textPrimary,
+                        foregroundColor: sem.textPrimary,
+                        side: BorderSide(color: sem.borderSubtle),
                         minimumSize: const Size(0, 36),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -718,7 +742,8 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                       icon: const Icon(Icons.receipt_long_outlined, size: 16),
                       label: const Text('Batch Voucher Toggle'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textPrimary,
+                        foregroundColor: sem.textPrimary,
+                        side: BorderSide(color: sem.borderSubtle),
                         minimumSize: const Size(0, 36),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -737,9 +762,9 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                   vertical: AppSpacing.sm,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceRaised,
+                  color: sem.surfaceCard,
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -750,7 +775,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.5,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -817,8 +842,8 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                           icon: const Icon(Icons.person_add_alt_1, size: 16),
                           label: const Text('+ Enroll Student'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.brandPrimary,
-                            foregroundColor: AppColors.textOnPrimary,
+                            backgroundColor: sem.brandPrimary,
+                            foregroundColor: sem.onBrand,
                             minimumSize: const Size(160, 40),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(AppRadius.md),
@@ -836,9 +861,9 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceRaised,
+                    color: sem.surfaceCard,
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(color: AppColors.borderDefault),
+                    border: Border.all(color: sem.borderSubtle),
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(AppRadius.md),
@@ -849,23 +874,23 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.group_add_outlined,
                                   size: 48,
-                                  color: AppColors.textMuted,
+                                  color: sem.textMuted,
                                 ),
                                 const SizedBox(height: 12),
                                 Text(
                                   'No roster loaded',
                                   style: AppTypography.h3.copyWith(
-                                    color: AppColors.textPrimary,
+                                    color: sem.textPrimary,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   'Choose a Class, Section, and Session above, then click Load Roster to view the enrolled students.',
                                   style: AppTypography.bodySmall.copyWith(
-                                    color: AppColors.textMuted,
+                                    color: sem.textMuted,
                                   ),
                                   textAlign: TextAlign.center,
                                 ),
@@ -896,7 +921,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                             child: Text(
                               'No students enrolled in this section yet',
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textMuted,
+                                color: sem.textMuted,
                               ),
                             ),
                           );
@@ -972,11 +997,10 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                                           ),
                                           DataCell(
                                             IconButton(
-                                              icon: const Icon(
+                                              icon: Icon(
                                                 Icons.delete_outline,
                                                 size: 18,
-                                                color:
-                                                    AppColors.statusErrorText,
+                                                color: sem.danger.fg,
                                               ),
                                               tooltip: 'Remove Student',
                                               onPressed: () =>
@@ -1005,32 +1029,42 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
   }
 
   void _showHelpDialog() {
+    final sem = context.sem;
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('How to use Bulk Enrollment'),
-        content: const SingleChildScrollView(
+        backgroundColor: sem.surfaceCard,
+        title: Text(
+          'How to use Bulk Enrollment',
+          style: TextStyle(color: sem.textPrimary),
+        ),
+        content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 'This screen lets you manage the student roster for any class.',
-                style: AppTypography.body,
+                style: AppTypography.body.copyWith(color: sem.textPrimary),
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               Text(
                 'Workflow:',
-                style: TextStyle(fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: sem.textPrimary,
+                ),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
                 '1. Select Session Year, Class, and Section\n'
                 '2. Click Load Roster to see currently enrolled students\n'
                 '3. Type Reg ID and Roll No to enroll a student\n'
                 '4. Click Re-roll to reassign sequential roll numbers\n'
                 '5. Click Missing to find unassigned students',
-                style: AppTypography.bodySmall,
+                style: AppTypography.bodySmall.copyWith(
+                  color: sem.textSecondary,
+                ),
               ),
             ],
           ),
@@ -1052,7 +1086,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
     List<String> effectiveSessions,
   ) {
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      backgroundColor: context.sem.surfaceCanvas,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -1093,6 +1127,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
   }
 
   Widget _buildMobileHeader(BulkEnrollmentState state) {
+    final sem = context.sem;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -1106,7 +1141,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                     child: Text(
                       'Bulk Class Enrollment',
                       style: AppTypography.h2.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                         fontSize: 18,
                       ),
                       maxLines: 1,
@@ -1120,16 +1155,16 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                       vertical: 3.0,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceSubtle,
+                      color: sem.surfaceSunken,
                       borderRadius: BorderRadius.circular(AppRadius.sm),
-                      border: Border.all(color: AppColors.borderDefault),
+                      border: Border.all(color: sem.borderSubtle),
                     ),
                     child: Text(
                       state.isRosterLoaded
                           ? '${state.roster.length} Enrolled'
                           : 'Ready',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                         fontWeight: FontWeight.w600,
                         fontSize: 11,
                       ),
@@ -1141,7 +1176,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
               Text(
                 'Manage student roster and class roll assignments.',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: sem.textMuted,
                   fontSize: 12,
                 ),
                 maxLines: 1,
@@ -1161,6 +1196,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
   }
 
   Widget _buildMobileKpiRow(BulkEnrollmentState state) {
+    final sem = context.sem;
     final activeCount = state.roster.where((r) => r.present).length;
     return Row(
       children: [
@@ -1169,8 +1205,8 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
             label: 'ENROLLED STUDENTS',
             value: '${state.roster.length}',
             icon: Icons.people_outline,
-            accentColor: AppColors.accentStudents,
-            accentSoftBg: AppColors.accentStudentsSoftBg,
+            accentColor: sem.accentStudents,
+            accentSoftBg: sem.accentStudents.withValues(alpha: 0.12),
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -1179,8 +1215,8 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
             label: 'ACTIVE STATUS',
             value: '$activeCount Active',
             icon: Icons.check_circle_outline,
-            accentColor: AppColors.chartTeal,
-            accentSoftBg: AppColors.chartTeal.withValues(alpha: 0.12),
+            accentColor: sem.info.fg,
+            accentSoftBg: sem.info.bg,
           ),
         ),
       ],
@@ -1193,12 +1229,13 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
     List<ClassSec> sections,
     List<String> effectiveSessions,
   ) {
+    final sem = context.sem;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1208,7 +1245,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
             style: AppTypography.label.copyWith(
               fontWeight: FontWeight.w700,
               fontSize: 11,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
               letterSpacing: 0.5,
             ),
           ),
@@ -1220,10 +1257,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                 : null,
             hintText: 'Select Session',
             items: effectiveSessions.map((s) {
-              return DropdownMenuItem<String>(
-                value: s,
-                child: Text(s),
-              );
+              return DropdownMenuItem<String>(value: s, child: Text(s));
             }).toList(),
             onChanged: (val) {
               if (val != null) {
@@ -1275,19 +1309,19 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
             child: ElevatedButton.icon(
               onPressed: state.isLoading ? null : _handleLoadRoster,
               icon: state.isLoading
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 16,
                       height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: sem.onBrand,
                       ),
                     )
                   : const Icon(Icons.refresh, size: 18),
               label: const Text('Load Roster'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.accentStudents,
-                foregroundColor: Colors.white,
+                backgroundColor: sem.accentStudents,
+                foregroundColor: sem.onBrand,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
@@ -1300,12 +1334,13 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
   }
 
   Widget _buildMobileEnrollCard(BulkEnrollmentState state) {
+    final sem = context.sem;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1316,7 +1351,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                 width: 3.5,
                 height: 14,
                 decoration: BoxDecoration(
-                  color: AppColors.accentStudents,
+                  color: sem.accentStudents,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -1327,7 +1362,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                   style: AppTypography.label.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                     letterSpacing: 0.5,
                   ),
                   maxLines: 1,
@@ -1392,8 +1427,8 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
               icon: const Icon(Icons.person_add, size: 16),
               label: const Text('+ Enroll Student'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.brandPrimary,
-                foregroundColor: Colors.white,
+                backgroundColor: sem.brandPrimary,
+                foregroundColor: sem.onBrand,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
@@ -1406,27 +1441,24 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
   }
 
   Widget _buildMobileRosterSection(BulkEnrollmentState state) {
+    final sem = context.sem;
     if (!state.isRosterLoaded) {
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
         decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
         ),
         child: Column(
           children: [
-            const Icon(
-              Icons.format_list_bulleted,
-              size: 40,
-              color: AppColors.textMuted,
-            ),
+            Icon(Icons.format_list_bulleted, size: 40, color: sem.textMuted),
             const SizedBox(height: 12),
             Text(
               'Select Class, Section, and Session, then click Load Roster',
               textAlign: TextAlign.center,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -1439,22 +1471,18 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
         decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
         ),
         child: Column(
           children: [
-            const Icon(
-              Icons.people_outline,
-              size: 40,
-              color: AppColors.textMuted,
-            ),
+            Icon(Icons.people_outline, size: 40, color: sem.textMuted),
             const SizedBox(height: 12),
             Text(
               'No students enrolled in this cohort.',
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -1473,15 +1501,15 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
           margin: const EdgeInsets.only(bottom: 8),
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(width: 3.5, color: AppColors.accentStudents),
+                Container(width: 3.5, color: sem.accentStudents),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpacing.sm),
@@ -1495,7 +1523,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                               style: AppTypography.monospace.copyWith(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13,
-                                color: AppColors.accentStudents,
+                                color: sem.accentStudents,
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -1505,7 +1533,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                                 style: AppTypography.label.copyWith(
                                   fontWeight: FontWeight.w600,
                                   fontSize: 13,
-                                  color: AppColors.textPrimary,
+                                  color: sem.textPrimary,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -1524,7 +1552,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                               child: Text(
                                 'Father: ${row.fatherName ?? '-'}',
                                 style: AppTypography.bodySmall.copyWith(
-                                  color: AppColors.textSecondary,
+                                  color: sem.textSecondary,
                                   fontSize: 12,
                                 ),
                                 maxLines: 1,
@@ -1532,10 +1560,10 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.delete_outline,
                                 size: 18,
-                                color: AppColors.statusErrorText,
+                                color: sem.danger.fg,
                               ),
                               onPressed: () => _confirmRemoveStudent(row),
                               visualDensity: VisualDensity.compact,
@@ -1560,14 +1588,15 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
   }
 
   Widget _buildMobileStickyFooter(BulkEnrollmentState state) {
+    final sem = context.sem;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: 8,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: Row(
         children: [
@@ -1577,8 +1606,8 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
               icon: const Icon(Icons.search, size: 16),
               label: const Text('Missing'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.textPrimary,
-                side: const BorderSide(color: AppColors.borderDefault),
+                foregroundColor: sem.textPrimary,
+                side: BorderSide(color: sem.borderSubtle),
                 minimumSize: const Size(0, 44),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
@@ -1593,8 +1622,8 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
               icon: const Icon(Icons.format_list_numbered, size: 16),
               label: const Text('Re-roll'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.brandPrimary,
-                foregroundColor: Colors.white,
+                backgroundColor: sem.brandPrimary,
+                foregroundColor: sem.onBrand,
                 minimumSize: const Size(0, 44),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
