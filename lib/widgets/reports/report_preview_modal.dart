@@ -238,9 +238,9 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: const Color(0xFFEFF6FF),
+          color: AppColors.statusInfoBg,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: const Color(0xFFBFDBFE)),
+          border: Border.all(color: AppColors.statusInfoBorder),
         ),
         child: Text(
           label,
@@ -248,7 +248,7 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
           style: AppTypography.label.copyWith(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF1E40AF),
+            color: AppColors.statusInfoText,
           ),
         ),
       );
@@ -263,9 +263,9 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
+        color: AppColors.statusInfoBg,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
+        border: Border.all(color: AppColors.statusInfoBorder),
       ),
       child: Text(
         label,
@@ -273,7 +273,7 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
         style: AppTypography.label.copyWith(
           fontSize: 11,
           fontWeight: FontWeight.w700,
-          color: const Color(0xFF1E40AF),
+          color: AppColors.statusInfoText,
         ),
       ),
     );
@@ -965,7 +965,7 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
   // ---------------------------------------------------------------------------
 
   Widget _buildFallbackCard(Uint8List? bytes, [Object? error]) {
-    const canvasColor = Color(0xFF0F172A);
+    const canvasColor = AppColors.textPrimary;
     return Container(
       color: canvasColor,
       alignment: Alignment.center,
@@ -1085,8 +1085,8 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
   }
 
   Widget _buildBody(ReportPreviewState state) {
-    // Dark slate canvas matching AppDarkColors.surface
-    const canvasColor = Color(0xFF0F172A);
+    // Dark slate canvas matching AppColors.textPrimary
+    const canvasColor = AppColors.textPrimary;
 
     if (state.isLoading) {
       return Container(

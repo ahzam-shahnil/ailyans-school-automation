@@ -365,6 +365,7 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
       child: Wrap(
         spacing: AppSpacing.md,
         runSpacing: AppSpacing.sm,
+        crossAxisAlignment: WrapCrossAlignment.end,
         children: [
           field(
             label: 'Session Year',
@@ -487,50 +488,103 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
           ),
           // Phase K Shot 6: manual refresh — re-emits the filter state so
           // every watched report query re-runs against fresh data.
-          Padding(
-            padding: const EdgeInsets.only(top: 20), // align with labeled dropdowns
-            child: IconButton(
-              tooltip: 'Refresh reports data',
-              icon: const Icon(Icons.refresh),
-              onPressed: () {
-                ref.read(reportsHubFiltersProvider.notifier).refresh();
-              },
-            ),
+          IconButton(
+            tooltip: 'Refresh reports data',
+            icon: const Icon(Icons.refresh),
+            onPressed: () {
+              ref.read(reportsHubFiltersProvider.notifier).refresh();
+            },
           ),
         ],
       ),
     );
   }
 
+  Color _categoryAccentColor(String category) {
+    switch (category) {
+      case 'Student Records':
+        return AppColors.accentStudents;
+      case 'Payment Analysis':
+        return AppColors.brandPrimary;
+      case 'Defaulters':
+        return AppColors.statusErrorText;
+      default:
+        return AppColors.brandPrimary;
+    }
+  }
+
+  Color _categoryAccentBg(String category) {
+    switch (category) {
+      case 'Student Records':
+        return AppColors.accentStudentsSoftBg;
+      case 'Payment Analysis':
+        return AppColors.statusInfoBg;
+      case 'Defaulters':
+        return AppColors.statusErrorBg;
+      default:
+        return AppColors.surfaceSubtle;
+    }
+  }
+
   Widget _buildCategorySection(String category) {
     final reports =
         kVb6Reports.where((r) => r.category == category).toList();
+    final accent = _categoryAccentColor(category);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          category,
-          style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+        Row(
+          children: [
+            Container(
+              width: 4,
+              height: 16,
+              decoration: BoxDecoration(
+                color: accent,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Text(
+              category,
+              style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            for (final report in reports) _buildReportCard(report),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            // Clean responsive grid: 1 col (mobile), 2 (tablet), 3-4 (desktop)
+            final crossAxisCount = width < 520
+                ? 1
+                : (width < 820 ? 2 : (width < 1220 ? 3 : 4));
+            const spacing = AppSpacing.sm;
+            final cardWidth =
+                (width - (spacing * (crossAxisCount - 1))) / crossAxisCount;
+
+            return Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: [
+                for (final report in reports)
+                  _buildReportCard(report, width: cardWidth),
+              ],
+            );
+          },
         ),
       ],
     );
   }
 
-  Widget _buildReportCard(Vb6ReportDef report) {
+  Widget _buildReportCard(Vb6ReportDef report, {double? width}) {
+    final accent = _categoryAccentColor(report.category);
+    final accentBg = _categoryAccentBg(report.category);
     return InkWell(
       key: Key('report_btn_${report.key}'),
       onTap: () => _openReport(report),
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: SizedBox(
-        width: 250,
+        width: width ?? 250,
         child: Container(
           decoration: _cardDecoration(),
           padding: const EdgeInsets.all(AppSpacing.md),
@@ -540,13 +594,13 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
+                  color: accentBg,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Icon(
                   report.icon,
                   size: 18,
-                  color: AppColors.brandPrimary,
+                  color: accent,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
