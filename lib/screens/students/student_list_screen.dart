@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -147,36 +148,28 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     }
   }
 
-  /// Instruction banner above the directory table: teaches the direct
-  /// name-click and Edit-button paths for updating student details.
-  Widget _buildTableTipBanner() {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: 10.0,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.statusInfoBg,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.statusInfoBorder),
-      ),
-      child: Text.rich(
-        const TextSpan(
-          children: [
-            TextSpan(text: '💡 Tip: Click any student name or click '),
-            TextSpan(
-              text: 'Edit',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            TextSpan(
-              text: ' in the Actions column to update student details directly.',
-            ),
-          ],
+  void _onExportCsv(List<StudentListRow> students) {
+    if (students.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No students to export')),
+      );
+      return;
+    }
+    final buffer = StringBuffer();
+    buffer.writeln('RegID,StudentName,FatherName,ClassSec,RollNo,Status');
+    for (final s in students) {
+      buffer.writeln(
+        '${s.stuRegId},"${s.fullName}","${s.fatherName ?? ""}",${s.classSecDisplay},${s.rollNo ?? ""},${s.status}',
+      );
+    }
+    Clipboard.setData(ClipboardData(text: buffer.toString()));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Exported ${students.length} students to CSV (copied to clipboard)',
         ),
-        style: AppTypography.bodySmall.copyWith(
-          fontSize: 13.0,
-          color: AppColors.statusInfoText,
-        ),
+        backgroundColor: AppColors.statusSuccessText,
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -645,14 +638,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               ),
                             ),
                           OutlinedButton.icon(
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Export coming in Phase 2'),
-                                  duration: Duration(seconds: 2),
-                                ),
-                              );
-                            },
+                            onPressed: () => _onExportCsv(allStudents),
                             icon: const Icon(
                               Icons.download_outlined,
                               size: 16.0,
@@ -1042,10 +1028,6 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.md),
-
-                // ── 2b. INSTRUCTION BANNER ──
-                _buildTableTipBanner(),
                 const SizedBox(height: AppSpacing.md),
 
                 // ── 3. DATA TABLE CARD ──
@@ -1463,6 +1445,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                                   .copyWith(
                                                 fontSize: 13.0,
                                                 fontWeight: FontWeight.w600,
+                                                fontFeatures: const [
+                                                  ui.FontFeature.tabularFigures(),
+                                                ],
                                               ),
                                             ),
                                           ),
@@ -1553,10 +1538,13 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                                     : '-',
                                                 style: AppTypography.monospace
                                                     .copyWith(
-                                                      fontSize: 13.0,
-                                                      color: AppColors
-                                                          .textSecondary,
-                                                    ),
+                                                  fontSize: 13.0,
+                                                  color: AppColors
+                                                      .textSecondary,
+                                                  fontFeatures: const [
+                                                    ui.FontFeature.tabularFigures(),
+                                                  ],
+                                                ),
                                               ),
                                             ),
                                           ),
