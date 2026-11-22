@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:school_automation/core/theme/app_semantic_colors.dart';
 import 'package:school_automation/core/theme/app_theme_tokens.dart';
 import 'package:school_automation/core/utils/platform_compat.dart';
 
@@ -70,21 +71,25 @@ class _SnapshotDialogState extends State<SnapshotDialog> {
     }
   }
 
-  Future<void> _handlePrint() async {
-    try {
-      final doc = pw.Document();
-      doc.addPage(
-        pw.Page(
-          pageFormat: PdfPageFormat.a4.landscape,
-          build: (pw.Context context) => pw.Center(
-            child: pw.Image(
-              pw.MemoryImage(widget.bytes),
-              fit: pw.BoxFit.contain,
-            ),
+  Future<Uint8List> _generatePdfBytes() async {
+    final doc = pw.Document();
+    doc.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4.landscape,
+        build: (pw.Context context) => pw.Center(
+          child: pw.Image(
+            pw.MemoryImage(widget.bytes),
+            fit: pw.BoxFit.contain,
           ),
         ),
-      );
-      final pdfBytes = await doc.save();
+      ),
+    );
+    return await doc.save();
+  }
+
+  Future<void> _handlePrint() async {
+    try {
+      final pdfBytes = await _generatePdfBytes();
       final printName = widget.filename.replaceAll('.png', '');
       if (isLegacyWindows()) {
         await openPdfExternal(
@@ -108,15 +113,18 @@ class _SnapshotDialogState extends State<SnapshotDialog> {
 
   Future<void> _handleShare() async {
     try {
+      final pdfBytes = await _generatePdfBytes();
+      final printName = widget.filename.replaceAll('.png', '');
+      final pdfFilename = '$printName.pdf';
       if (isLegacyWindows()) {
         await openPdfExternal(
-          bytes: widget.bytes,
-          fileName: widget.filename,
+          bytes: pdfBytes,
+          fileName: pdfFilename,
         );
       } else {
         await Printing.sharePdf(
-          bytes: widget.bytes,
-          filename: widget.filename,
+          bytes: pdfBytes,
+          filename: pdfFilename,
         );
       }
     } catch (e) {
@@ -132,12 +140,14 @@ class _SnapshotDialogState extends State<SnapshotDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     return Dialog(
       key: const ValueKey('snapshot_dialog'),
-      backgroundColor: Colors.white,
+      backgroundColor: sem.surfaceCard,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(color: sem.borderSubtle),
       ),
       insetPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
@@ -155,7 +165,7 @@ class _SnapshotDialogState extends State<SnapshotDialog> {
               Text(
                 'Dashboard Snapshot',
                 style: AppTypography.h3.copyWith(
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -163,9 +173,9 @@ class _SnapshotDialogState extends State<SnapshotDialog> {
               // Image Preview
               Container(
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
+                  color: sem.surfaceSunken,
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 padding: const EdgeInsets.all(AppSpacing.xs),
                 child: Center(
@@ -197,8 +207,8 @@ class _SnapshotDialogState extends State<SnapshotDialog> {
                     icon: const Icon(Icons.close, size: 16),
                     label: const Text('Close'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textSecondary,
-                      side: const BorderSide(color: AppColors.borderDefault),
+                      foregroundColor: sem.textSecondary,
+                      side: BorderSide(color: sem.borderStrong),
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.sm,
                         vertical: AppSpacing.xs,
@@ -214,8 +224,8 @@ class _SnapshotDialogState extends State<SnapshotDialog> {
                       icon: const Icon(Icons.share_outlined, size: 16),
                       label: const Text('Share'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(color: AppColors.borderDefault),
+                        foregroundColor: sem.textPrimary,
+                        side: BorderSide(color: sem.borderStrong),
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.sm,
                           vertical: AppSpacing.xs,
@@ -230,8 +240,8 @@ class _SnapshotDialogState extends State<SnapshotDialog> {
                     icon: const Icon(Icons.download_outlined, size: 16),
                     label: const Text('Export PNG'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textPrimary,
-                      side: const BorderSide(color: AppColors.borderDefault),
+                      foregroundColor: sem.textPrimary,
+                      side: BorderSide(color: sem.borderStrong),
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.sm,
                         vertical: AppSpacing.xs,
@@ -246,8 +256,8 @@ class _SnapshotDialogState extends State<SnapshotDialog> {
                     icon: const Icon(Icons.print_outlined, size: 16),
                     label: const Text('Print'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandPrimary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: sem.brandPrimary,
+                      foregroundColor: sem.onBrand,
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.sm,
                         vertical: AppSpacing.xs,
