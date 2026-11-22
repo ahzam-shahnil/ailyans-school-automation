@@ -1368,9 +1368,9 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
         ),
         const SizedBox(height: AppSpacing.sm),
         SwitchListTile(
-          title: const Text('Dark Theme (Requires App Restart)'),
+          title: const Text('Dark Theme'),
           subtitle: const Text(
-            'Activates high-contrast dark color palette on next desktop launch.',
+            'Activates high-contrast dark color palette immediately.',
           ),
           value: state.config.darkMode,
           onChanged: notifier.setDarkMode,

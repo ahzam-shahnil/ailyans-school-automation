@@ -358,8 +358,17 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
     state = state.copyWith(toastMessage: () => null);
   }
 
+  Future<void>? _loadingFuture;
+
   /// Loads initial configuration and branch details from the database.
-  Future<void> loadInitialData() async {
+  Future<void> loadInitialData() {
+    if (_loadingFuture != null) return _loadingFuture!;
+    final future = _loadInitialDataInternal();
+    _loadingFuture = future;
+    return future;
+  }
+
+  Future<void> _loadInitialDataInternal() async {
     state = state.copyWith(isLoading: true, errorMessage: () => null);
     try {
       final db = await DatabaseService.instance.database;
@@ -487,6 +496,8 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
         isLoading: false,
         errorMessage: () => 'Failed to load system settings: $e',
       );
+    } finally {
+      _loadingFuture = null;
     }
   }
 
@@ -1069,5 +1080,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
 /// Provider for system settings state.
 final systemSettingsProvider =
     StateNotifierProvider<SystemSettingsNotifier, SystemSettingsState>((ref) {
-      return SystemSettingsNotifier(ref: ref);
+      final notifier = SystemSettingsNotifier(ref: ref);
+      notifier.loadInitialData();
+      return notifier;
     });
