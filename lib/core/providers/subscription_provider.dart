@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/build_config.dart';
+import '../services/billing_config_service.dart';
 import '../services/subscription_service.dart';
 import '../utils/tenant_storage.dart';
 
@@ -53,11 +54,14 @@ class SubscriptionState {
 /// StateNotifier managing subscription lifecycle, caching, and refresh logic.
 class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
   final SubscriptionService _service;
+  final BillingConfigService _billingService;
 
   SubscriptionNotifier({
     SubscriptionService? service,
+    BillingConfigService? billingService,
     SubscriptionState? initialState,
   }) : _service = service ?? SubscriptionService.instance,
+       _billingService = billingService ?? BillingConfigService.instance,
        super(initialState ?? const SubscriptionState()) {
     if (initialState == null &&
         !Platform.environment.containsKey('FLUTTER_TEST')) {
@@ -74,6 +78,7 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
     }
 
     // 1. Load cache immediately (instant local resolution)
+    await _billingService.getConfig();
     final cached = await _service.getCachedRecord(id);
     _updateState(cached);
 
@@ -94,6 +99,11 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
     }
 
     state = state.copyWith(isLoading: true, errorMessage: null);
+
+    // Dynamic billing config refresh (completely independent of sync gate / expiry)
+    try {
+      await _billingService.refreshConfig();
+    } catch (_) {}
 
     try {
       final remote = await _service.fetchRemote(id);

@@ -3,20 +3,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/config/build_config.dart';
+import '../core/providers/billing_config_provider.dart';
 import '../core/providers/subscription_provider.dart';
+import '../core/services/billing_config_service.dart';
 import '../core/services/subscription_service.dart';
 import '../core/theme/app_theme_tokens.dart';
 import '../core/utils/tenant_storage.dart';
 
 /// Modal dialog detailing manual Pakistan payment methods and WhatsApp contact.
-Future<void> showSubscriptionRenewalDialog(BuildContext context) {
+Future<void> showSubscriptionRenewalDialog(
+  BuildContext context, {
+  BillingConfig? config,
+}) {
+  final billingConfig = config ?? BillingConfigService.instance.currentConfig;
   final tenantId = TenantStorage.resolveActiveTenantIdSync();
-  final whatsAppNumber = BuildConfig.supportWhatsApp;
-  final cleanNumber = whatsAppNumber.replaceAll(RegExp(r'[^0-9]'), '');
   final message = Uri.encodeComponent(
     'Assalam-o-Alaikum, I want to renew subscription for School Tenant ID: $tenantId',
   );
-  final whatsAppUrl = 'https://wa.me/$cleanNumber?text=$message';
+  final whatsAppUrl =
+      'https://wa.me/${billingConfig.whatsappDigits}?text=$message';
 
   return showDialog<void>(
     context: context,
@@ -50,7 +55,10 @@ Future<void> showSubscriptionRenewalDialog(BuildContext context) {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'ByteWave operates on a Pakistan-first manual payment model (no credit card or recurring auto-debit required). Renewals are processed same-day by the operator.',
+                billingConfig.instructions != null &&
+                        billingConfig.instructions!.trim().isNotEmpty
+                    ? billingConfig.instructions!.trim()
+                    : 'ByteWave operates on a Pakistan-first manual payment model (no credit card or recurring auto-debit required). Renewals are processed same-day by the operator.',
                 style: AppTypography.bodySmall.copyWith(
                   color: AppColors.textSecondary,
                 ),
@@ -67,20 +75,80 @@ Future<void> showSubscriptionRenewalDialog(BuildContext context) {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildRenewalRow('School Tenant ID', tenantId),
-                    const Divider(height: 12.0),
-                    _buildRenewalRow(
-                      'Raast ID / IBFT',
-                      '03334449993 (Ahzam Shahnil)',
-                    ),
-                    const SizedBox(height: 4.0),
-                    _buildRenewalRow(
-                      'Bank Transfer',
-                      'Meezan Bank Ltd / 01020304050607',
-                    ),
-                    const SizedBox(height: 4.0),
-                    _buildRenewalRow('Easypaisa / JazzCash', '0333-4449993'),
-                    const SizedBox(height: 4.0),
-                    _buildRenewalRow('WhatsApp Support', whatsAppNumber),
+                    if (billingConfig.raastId != null &&
+                        billingConfig.raastId!.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4.0),
+                      _buildRenewalRow(
+                        'Raast ID / IBFT',
+                        billingConfig.raastId!.trim(),
+                      ),
+                    ],
+                    if (billingConfig.bankName != null &&
+                        billingConfig.bankName!.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4.0),
+                      _buildRenewalRow(
+                        (billingConfig.accountNumber != null &&
+                                billingConfig.accountNumber!.trim().isNotEmpty)
+                            ? 'Bank Name'
+                            : 'Bank Transfer',
+                        billingConfig.bankName!.trim(),
+                      ),
+                    ],
+                    if (billingConfig.accountTitle != null &&
+                        billingConfig.accountTitle!.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4.0),
+                      _buildRenewalRow(
+                        'Account Title',
+                        billingConfig.accountTitle!.trim(),
+                      ),
+                    ],
+                    if (billingConfig.accountNumber != null &&
+                        billingConfig.accountNumber!.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4.0),
+                      _buildRenewalRow(
+                        'Account Number',
+                        billingConfig.accountNumber!.trim(),
+                      ),
+                    ],
+                    if (billingConfig.iban != null &&
+                        billingConfig.iban!.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4.0),
+                      _buildRenewalRow('IBAN', billingConfig.iban!.trim()),
+                    ],
+                    if (billingConfig.easypaisa != null &&
+                        billingConfig.easypaisa!.trim().isNotEmpty &&
+                        billingConfig.easypaisa ==
+                            billingConfig.jazzcash) ...[
+                      const SizedBox(height: 4.0),
+                      _buildRenewalRow(
+                        'Easypaisa / JazzCash',
+                        billingConfig.easypaisa!.trim(),
+                      ),
+                    ] else ...[
+                      if (billingConfig.easypaisa != null &&
+                          billingConfig.easypaisa!.trim().isNotEmpty) ...[
+                        const SizedBox(height: 4.0),
+                        _buildRenewalRow(
+                          'Easypaisa',
+                          billingConfig.easypaisa!.trim(),
+                        ),
+                      ],
+                      if (billingConfig.jazzcash != null &&
+                          billingConfig.jazzcash!.trim().isNotEmpty) ...[
+                        const SizedBox(height: 4.0),
+                        _buildRenewalRow(
+                          'JazzCash',
+                          billingConfig.jazzcash!.trim(),
+                        ),
+                      ],
+                    ],
+                    if (billingConfig.whatsapp.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4.0),
+                      _buildRenewalRow(
+                        'WhatsApp Support',
+                        billingConfig.whatsapp.trim(),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -162,6 +230,7 @@ class SubscriptionBanner extends ConsumerWidget {
     }
 
     final subState = ref.watch(subscriptionProvider);
+    final billingConfig = ref.watch(billingConfigProvider);
     if (!subState.isBannerVisible) {
       return const SizedBox.shrink();
     }
@@ -243,7 +312,10 @@ class SubscriptionBanner extends ConsumerWidget {
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                     ),
-                    onPressed: () => showSubscriptionRenewalDialog(context),
+                    onPressed: () => showSubscriptionRenewalDialog(
+                      context,
+                      config: billingConfig,
+                    ),
                     icon: const Icon(Icons.payment, size: 15),
                     label: Text(buttonText),
                   ),
@@ -289,7 +361,10 @@ class SubscriptionBanner extends ConsumerWidget {
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
-                onPressed: () => showSubscriptionRenewalDialog(context),
+                onPressed: () => showSubscriptionRenewalDialog(
+                  context,
+                  config: billingConfig,
+                ),
                 icon: const Icon(Icons.payment, size: 15),
                 label: Text(buttonText),
               ),
