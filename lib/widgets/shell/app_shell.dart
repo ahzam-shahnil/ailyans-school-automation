@@ -11,6 +11,7 @@ import '../../core/providers/session_provider.dart';
 import '../../core/db/database.dart';
 import '../../core/sync/connectivity_service.dart';
 import '../../core/sync/sync_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../screens/login/change_password_dialog.dart';
@@ -282,19 +283,20 @@ class _AppShellState extends ConsumerState<AppShell>
   ) {
     final subRoutes = sidebarSubRoutesFor(moduleId);
     final currentPath = _safeCurrentLocation(context);
+    final sem = context.sem;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
+      decoration: BoxDecoration(
+        color: sem.surfaceElevated,
         border: Border(
-          right: BorderSide(color: AppColors.borderDefault, width: 1.0),
-          left: BorderSide(color: AppColors.borderDefault, width: 1.0),
+          right: BorderSide(color: sem.borderSubtle, width: 1.0),
+          left: BorderSide(color: sem.borderSubtle, width: 1.0),
         ),
         boxShadow: [
           BoxShadow(
-            color: Color(0x14000000),
+            color: sem.cardShadow,
             blurRadius: 12.0,
-            offset: Offset(2.0, 0.0),
+            offset: const Offset(2.0, 0.0),
           ),
         ],
       ),
@@ -310,13 +312,13 @@ class _AppShellState extends ConsumerState<AppShell>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.label.copyWith(
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 1.0,
               ),
             ),
           ),
-          const Divider(height: 1.0, color: AppColors.borderDefault),
+          Divider(height: 1.0, color: sem.borderSubtle),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
@@ -333,7 +335,7 @@ class _AppShellState extends ConsumerState<AppShell>
                         horizontal: AppSpacing.md,
                       ),
                       color: currentPath == sub.route
-                          ? AppColors.brandPrimary.withValues(alpha: 0.10)
+                          ? sem.brandPrimary.withValues(alpha: 0.10)
                           : Colors.transparent,
                       child: Row(
                         children: [
@@ -341,8 +343,8 @@ class _AppShellState extends ConsumerState<AppShell>
                             sub.icon,
                             size: 18.0,
                             color: currentPath == sub.route
-                                ? AppColors.brandPrimary
-                                : AppColors.textSecondary,
+                                ? sem.brandPrimary
+                                : sem.textSecondary,
                           ),
                           const SizedBox(width: AppSpacing.sm),
                           Expanded(
@@ -352,8 +354,8 @@ class _AppShellState extends ConsumerState<AppShell>
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.label.copyWith(
                                 color: currentPath == sub.route
-                                    ? AppColors.brandPrimary
-                                    : AppColors.textPrimary,
+                                    ? sem.brandPrimary
+                                    : sem.textPrimary,
                                 fontWeight: currentPath == sub.route
                                     ? FontWeight.w600
                                     : FontWeight.w500,
@@ -428,11 +430,11 @@ class _AppShellState extends ConsumerState<AppShell>
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.surfaceSubtle,
+        backgroundColor: context.sem.surfaceCanvas,
         appBar: PreferredSize(
           preferredSize: Size.fromHeight(64.0 + topPadding),
           child: Container(
-            color: AppColors.surfaceRaised,
+            color: context.sem.surfaceCard,
             padding: EdgeInsets.only(top: topPadding),
             child: Stack(
               children: [
@@ -444,11 +446,11 @@ class _AppShellState extends ConsumerState<AppShell>
                     bottom: 0.0,
                     width: 48.0,
                     child: Container(
-                      color: AppColors.surfaceRaised,
+                      color: context.sem.surfaceCard,
                       alignment: Alignment.center,
                       child: IconButton(
                         icon: const Icon(Icons.arrow_back),
-                        color: AppColors.textPrimary,
+                        color: context.sem.textPrimary,
                         tooltip: 'Back',
                         visualDensity: VisualDensity.compact,
                         onPressed: () {
@@ -507,28 +509,25 @@ class _AppShellState extends ConsumerState<AppShell>
     WidgetRef ref,
     UserSession session,
   ) {
+    final sem = context.sem;
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.statusWarningBg,
+      decoration: BoxDecoration(
+        color: sem.warning.bg,
         border: Border(
-          bottom: BorderSide(color: AppColors.statusWarningBorder, width: 1.0),
+          bottom: BorderSide(color: sem.warning.border, width: 1.0),
         ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
       child: Row(
         children: [
-          const Icon(
-            Icons.warning_amber_rounded,
-            size: 18.0,
-            color: AppColors.statusWarningText,
-          ),
+          Icon(Icons.warning_amber_rounded, size: 18.0, color: sem.warning.fg),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               'Your password is shorter than the recommended 8 characters. '
               'Update it at your earliest convenience.',
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusWarningText,
+                color: sem.warning.fg,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -538,7 +537,7 @@ class _AppShellState extends ConsumerState<AppShell>
               ChangePasswordDialog.show(context, username: session.user.name);
             },
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.statusWarningText,
+              foregroundColor: sem.warning.fg,
               padding: const EdgeInsets.symmetric(
                 horizontal: 8.0,
                 vertical: 4.0,
@@ -547,14 +546,14 @@ class _AppShellState extends ConsumerState<AppShell>
             child: Text(
               'Update Password',
               style: AppTypography.label.copyWith(
-                color: AppColors.statusWarningText,
+                color: sem.warning.fg,
                 decoration: TextDecoration.underline,
               ),
             ),
           ),
           IconButton(
             icon: const Icon(Icons.close, size: 18.0),
-            color: AppColors.statusWarningText,
+            color: sem.warning.fg,
             tooltip: 'Dismiss warning',
             onPressed: () {
               ref.read(sessionProvider.notifier).dismissWeakPasswordWarning();

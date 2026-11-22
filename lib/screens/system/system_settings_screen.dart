@@ -20,6 +20,7 @@ import '../../core/providers/system_settings_provider.dart';
 import '../../core/providers/update_check_provider.dart';
 import '../../core/services/subscription_service.dart';
 import '../../core/sync/sync_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../core/utils/tenant_storage.dart';
@@ -73,10 +74,10 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
     // If a session exists and user is not SuperAdmin (userLevel != 1), redirect
     if (session != null && session.user.userLevel != 1) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("You don't have enough rights for purpose"),
-          backgroundColor: AppColors.statusErrorText,
-          duration: Duration(seconds: 3),
+        SnackBar(
+          content: const Text("You don't have enough rights for purpose"),
+          backgroundColor: context.sem.danger.fg,
+          duration: const Duration(seconds: 3),
         ),
       );
       context.go('/dashboard');
@@ -189,7 +190,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(next.toastMessage!),
-            backgroundColor: AppColors.statusSuccessText,
+            backgroundColor: context.sem.success.fg,
             duration: const Duration(seconds: 3),
           ),
         );
@@ -260,12 +261,14 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
       return _buildMobileLayout(context, state, notifier);
     }
 
+    final sem = context.sem;
+
     return CallbackShortcuts(
       bindings: shortcutBindings,
       child: Focus(
         autofocus: true,
         child: Scaffold(
-          backgroundColor: AppColors.surface,
+          backgroundColor: sem.surfaceCanvas,
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -288,7 +291,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                           _buildLeftTabStrip(context, state, notifier),
 
                           // Vertical Pane Divider
-                          Container(width: 1.0, color: AppColors.borderDefault),
+                          Container(width: 1.0, color: sem.borderSubtle),
 
                           // Right Content Panel
                           Expanded(
@@ -314,22 +317,23 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
   // --- Region A: Header Bar ---
 
   Widget _buildHeader(BuildContext context, SystemSettingsState state) {
+    final sem = context.sem;
     return Container(
       height: 52.0,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: 8.0,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(bottom: BorderSide(color: sem.borderSubtle)),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.settings_applications_outlined,
             size: 22.0,
-            color: AppColors.brandPrimary,
+            color: sem.brandPrimary,
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
@@ -342,6 +346,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                     style: AppTypography.h3.copyWith(
                       fontWeight: FontWeight.w700,
                       fontSize: 14.0,
+                      color: sem.textPrimary,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.xs),
@@ -351,16 +356,16 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                       vertical: 2.0,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceSubtle,
+                      color: sem.brandSoft,
                       borderRadius: BorderRadius.circular(AppRadius.sm),
-                      border: Border.all(color: AppColors.borderDefault),
+                      border: Border.all(color: sem.brandSoftBorder),
                     ),
                     child: Text(
                       'SuperAdmin Only',
                       style: AppTypography.monospace.copyWith(
                         fontSize: 11.0,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.brandPrimary,
+                        color: sem.brandSoftText,
                       ),
                     ),
                   ),
@@ -378,6 +383,8 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                 icon: const Icon(Icons.people_outline, size: 16),
                 label: const Text('Operator Accounts'),
                 style: OutlinedButton.styleFrom(
+                  foregroundColor: sem.textPrimary,
+                  side: BorderSide(color: sem.borderSubtle),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10.0,
                     vertical: 6.0,
@@ -389,6 +396,8 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                 icon: const Icon(Icons.security_outlined, size: 16),
                 label: const Text('Access Control Matrix'),
                 style: OutlinedButton.styleFrom(
+                  foregroundColor: sem.textPrimary,
+                  side: BorderSide(color: sem.borderSubtle),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10.0,
                     vertical: 6.0,
@@ -406,35 +415,32 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
   // --- Region A.5: Error Banner ---
 
   Widget _buildErrorBanner(String message, SystemSettingsNotifier notifier) {
+    final sem = context.sem;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: 8.0,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.statusErrorBg,
-        border: Border(bottom: BorderSide(color: AppColors.statusErrorText)),
+      decoration: BoxDecoration(
+        color: sem.danger.bg,
+        border: Border(bottom: BorderSide(color: sem.danger.border)),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline,
-            size: 18.0,
-            color: AppColors.statusErrorText,
-          ),
+          Icon(Icons.error_outline, size: 18.0, color: sem.danger.fg),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               message,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusErrorText,
+                color: sem.danger.fg,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           IconButton(
             icon: const Icon(Icons.close, size: 16.0),
-            color: AppColors.statusErrorText,
+            color: sem.danger.fg,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
             onPressed: notifier.clearError,
@@ -488,10 +494,11 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
     SystemSettingsNotifier notifier,
   ) {
     const tabs = _settingsTabs;
+    final sem = context.sem;
 
     return Container(
       width: 260.0,
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       child: ListView(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         children: tabs.map((tab) {
@@ -502,9 +509,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
               vertical: 2.0,
             ),
             child: Material(
-              color: isSelected
-                  ? AppColors.brandPrimary.withValues(alpha: 0.08)
-                  : Colors.transparent,
+              color: isSelected ? sem.brandSoft : Colors.transparent,
               borderRadius: BorderRadius.circular(AppRadius.md),
               child: InkWell(
                 borderRadius: BorderRadius.circular(AppRadius.md),
@@ -517,9 +522,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(AppRadius.md),
                     border: Border.all(
-                      color: isSelected
-                          ? AppColors.brandPrimary
-                          : Colors.transparent,
+                      color: isSelected ? sem.brandPrimary : Colors.transparent,
                     ),
                   ),
                   child: Row(
@@ -528,8 +531,8 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                         tab.$2,
                         size: 20.0,
                         color: isSelected
-                            ? AppColors.brandPrimary
-                            : AppColors.textSecondary,
+                            ? sem.brandPrimary
+                            : sem.textSecondary,
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
@@ -543,15 +546,15 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                                     ? FontWeight.w700
                                     : FontWeight.w600,
                                 color: isSelected
-                                    ? AppColors.brandPrimary
-                                    : AppColors.textPrimary,
+                                    ? sem.brandPrimary
+                                    : sem.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 2.0),
                             Text(
                               tab.$4,
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textMuted,
+                                color: sem.textMuted,
                                 fontSize: 10.5,
                               ),
                               maxLines: 1,
@@ -611,8 +614,9 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
     SystemSettingsState state,
     SystemSettingsNotifier notifier,
   ) {
+    final sem = context.sem;
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      backgroundColor: sem.surfaceCanvas,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -645,14 +649,15 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
   }
 
   Widget _buildMobileHeader(BuildContext context, SystemSettingsState state) {
+    final sem = context.sem;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.xs,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(bottom: BorderSide(color: sem.borderSubtle)),
       ),
       child: SafeArea(
         top: true,
@@ -663,10 +668,10 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
           children: [
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.settings_applications_outlined,
                   size: 20.0,
-                  color: AppColors.brandPrimary,
+                  color: sem.brandPrimary,
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
@@ -675,6 +680,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                     style: AppTypography.h3.copyWith(
                       fontWeight: FontWeight.w700,
                       fontSize: 14.0,
+                      color: sem.textPrimary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -686,16 +692,16 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                     vertical: 2.0,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceSubtle,
+                    color: sem.brandSoft,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
-                    border: Border.all(color: AppColors.borderDefault),
+                    border: Border.all(color: sem.brandSoftBorder),
                   ),
                   child: Text(
                     'SuperAdmin Only',
                     style: AppTypography.monospace.copyWith(
                       fontSize: 11.0,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.brandPrimary,
+                      color: sem.brandSoftText,
                     ),
                   ),
                 ),
@@ -713,6 +719,8 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                     style: TextStyle(fontSize: 12),
                   ),
                   style: OutlinedButton.styleFrom(
+                    foregroundColor: sem.textPrimary,
+                    side: BorderSide(color: sem.borderSubtle),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10.0,
                       vertical: 6.0,
@@ -727,6 +735,8 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                     style: TextStyle(fontSize: 12),
                   ),
                   style: OutlinedButton.styleFrom(
+                    foregroundColor: sem.textPrimary,
+                    side: BorderSide(color: sem.borderSubtle),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10.0,
                       vertical: 6.0,
@@ -749,6 +759,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
     SystemSettingsState state,
     SystemSettingsNotifier notifier,
   ) {
+    final sem = context.sem;
     return ListView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -762,11 +773,11 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
           margin: const EdgeInsets.only(bottom: 8.0),
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: isSelected
-                ? AppColors.accentDashboardSoftBg
-                : AppColors.surfaceRaised,
+            color: isSelected ? sem.brandSoft : sem.surfaceCard,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(
+              color: isSelected ? sem.brandPrimary : sem.borderSubtle,
+            ),
           ),
           child: Material(
             color: Colors.transparent,
@@ -778,9 +789,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                   children: [
                     Container(
                       width: 3.5,
-                      color: isSelected
-                          ? AppColors.accentDashboard
-                          : AppColors.borderDefault,
+                      color: isSelected ? sem.brandPrimary : sem.borderSubtle,
                     ),
                     Expanded(
                       child: Padding(
@@ -791,8 +800,8 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                               tab.$2,
                               size: 18.0,
                               color: isSelected
-                                  ? AppColors.accentDashboard
-                                  : AppColors.textSecondary,
+                                  ? sem.brandPrimary
+                                  : sem.textSecondary,
                             ),
                             const SizedBox(width: AppSpacing.sm),
                             Expanded(
@@ -803,18 +812,18 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                                       ? FontWeight.w700
                                       : FontWeight.w600,
                                   color: isSelected
-                                      ? AppColors.accentDashboard
-                                      : AppColors.textPrimary,
+                                      ? sem.brandPrimary
+                                      : sem.textPrimary,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             if (isSelected)
-                              const Icon(
+                              Icon(
                                 Icons.chevron_right,
                                 size: 18.0,
-                                color: AppColors.accentDashboard,
+                                color: sem.brandPrimary,
                               ),
                           ],
                         ),
@@ -858,6 +867,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
     BuildContext context,
     SystemSettingsState state,
   ) {
+    final sem = context.sem;
     return Container(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.md,
@@ -865,9 +875,9 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
         AppSpacing.md,
         MediaQuery.of(context).padding.bottom + AppSpacing.xs,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -880,9 +890,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                     ? Icons.warning_amber_rounded
                     : Icons.check_circle_outline,
                 size: 16.0,
-                color: state.isDirty
-                    ? AppColors.statusWarningText
-                    : AppColors.statusSuccessText,
+                color: state.isDirty ? sem.warning.fg : sem.success.fg,
               ),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
@@ -892,9 +900,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                       : 'All settings saved',
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: state.isDirty
-                        ? AppColors.statusWarningText
-                        : AppColors.textMuted,
+                    color: state.isDirty ? sem.warning.fg : sem.textMuted,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -909,6 +915,12 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                 child: SizedBox(
                   height: 44.0,
                   child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: state.isDirty
+                          ? sem.textPrimary
+                          : sem.textMuted,
+                      side: BorderSide(color: sem.borderSubtle),
+                    ),
                     onPressed: state.isDirty ? _handleDiscard : null,
                     child: const Text(
                       'Discard Changes',
@@ -925,8 +937,12 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                     icon: const Icon(Icons.save, size: 16),
                     label: const Text('Save', style: TextStyle(fontSize: 12)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.accentDashboard,
-                      foregroundColor: AppColors.textOnPrimary,
+                      backgroundColor: state.isDirty
+                          ? sem.brandPrimary
+                          : sem.surfaceSunken,
+                      foregroundColor: state.isDirty
+                          ? sem.onBrand
+                          : sem.textMuted,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -1046,17 +1062,15 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
         Container(
           padding: const EdgeInsets.all(AppSpacing.sm),
           decoration: BoxDecoration(
-            color: AppColors.brandPrimary.withValues(alpha: 0.04),
+            color: context.sem.brandSoft,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(
-              color: AppColors.brandPrimary.withValues(alpha: 0.2),
-            ),
+            border: Border.all(color: context.sem.brandSoftBorder),
           ),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.admin_panel_settings_outlined,
-                color: AppColors.brandPrimary,
+                color: context.sem.brandSoftText,
                 size: 20.0,
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -1064,7 +1078,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                 child: Text(
                   'Supervisory Revocation Password (SecPd) authorizes fee receipt revocation and critical reversals. Never share this key with operators.',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textPrimary,
+                    color: context.sem.textPrimary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -1105,6 +1119,8 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                     icon: const Icon(Icons.key_outlined, size: 16),
                     label: const Text('Rotate Password'),
                     style: OutlinedButton.styleFrom(
+                      foregroundColor: context.sem.textPrimary,
+                      side: BorderSide(color: context.sem.borderSubtle),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14.0,
                         vertical: 12.0,
@@ -1144,6 +1160,8 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                       icon: const Icon(Icons.key_outlined, size: 16),
                       label: const Text('Rotate Password'),
                       style: OutlinedButton.styleFrom(
+                        foregroundColor: context.sem.textPrimary,
+                        side: BorderSide(color: context.sem.borderSubtle),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14.0,
                           vertical: 14.0,
@@ -1325,7 +1343,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
         Text(
           'Select active operating days for this campus:',
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: context.sem.textSecondary,
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -1337,13 +1355,13 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
             return FilterChip(
               label: Text(day),
               selected: isWorking,
-              selectedColor: AppColors.brandPrimary.withValues(alpha: 0.15),
-              checkmarkColor: AppColors.brandPrimary,
+              selectedColor: context.sem.brandSoft,
+              checkmarkColor: context.sem.brandPrimary,
               labelStyle: AppTypography.bodySmall.copyWith(
                 fontWeight: isWorking ? FontWeight.w700 : FontWeight.w500,
                 color: isWorking
-                    ? AppColors.brandPrimary
-                    : AppColors.textPrimary,
+                    ? context.sem.brandPrimary
+                    : context.sem.textPrimary,
               ),
               onSelected: (_) => notifier.toggleWorkingDay(day),
             );
@@ -1456,6 +1474,10 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
           children: [
             ElevatedButton(
               key: const ValueKey('school_logo_upload'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: context.sem.brandPrimary,
+                foregroundColor: context.sem.onBrand,
+              ),
               onPressed: () => notifier.uploadLogo(context),
               child: const Text('Upload Logo'),
             ),
@@ -1469,6 +1491,10 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                         .isNotEmpty))
               OutlinedButton(
                 key: const ValueKey('school_logo_remove'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: context.sem.danger.fg,
+                  side: BorderSide(color: context.sem.danger.border),
+                ),
                 onPressed: notifier.removeLogo,
                 child: const Text('Remove Logo'),
               ),
@@ -1615,7 +1641,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(s.infoMessage!),
-                              backgroundColor: AppColors.statusSuccessText,
+                              backgroundColor: context.sem.success.fg,
                             ),
                           );
                           backupNotifier.clearMessages();
@@ -1623,7 +1649,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(s.errorMessage!),
-                              backgroundColor: AppColors.statusErrorText,
+                              backgroundColor: context.sem.danger.fg,
                             ),
                           );
                           backupNotifier.clearMessages();
@@ -1686,21 +1712,21 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                         child: Text(
                           'No backups yet. Click Export Backup Now.',
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textMuted,
+                            color: context.sem.textMuted,
                           ),
                         ),
                       )
                     : Container(
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceRaised,
-                          border: Border.all(color: AppColors.borderDefault),
+                          color: context.sem.surfaceCard,
+                          border: Border.all(color: context.sem.borderSubtle),
                           borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                         child: ListView.separated(
                           itemCount: backupState.availableBackups.length,
-                          separatorBuilder: (_, __) => const Divider(
+                          separatorBuilder: (_, __) => Divider(
                             height: 1,
-                            color: AppColors.borderDefault,
+                            color: context.sem.borderSubtle,
                           ),
                           itemBuilder: (ctx, i) {
                             final name = backupState.availableBackups[i];
@@ -1737,21 +1763,21 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                         child: Text(
                           'No backups yet. Click Export Backup Now.',
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textMuted,
+                            color: context.sem.textMuted,
                           ),
                         ),
                       )
                     : Container(
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceRaised,
-                          border: Border.all(color: AppColors.borderDefault),
+                          color: context.sem.surfaceCard,
+                          border: Border.all(color: context.sem.borderSubtle),
                           borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                         child: ListView.separated(
                           itemCount: backupState.availableBackups.length,
-                          separatorBuilder: (_, __) => const Divider(
+                          separatorBuilder: (_, __) => Divider(
                             height: 1,
-                            color: AppColors.borderDefault,
+                            color: context.sem.borderSubtle,
                           ),
                           itemBuilder: (ctx, i) {
                             final name = backupState.availableBackups[i];
@@ -1850,9 +1876,9 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
         Container(
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
+            color: context.sem.surfaceSunken,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: context.sem.borderSubtle),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1870,6 +1896,9 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                 child: TextButton.icon(
                   icon: const Icon(Icons.refresh, size: 16),
                   label: const Text('Refresh'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: context.sem.brandPrimary,
+                  ),
                   onPressed: busy
                       ? null
                       : () async {
@@ -1896,7 +1925,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
           'Supabase URL',
           style: AppTypography.bodySmall.copyWith(
             fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary,
+            color: context.sem.textSecondary,
           ),
         ),
         const SizedBox(height: 4.0),
@@ -1917,7 +1946,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
           'Supabase Anon Key',
           style: AppTypography.bodySmall.copyWith(
             fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary,
+            color: context.sem.textSecondary,
           ),
         ),
         const SizedBox(height: 4.0),
@@ -1949,7 +1978,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
           'Device Node Block',
           style: AppTypography.bodySmall.copyWith(
             fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary,
+            color: context.sem.textSecondary,
           ),
         ),
         const SizedBox(height: 4.0),
@@ -1959,7 +1988,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
             value: nodeValue,
             isExpanded: true,
             isDense: true,
-            dropdownColor: AppColors.surfaceRaised,
+            dropdownColor: context.sem.surfaceCard,
             items: const [
               DropdownMenuItem(value: 'windows', child: Text('windows')),
               DropdownMenuItem(value: 'android_a', child: Text('android_a')),
@@ -1981,9 +2010,9 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
         Container(
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
+            color: context.sem.surfaceSunken,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: context.sem.borderSubtle),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2002,6 +2031,9 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                 child: TextButton.icon(
                   icon: const Icon(Icons.refresh, size: 16),
                   label: const Text('Refresh Stats'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: context.sem.brandPrimary,
+                  ),
                   onPressed: busy ? null : notifier.refreshSyncStats,
                 ),
               ),
@@ -2018,19 +2050,27 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
             OutlinedButton.icon(
               icon: const Icon(Icons.cloud_download_outlined, size: 16),
               label: Text(state.isForcePulling ? 'Pulling...' : 'Force Pull'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: context.sem.textPrimary,
+                side: BorderSide(color: context.sem.borderSubtle),
+              ),
               onPressed: busy ? null : notifier.forcePullAll,
             ),
             OutlinedButton.icon(
               icon: const Icon(Icons.cloud_upload_outlined, size: 16),
               label: Text(state.isForcePushing ? 'Pushing...' : 'Force Push'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: context.sem.textPrimary,
+                side: BorderSide(color: context.sem.borderSubtle),
+              ),
               onPressed: busy ? null : notifier.forcePushAll,
             ),
             FilledButton.icon(
               icon: const Icon(Icons.sync, size: 16),
               label: const Text('Sync Now'),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.brandPrimary,
-                foregroundColor: Colors.white,
+                backgroundColor: context.sem.brandPrimary,
+                foregroundColor: context.sem.onBrand,
               ),
               onPressed: busy
                   ? null
@@ -2093,9 +2133,9 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
         Container(
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
+            color: context.sem.surfaceSunken,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: context.sem.borderSubtle),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2124,6 +2164,9 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                 child: TextButton.icon(
                   icon: const Icon(Icons.refresh, size: 16),
                   label: const Text('Refresh Stats'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: context.sem.brandPrimary,
+                  ),
                   onPressed: busy
                       ? null
                       : () async {
@@ -2144,8 +2187,8 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
             icon: const Icon(Icons.sync, size: 16),
             label: const Text('Sync Now'),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.brandPrimary,
-              foregroundColor: Colors.white,
+              backgroundColor: context.sem.brandPrimary,
+              foregroundColor: context.sem.onBrand,
             ),
             onPressed: busy
                 ? null
@@ -2174,7 +2217,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
             label,
             style: AppTypography.bodySmall.copyWith(
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: context.sem.textSecondary,
             ),
           ),
         ),
@@ -2183,7 +2226,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
             value,
             style: AppTypography.monospace.copyWith(
               fontSize: 12.0,
-              color: AppColors.textPrimary,
+              color: context.sem.textPrimary,
             ),
           ),
         ),
@@ -2226,7 +2269,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(validation.failureReason ?? 'Invalid backup file'),
-          backgroundColor: AppColors.statusErrorText,
+          backgroundColor: context.sem.danger.fg,
         ),
       );
       return;
@@ -2236,35 +2279,53 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('Restore Database?'),
+        backgroundColor: context.sem.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: BorderSide(color: context.sem.borderSubtle),
+        ),
+        title: Text(
+          'Restore Database?',
+          style: AppTypography.h3.copyWith(color: context.sem.textPrimary),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'This will overwrite the current database with:',
-              style: AppTypography.bodySmall,
+              style: AppTypography.bodySmall.copyWith(
+                color: context.sem.textSecondary,
+              ),
             ),
             const SizedBox(height: 6),
             Text(
               candidatePath,
-              style: AppTypography.monospace.copyWith(fontSize: 12),
+              style: AppTypography.monospace.copyWith(
+                fontSize: 12,
+                color: context.sem.textPrimary,
+              ),
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'A pre-restore safety backup will be saved to:',
-              style: AppTypography.bodySmall,
+              style: AppTypography.bodySmall.copyWith(
+                color: context.sem.textSecondary,
+              ),
             ),
             const SizedBox(height: 6),
             Text(
               '${TenantStorage.resolveBackupsDisplayPath()}/pre_restore_<timestamp>.db',
-              style: AppTypography.monospace.copyWith(fontSize: 12),
+              style: AppTypography.monospace.copyWith(
+                fontSize: 12,
+                color: context.sem.textPrimary,
+              ),
             ),
             const SizedBox(height: 12),
             Text(
               'You will be logged out and must sign in again.',
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusWarningText,
+                color: context.sem.warning.fg,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -2272,13 +2333,17 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
         ),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: context.sem.textSecondary,
+            ),
             onPressed: () => Navigator.of(ctx).pop(false),
             child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.statusErrorText,
+              backgroundColor: context.sem.danger.solid,
+              foregroundColor: Colors.white,
             ),
             child: const Text('Restore & Log Out'),
           ),
@@ -2297,7 +2362,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(s.errorMessage ?? 'Restore failed'),
-          backgroundColor: AppColors.statusErrorText,
+          backgroundColor: context.sem.danger.fg,
         ),
       );
       backupNotifier.clearMessages();
@@ -2310,15 +2375,16 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
     BuildContext context,
     SystemSettingsState state,
   ) {
+    final sem = context.sem;
     return Container(
       height: 56.0,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: 8.0,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: Row(
         children: [
@@ -2328,23 +2394,23 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                 ? Icons.warning_amber_rounded
                 : Icons.check_circle_outline,
             size: 18.0,
-            color: state.isDirty
-                ? AppColors.statusWarningText
-                : AppColors.statusSuccessText,
+            color: state.isDirty ? sem.warning.fg : sem.success.fg,
           ),
           const SizedBox(width: AppSpacing.xs),
           Text(
             state.isDirty ? 'Unsaved changes pending' : 'All settings saved',
             style: AppTypography.bodySmall.copyWith(
               fontWeight: FontWeight.w600,
-              color: state.isDirty
-                  ? AppColors.statusWarningText
-                  : AppColors.textMuted,
+              color: state.isDirty ? sem.warning.fg : sem.textMuted,
             ),
           ),
           const Spacer(),
           // Action Buttons
           OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: state.isDirty ? sem.textPrimary : sem.textMuted,
+              side: BorderSide(color: sem.borderSubtle),
+            ),
             onPressed: state.isDirty ? _handleDiscard : null,
             child: const Text('Discard Changes (Esc)'),
           ),
@@ -2353,8 +2419,10 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
             icon: const Icon(Icons.save, size: 16),
             label: const Text('Save Settings (Ctrl+S)'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandPrimary,
-              foregroundColor: Colors.white,
+              backgroundColor: state.isDirty
+                  ? sem.brandPrimary
+                  : sem.surfaceSunken,
+              foregroundColor: state.isDirty ? sem.onBrand : sem.textMuted,
             ),
             onPressed: state.isDirty ? _handleSave : null,
           ),
@@ -2366,6 +2434,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
   // --- Helper Widgets ---
 
   Widget _buildSectionTitle(String title, String subtitle) {
+    final sem = context.sem;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -2374,13 +2443,13 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
           style: AppTypography.bodySmall.copyWith(
             fontWeight: FontWeight.w700,
             letterSpacing: 0.5,
-            color: AppColors.textPrimary,
+            color: sem.textPrimary,
           ),
         ),
         const SizedBox(height: 2.0),
         Text(
           subtitle,
-          style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+          style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
         ),
       ],
     );
@@ -2434,12 +2503,13 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
   }
 
   Widget _buildInfoCard(List<(String, String)> items, {bool stacked = false}) {
+    final sem = context.sem;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceSubtle,
+        color: sem.surfaceSunken,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         children: items.map((item) {
@@ -2447,14 +2517,14 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
             item.$1,
             style: AppTypography.bodySmall.copyWith(
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
           );
           final value = Text(
             item.$2,
             style: AppTypography.bodySmall.copyWith(
               fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
             ),
           );
           return Padding(
@@ -2538,11 +2608,12 @@ class _RotatePasswordModalState extends ConsumerState<_RotatePasswordModal> {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     return Dialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: sem.surfaceCard,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: const BorderSide(color: AppColors.borderDefault),
+        side: BorderSide(color: sem.borderSubtle),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460.0),
@@ -2555,11 +2626,7 @@ class _RotatePasswordModalState extends ConsumerState<_RotatePasswordModal> {
               // Header
               Row(
                 children: [
-                  const Icon(
-                    Icons.key_outlined,
-                    color: AppColors.brandPrimary,
-                    size: 22.0,
-                  ),
+                  Icon(Icons.key_outlined, color: sem.brandPrimary, size: 22.0),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
@@ -2567,12 +2634,17 @@ class _RotatePasswordModalState extends ConsumerState<_RotatePasswordModal> {
                       style: AppTypography.h3.copyWith(
                         fontWeight: FontWeight.w700,
                         fontSize: 15.0,
+                        color: sem.textPrimary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 18.0),
+                    icon: Icon(
+                      Icons.close,
+                      size: 18.0,
+                      color: sem.textSecondary,
+                    ),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
                     onPressed: () => Navigator.of(context).pop(),
@@ -2582,9 +2654,7 @@ class _RotatePasswordModalState extends ConsumerState<_RotatePasswordModal> {
               const SizedBox(height: 4.0),
               Text(
                 'Update the master key used to authorize fee voucher revocations and critical operations.',
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
-                ),
+                style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
               ),
               const SizedBox(height: AppSpacing.md),
 
@@ -2596,23 +2666,23 @@ class _RotatePasswordModalState extends ConsumerState<_RotatePasswordModal> {
                     vertical: 6.0,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.statusErrorBg,
+                    color: sem.danger.bg,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
-                    border: Border.all(color: AppColors.statusErrorText),
+                    border: Border.all(color: sem.danger.border),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.error_outline,
                         size: 16.0,
-                        color: AppColors.statusErrorText,
+                        color: sem.danger.fg,
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       Expanded(
                         child: Text(
                           _modalError!,
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.statusErrorText,
+                            color: sem.danger.fg,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -2683,6 +2753,10 @@ class _RotatePasswordModalState extends ConsumerState<_RotatePasswordModal> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: sem.textSecondary,
+                      side: BorderSide(color: sem.borderSubtle),
+                    ),
                     onPressed: _isSubmitting
                         ? null
                         : () => Navigator.of(context).pop(),
@@ -2691,17 +2765,17 @@ class _RotatePasswordModalState extends ConsumerState<_RotatePasswordModal> {
                   const SizedBox(width: AppSpacing.sm),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandPrimary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: sem.brandPrimary,
+                      foregroundColor: sem.onBrand,
                     ),
                     onPressed: _isSubmitting ? null : _submit,
                     child: _isSubmitting
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 16,
                             height: 16,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: sem.onBrand,
                             ),
                           )
                         : const Text('Update Password'),

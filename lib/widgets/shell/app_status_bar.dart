@@ -6,6 +6,7 @@ import '../../core/providers/dashboard_metrics_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
 import '../../core/providers/student_list_provider.dart';
 import '../../core/sync/sync_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/tenant_storage.dart';
 
@@ -34,13 +35,13 @@ class AppStatusBar extends ConsumerWidget {
           }
         : null;
 
+    final sem = context.sem;
+
     return Container(
       height: 28.0,
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceSubtle,
-        border: Border(
-          top: BorderSide(color: AppColors.borderDefault, width: 1.0),
-        ),
+      decoration: BoxDecoration(
+        color: sem.surfaceCanvas,
+        border: Border(top: BorderSide(color: sem.borderSubtle, width: 1.0)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -52,6 +53,7 @@ class AppStatusBar extends ConsumerWidget {
             padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
             child: compact
                 ? _buildCompactRow(
+                    context,
                     metadata,
                     metadataAsync.hasError,
                     syncState,
@@ -73,13 +75,13 @@ class AppStatusBar extends ConsumerWidget {
 
   /// Below 480px: DB status dot, shortened session chip, and a sync label.
   Widget _buildCompactRow(
+    BuildContext context,
     ShellMetadata metadata,
     bool hasError,
     SyncPushState? syncState,
   ) {
-    final dotColor = hasError
-        ? AppColors.statusErrorText
-        : AppColors.statusSuccessText;
+    final sem = context.sem;
+    final dotColor = hasError ? sem.danger.fg : sem.success.fg;
     final dbName = TenantStorage.resolveDbBaseName(metadata);
     final status = hasError ? 'Offline' : 'Online';
 
@@ -93,8 +95,8 @@ class AppStatusBar extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
-            border: Border.all(color: AppColors.borderDefault),
+            color: sem.surfaceCard,
+            border: Border.all(color: sem.borderSubtle),
             borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
           child: Text(
@@ -102,20 +104,20 @@ class AppStatusBar extends ConsumerWidget {
             maxLines: 1,
             style: AppTypography.monospace.copyWith(
               fontSize: 10.0,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
               fontWeight: FontWeight.w600,
             ),
           ),
         ),
         if (syncState != null) ...[
           const SizedBox(width: AppSpacing.xs),
-          Icon(Icons.circle, size: 8.0, color: _syncColor(syncState)),
+          Icon(Icons.circle, size: 8.0, color: _syncColor(sem, syncState)),
           const SizedBox(width: 4.0),
           Text(
             _compactSyncLabel(syncState),
             maxLines: 1,
             style: AppTypography.bodySmall.copyWith(
-              color: _syncColor(syncState),
+              color: _syncColor(sem, syncState),
               fontSize: 10.0,
               fontWeight: FontWeight.w600,
             ),
@@ -135,9 +137,8 @@ class AppStatusBar extends ConsumerWidget {
     required bool showShortcuts,
     required double maxLeftWidth,
   }) {
-    final dotColor = hasError
-        ? AppColors.statusErrorText
-        : AppColors.statusSuccessText;
+    final sem = context.sem;
+    final dotColor = hasError ? sem.danger.fg : sem.success.fg;
     final dbName = TenantStorage.resolveDbBaseName(metadata);
     final status = hasError ? 'Offline' : 'Online';
 
@@ -165,7 +166,7 @@ class AppStatusBar extends ConsumerWidget {
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                     fontSize: 11.0,
                   ),
                 ),
@@ -182,7 +183,7 @@ class AppStatusBar extends ConsumerWidget {
               softWrap: false,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
                 fontSize: 11.0,
               ),
             ),
@@ -192,7 +193,7 @@ class AppStatusBar extends ConsumerWidget {
         // 3. Sync status + manual trigger (F-5).
         if (syncState != null) ...[
           const SizedBox(width: AppSpacing.sm),
-          Icon(Icons.circle, size: 8.0, color: _syncColor(syncState)),
+          Icon(Icons.circle, size: 8.0, color: _syncColor(sem, syncState)),
           const SizedBox(width: 4.0),
           Flexible(
             child: Text(
@@ -201,7 +202,7 @@ class AppStatusBar extends ConsumerWidget {
               softWrap: false,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.bodySmall.copyWith(
-                color: _syncColor(syncState),
+                color: _syncColor(sem, syncState),
                 fontSize: 11.0,
                 fontWeight: FontWeight.w600,
               ),
@@ -215,7 +216,7 @@ class AppStatusBar extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               visualDensity: VisualDensity.compact,
-              foregroundColor: AppColors.brandPrimary,
+              foregroundColor: sem.brandPrimary,
             ),
             child: Text(
               'Sync Now',
@@ -232,13 +233,9 @@ class AppStatusBar extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 1.0,
-                height: 12.0,
-                color: AppColors.borderDefault,
-              ),
+              Container(width: 1.0, height: 12.0, color: sem.borderSubtle),
               const SizedBox(width: AppSpacing.xs),
-              const Flexible(
+              Flexible(
                 child: Text.rich(
                   TextSpan(
                     children: [
@@ -247,7 +244,7 @@ class AppStatusBar extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 11.0,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF1E3A8A),
+                          color: sem.brandSoftText,
                         ),
                       ),
                       TextSpan(
@@ -255,7 +252,7 @@ class AppStatusBar extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 11.0,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                       ),
                     ],
@@ -283,17 +280,17 @@ class AppStatusBar extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.keyboard_outlined,
                     size: 14.0,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                   const SizedBox(width: 4.0),
                   Text(
                     '? Shortcuts',
                     style: AppTypography.monospace.copyWith(
                       fontSize: 11.0,
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -305,111 +302,113 @@ class AppStatusBar extends ConsumerWidget {
       ],
     );
   }
+}
 
-  /// Full-row label. Only `ConnectivityResult.none` is offline; null (not
-  /// checked yet) is treated as online.
-  String _syncLabel(SyncPushState state) {
-    if (state.isPushing || state.isPulling) return 'Syncing...';
-    if (state.connectivity == ConnectivityResult.none) return 'Offline Mode';
-    return 'Online - Synced';
+/// Full-row label. Only `ConnectivityResult.none` is offline; null (not
+/// checked yet) is treated as online.
+String _syncLabel(SyncPushState state) {
+  if (state.isPushing || state.isPulling) return 'Syncing...';
+  if (state.connectivity == ConnectivityResult.none) return 'Offline Mode';
+  return 'Online - Synced';
+}
+
+/// Compact-row label (<480px), short enough to fit beside the session chip.
+String _compactSyncLabel(SyncPushState state) {
+  if (state.isPushing || state.isPulling) return 'Syncing';
+  if (state.connectivity == ConnectivityResult.none) return 'Offline';
+  return 'Synced';
+}
+
+Color _syncColor(AppSemanticColors sem, SyncPushState state) {
+  if (state.isPushing || state.isPulling) return sem.info.fg;
+  if (state.connectivity == ConnectivityResult.none) {
+    return sem.danger.fg;
   }
+  return sem.success.fg;
+}
 
-  /// Compact-row label (<480px), short enough to fit beside the session chip.
-  String _compactSyncLabel(SyncPushState state) {
-    if (state.isPushing || state.isPulling) return 'Syncing';
-    if (state.connectivity == ConnectivityResult.none) return 'Offline';
-    return 'Synced';
-  }
+/// Shortens `2017-2018` -> `17-18` and `2026-27` -> `26-27`.
+String _shortSessionYear(String sessionYear) {
+  final value = sessionYear.trim();
+  if (value.isEmpty) return '--';
 
-  Color _syncColor(SyncPushState state) {
-    if (state.isPushing || state.isPulling) return AppColors.statusInfoText;
-    if (state.connectivity == ConnectivityResult.none) {
-      return AppColors.statusErrorText;
+  final parts = value.split('-');
+  if (parts.length >= 2) {
+    final start = parts.first;
+    final end = parts[1];
+    final startShort = start.length >= 2
+        ? start.substring(start.length - 2)
+        : start;
+    final endShort = end.length >= 2 ? end.substring(end.length - 2) : end;
+    if (startShort.isNotEmpty && endShort.isNotEmpty) {
+      return '$startShort-$endShort';
     }
-    return AppColors.statusSuccessText;
   }
 
-  /// Shortens `2017-2018` -> `17-18` and `2026-27` -> `26-27`.
-  String _shortSessionYear(String sessionYear) {
-    final value = sessionYear.trim();
-    if (value.isEmpty) return '--';
+  return value.length <= 5 ? value : value.substring(value.length - 5);
+}
 
-    final parts = value.split('-');
-    if (parts.length >= 2) {
-      final start = parts.first;
-      final end = parts[1];
-      final startShort = start.length >= 2
-          ? start.substring(start.length - 2)
-          : start;
-      final endShort = end.length >= 2 ? end.substring(end.length - 2) : end;
-      if (startShort.isNotEmpty && endShort.isNotEmpty) {
-        return '$startShort-$endShort';
-      }
-    }
-
-    return value.length <= 5 ? value : value.substring(value.length - 5);
-  }
-
-  void _showShortcutsDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surfaceRaised,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
-        title: Row(
-          children: [
-            const Icon(
-              Icons.keyboard_outlined,
-              color: AppColors.brandPrimary,
-              size: 22.0,
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            Text(
-              'Keyboard Shortcuts Reference',
-              style: AppTypography.h2.copyWith(color: AppColors.textPrimary),
-            ),
-          ],
-        ),
-        content: const SizedBox(
-          width: 420.0,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _ShortcutRow(
-                keys: 'Ctrl + N / Cmd + N',
-                action: 'New Student / New Record',
-              ),
-              _ShortcutRow(
-                keys: 'Ctrl + K / Cmd + K',
-                action: 'Global Search Palette',
-              ),
-              _ShortcutRow(
-                keys: 'Ctrl + S / Cmd + S',
-                action: 'Save Active Form',
-              ),
-              _ShortcutRow(
-                keys: 'Ctrl + P / Cmd + P',
-                action: 'Print / Export PDF Preview',
-              ),
-              _ShortcutRow(keys: 'F2', action: 'Inline Row Edit in Data Grids'),
-              _ShortcutRow(
-                keys: 'Escape',
-                action: 'Dismiss Dialog / Clear Search',
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+void _showShortcutsDialog(BuildContext context) {
+  final sem = context.sem;
+  showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      backgroundColor: sem.surfaceCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(color: sem.borderSubtle),
+      ),
+      title: Row(
+        children: [
+          Icon(Icons.keyboard_outlined, color: sem.brandPrimary, size: 22.0),
+          const SizedBox(width: AppSpacing.xs),
+          Text(
+            'Keyboard Shortcuts Reference',
+            style: AppTypography.h2.copyWith(color: sem.textPrimary),
           ),
         ],
       ),
-    );
-  }
+      content: const SizedBox(
+        width: 420.0,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _ShortcutRow(
+              keys: 'Ctrl + N / Cmd + N',
+              action: 'New Student / New Record',
+            ),
+            _ShortcutRow(
+              keys: 'Ctrl + K / Cmd + K',
+              action: 'Global Search Palette',
+            ),
+            _ShortcutRow(
+              keys: 'Ctrl + S / Cmd + S',
+              action: 'Save Active Form',
+            ),
+            _ShortcutRow(
+              keys: 'Ctrl + P / Cmd + P',
+              action: 'Print / Export PDF Preview',
+            ),
+            _ShortcutRow(keys: 'F2', action: 'Inline Row Edit in Data Grids'),
+            _ShortcutRow(
+              keys: 'Escape',
+              action: 'Dismiss Dialog / Clear Search',
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: sem.brandPrimary,
+            foregroundColor: sem.onBrand,
+          ),
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Close'),
+        ),
+      ],
+    ),
+  );
 }
 
 class _ShortcutRow extends StatelessWidget {
@@ -420,6 +419,7 @@ class _ShortcutRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6.0),
       child: Row(
@@ -427,15 +427,15 @@ class _ShortcutRow extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
             decoration: BoxDecoration(
-              color: AppColors.surfaceSubtle,
-              border: Border.all(color: AppColors.borderDefault),
+              color: sem.surfaceSunken,
+              border: Border.all(color: sem.borderSubtle),
               borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Text(
               keys,
               style: AppTypography.monospace.copyWith(
                 fontSize: 11.0,
-                color: AppColors.brandPrimary,
+                color: sem.brandPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -444,9 +444,7 @@ class _ShortcutRow extends StatelessWidget {
           Expanded(
             child: Text(
               action,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textPrimary,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textPrimary),
             ),
           ),
         ],

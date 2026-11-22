@@ -6,6 +6,7 @@ import '../core/providers/billing_config_provider.dart';
 import '../core/providers/subscription_provider.dart';
 import '../core/services/billing_config_service.dart';
 import '../core/services/subscription_service.dart';
+import '../core/theme/app_semantic_colors.dart';
 import '../core/theme/app_theme_tokens.dart';
 import '../core/utils/tenant_storage.dart';
 
@@ -21,18 +22,24 @@ Future<void> showSubscriptionRenewalDialog(
   );
   final whatsAppUrl =
       'https://wa.me/${billingConfig.whatsappDigits}?text=$message';
+  final sem = context.sem;
 
   return showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Row(
+      backgroundColor: sem.surfaceCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: BorderSide(color: sem.borderSubtle),
+      ),
+      title: Row(
         children: [
-          Icon(Icons.verified_outlined, color: AppColors.brandPrimary),
-          SizedBox(width: AppSpacing.sm),
+          Icon(Icons.verified_outlined, color: sem.brandPrimary),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               'ByteWave Subscription Renewal',
-              style: AppTypography.h3,
+              style: AppTypography.h3.copyWith(color: sem.textPrimary),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -49,7 +56,7 @@ Future<void> showSubscriptionRenewalDialog(
                 'Manual Pakistan Payment Instructions',
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -59,25 +66,26 @@ Future<void> showSubscriptionRenewalDialog(
                     ? billingConfig.instructions!.trim()
                     : 'ByteWave operates on a Pakistan-first manual payment model (no credit card or recurring auto-debit required). Renewals are processed same-day by the operator.',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
               Container(
                 padding: const EdgeInsets.all(AppSpacing.sm),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
+                  color: sem.surfaceSunken,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildRenewalRow('School Tenant ID', tenantId),
+                    _buildRenewalRow(sem, 'School Tenant ID', tenantId),
                     if (billingConfig.raastId != null &&
                         billingConfig.raastId!.trim().isNotEmpty) ...[
                       const SizedBox(height: 4.0),
                       _buildRenewalRow(
+                        sem,
                         'Raast ID / IBFT',
                         billingConfig.raastId!.trim(),
                       ),
@@ -86,6 +94,7 @@ Future<void> showSubscriptionRenewalDialog(
                         billingConfig.bankName!.trim().isNotEmpty) ...[
                       const SizedBox(height: 4.0),
                       _buildRenewalRow(
+                        sem,
                         (billingConfig.accountNumber != null &&
                                 billingConfig.accountNumber!.trim().isNotEmpty)
                             ? 'Bank Name'
@@ -97,6 +106,7 @@ Future<void> showSubscriptionRenewalDialog(
                         billingConfig.accountTitle!.trim().isNotEmpty) ...[
                       const SizedBox(height: 4.0),
                       _buildRenewalRow(
+                        sem,
                         'Account Title',
                         billingConfig.accountTitle!.trim(),
                       ),
@@ -105,6 +115,7 @@ Future<void> showSubscriptionRenewalDialog(
                         billingConfig.accountNumber!.trim().isNotEmpty) ...[
                       const SizedBox(height: 4.0),
                       _buildRenewalRow(
+                        sem,
                         'Account Number',
                         billingConfig.accountNumber!.trim(),
                       ),
@@ -112,14 +123,14 @@ Future<void> showSubscriptionRenewalDialog(
                     if (billingConfig.iban != null &&
                         billingConfig.iban!.trim().isNotEmpty) ...[
                       const SizedBox(height: 4.0),
-                      _buildRenewalRow('IBAN', billingConfig.iban!.trim()),
+                      _buildRenewalRow(sem, 'IBAN', billingConfig.iban!.trim()),
                     ],
                     if (billingConfig.easypaisa != null &&
                         billingConfig.easypaisa!.trim().isNotEmpty &&
-                        billingConfig.easypaisa ==
-                            billingConfig.jazzcash) ...[
+                        billingConfig.easypaisa == billingConfig.jazzcash) ...[
                       const SizedBox(height: 4.0),
                       _buildRenewalRow(
+                        sem,
                         'Easypaisa / JazzCash',
                         billingConfig.easypaisa!.trim(),
                       ),
@@ -128,6 +139,7 @@ Future<void> showSubscriptionRenewalDialog(
                           billingConfig.easypaisa!.trim().isNotEmpty) ...[
                         const SizedBox(height: 4.0),
                         _buildRenewalRow(
+                          sem,
                           'Easypaisa',
                           billingConfig.easypaisa!.trim(),
                         ),
@@ -136,6 +148,7 @@ Future<void> showSubscriptionRenewalDialog(
                           billingConfig.jazzcash!.trim().isNotEmpty) ...[
                         const SizedBox(height: 4.0),
                         _buildRenewalRow(
+                          sem,
                           'JazzCash',
                           billingConfig.jazzcash!.trim(),
                         ),
@@ -144,6 +157,7 @@ Future<void> showSubscriptionRenewalDialog(
                     if (billingConfig.whatsapp.trim().isNotEmpty) ...[
                       const SizedBox(height: 4.0),
                       _buildRenewalRow(
+                        sem,
                         'WhatsApp Support',
                         billingConfig.whatsapp.trim(),
                       ),
@@ -156,7 +170,7 @@ Future<void> showSubscriptionRenewalDialog(
                 'Verification Step:',
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.brandPrimary,
+                  color: sem.brandPrimary,
                 ),
               ),
               const SizedBox(height: 2.0),
@@ -164,7 +178,7 @@ Future<void> showSubscriptionRenewalDialog(
                 'After transferring the renewal fee, share a screenshot of the payment receipt along with your School Tenant ID ($tenantId) on WhatsApp to activate cloud sync immediately.',
                 style: AppTypography.bodySmall.copyWith(
                   fontSize: 11.0,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
             ],
@@ -173,10 +187,15 @@ Future<void> showSubscriptionRenewalDialog(
       ),
       actions: [
         TextButton(
+          style: TextButton.styleFrom(foregroundColor: sem.textSecondary),
           onPressed: () => Navigator.of(ctx).pop(),
           child: const Text('Close'),
         ),
         FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: sem.brandPrimary,
+            foregroundColor: sem.onBrand,
+          ),
           onPressed: () async {
             final uri = Uri.parse(whatsAppUrl);
             if (await canLaunchUrl(uri)) {
@@ -191,7 +210,7 @@ Future<void> showSubscriptionRenewalDialog(
   );
 }
 
-Widget _buildRenewalRow(String label, String value) {
+Widget _buildRenewalRow(AppSemanticColors sem, String label, String value) {
   return Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -201,7 +220,7 @@ Widget _buildRenewalRow(String label, String value) {
           label,
           style: AppTypography.label.copyWith(
             fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
           ),
         ),
       ),
@@ -210,7 +229,7 @@ Widget _buildRenewalRow(String label, String value) {
           value,
           style: AppTypography.monospace.copyWith(
             fontSize: 11.5,
-            color: AppColors.textPrimary,
+            color: sem.textPrimary,
           ),
         ),
       ),
@@ -231,15 +250,12 @@ class SubscriptionBanner extends ConsumerWidget {
     }
 
     final isGrace = subState.status == SubscriptionStatus.grace;
-    final bgColor = isGrace
-        ? AppColors.statusWarningBg
-        : AppColors.statusErrorBg;
-    final borderColor = isGrace
-        ? AppColors.statusWarningBorder
-        : AppColors.statusErrorBorder;
-    final textColor = isGrace
-        ? AppColors.statusWarningText
-        : AppColors.statusErrorText;
+    final sem = context.sem;
+    final tone = isGrace ? sem.warning : sem.danger;
+    final bgColor = tone.bg;
+    final borderColor = tone.border;
+    final textColor = tone.fg;
+    final buttonBg = tone.solid;
     final iconData = isGrace
         ? Icons.warning_amber_rounded
         : Icons.error_outline_rounded;
@@ -300,9 +316,7 @@ class SubscriptionBanner extends ConsumerWidget {
                   alignment: Alignment.centerRight,
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: isGrace
-                          ? AppColors.statusWarningBorder
-                          : AppColors.statusErrorBorder,
+                      backgroundColor: buttonBg,
                       foregroundColor: Colors.white,
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -349,9 +363,7 @@ class SubscriptionBanner extends ConsumerWidget {
               const SizedBox(width: AppSpacing.sm),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: isGrace
-                      ? AppColors.statusWarningBorder
-                      : AppColors.statusErrorBorder,
+                  backgroundColor: buttonBg,
                   foregroundColor: Colors.white,
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 12),

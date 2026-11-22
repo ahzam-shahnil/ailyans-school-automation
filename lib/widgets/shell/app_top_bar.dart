@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/db/database.dart';
 import '../../core/providers/session_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/tenant_storage.dart';
 import '../../screens/login/change_password_dialog.dart';
@@ -121,13 +122,13 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
       return _buildMobileBar(context, ref, metadata, session, breadcrumb);
     }
 
+    final sem = context.sem;
+
     return Container(
       height: 64.0,
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(
-          bottom: BorderSide(color: AppColors.borderDefault, width: 1.0),
-        ),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(bottom: BorderSide(color: sem.borderSubtle, width: 1.0)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -271,7 +272,9 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
 
     // 6. Library specific sub-routes
     if (path == '/library/new') return 'New Book';
-    if (path.startsWith('/library/') && path != '/library') return 'Book Profile';
+    if (path.startsWith('/library/') && path != '/library') {
+      return 'Book Profile';
+    }
     if (path.startsWith('/library')) return 'Library';
 
     // 7. System specific sub-routes
@@ -287,13 +290,14 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
     return TenantStorage.resolveShortBrand(metadata, forTopBar: true);
   }
 
-  Widget _buildMobileSessionChip(String sessionYear) {
+  Widget _buildMobileSessionChip(BuildContext context, String sessionYear) {
+    final sem = context.sem;
     return Container(
       height: 26,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        color: AppColors.statusInfoBg,
-        border: Border.all(color: AppColors.statusInfoBorder),
+        color: sem.info.bg,
+        border: Border.all(color: sem.info.border),
         borderRadius: BorderRadius.circular(AppRadius.full),
       ),
       alignment: Alignment.center,
@@ -305,7 +309,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
         style: AppTypography.monospace.copyWith(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: AppColors.statusInfoText,
+          color: sem.info.fg,
         ),
       ),
     );
@@ -319,14 +323,13 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
     UserSession? session,
     String breadcrumb,
   ) {
+    final sem = context.sem;
     return Container(
       height: 64.0,
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(
-          bottom: BorderSide(color: AppColors.borderDefault, width: 1.0),
-        ),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(bottom: BorderSide(color: sem.borderSubtle, width: 1.0)),
       ),
       child: Row(
         children: [
@@ -335,7 +338,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
             height: 48.0,
             child: IconButton(
               icon: const Icon(Icons.menu),
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
               tooltip: 'Open navigation menu',
               visualDensity: VisualDensity.compact,
               onPressed: () => Scaffold.maybeOf(context)?.openDrawer(),
@@ -350,9 +353,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
               maxLines: 1,
               softWrap: false,
               overflow: TextOverflow.ellipsis,
-              style: AppTypography.h3.copyWith(
-                color: AppColors.textPrimary,
-              ),
+              style: AppTypography.h3.copyWith(color: sem.textPrimary),
             ),
           ),
 
@@ -361,7 +362,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
             height: 48.0,
             child: IconButton(
               icon: const Icon(Icons.search),
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
               tooltip: 'Search',
               visualDensity: VisualDensity.compact,
               onPressed: () {
@@ -373,7 +374,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
           ),
           const SizedBox(width: AppSpacing.xxs),
 
-          _buildMobileSessionChip(metadata.sessionYear),
+          _buildMobileSessionChip(context, metadata.sessionYear),
           const SizedBox(width: AppSpacing.xxs),
 
           _buildUserMenu(context, ref, session, showUserText: false),
@@ -390,12 +391,13 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
     required bool showBranchLabel,
     required bool showBreadcrumb,
   }) {
+    final sem = context.sem;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
           icon: const Icon(Icons.menu, size: 20.0),
-          color: AppColors.textPrimary,
+          color: sem.textPrimary,
           tooltip: 'Toggle Sidebar',
           visualDensity: VisualDensity.compact,
           onPressed: () {
@@ -423,9 +425,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
               breadcrumb,
               maxLines: 1,
               softWrap: false,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -438,11 +438,12 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
     BuildContext context, {
     required bool showShortcutHint,
   }) {
+    final sem = context.sem;
     return Container(
       height: 38.0,
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.borderDefault),
+        color: sem.surfaceSunken,
+        border: Border.all(color: sem.borderSubtle),
         borderRadius: BorderRadius.circular(AppRadius.full),
       ),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
@@ -456,7 +457,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
 
           return Row(
             children: [
-              const Icon(Icons.search, size: 18.0, color: AppColors.textMuted),
+              Icon(Icons.search, size: 18.0, color: sem.textMuted),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: TextField(
@@ -471,14 +472,14 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
                     }
                   },
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                   decoration: InputDecoration(
                     hintText: showHint
                         ? 'Search students, staff, vouchers...'
                         : null,
                     hintStyle: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textMuted,
+                      color: sem.textMuted,
                     ),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
@@ -496,8 +497,8 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
                     vertical: 2.0,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceSubtle,
-                    border: Border.all(color: AppColors.borderDefault),
+                    color: sem.surfaceCanvas,
+                    border: Border.all(color: sem.borderSubtle),
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                   child: Text(
@@ -505,7 +506,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
                     maxLines: 1,
                     style: AppTypography.monospace.copyWith(
                       fontSize: 10.0,
-                      color: AppColors.textMuted,
+                      color: sem.textMuted,
                     ),
                   ),
                 ),
@@ -525,6 +526,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
     required bool showBell,
     required bool showDivider,
   }) {
+    final sem = context.sem;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -535,14 +537,14 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
             vertical: 4.0,
           ),
           decoration: BoxDecoration(
-            color: AppColors.statusInfoBg,
-            border: Border.all(color: AppColors.statusInfoBorder),
+            color: sem.info.bg,
+            border: Border.all(color: sem.info.border),
             borderRadius: BorderRadius.circular(AppRadius.full),
           ),
           child: Text(
             metadata.sessionYear,
             style: AppTypography.label.copyWith(
-              color: AppColors.statusInfoText,
+              color: sem.info.fg,
               fontSize: 12.0,
             ),
           ),
@@ -554,19 +556,19 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
         if (showBell)
           IconButton(
             icon: const Icon(Icons.notifications_none_outlined, size: 20.0),
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
             tooltip: 'Notifications',
             visualDensity: VisualDensity.compact,
             onPressed: () {},
           ),
 
         if (showDivider)
-          const SizedBox(
+          SizedBox(
             height: 24.0,
             child: VerticalDivider(
               width: AppSpacing.md,
               thickness: 1.0,
-              color: AppColors.borderDefault,
+              color: sem.borderSubtle,
             ),
           ),
 
@@ -582,16 +584,17 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
     UserSession? session, {
     required bool showUserText,
   }) {
+    final sem = context.sem;
     final userName = session?.user.name ?? 'Guest User';
     final userDesig = session?.user.designation ?? 'Operator';
     final initials = _getInitials(userName);
 
     return PopupMenuButton<String>(
       offset: const Offset(0, 48),
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(color: AppColors.borderDefault),
+        side: BorderSide(color: sem.borderSubtle),
       ),
       onSelected: (value) {
         if (value == 'logout') {
@@ -615,45 +618,39 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
             children: [
               Text(
                 userName,
-                style: AppTypography.label.copyWith(
-                  color: AppColors.textPrimary,
-                ),
+                style: AppTypography.label.copyWith(color: sem.textPrimary),
               ),
               Text(
                 userDesig,
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
-                ),
+                style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
               ),
             ],
           ),
         ),
         const PopupMenuDivider(),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'profile',
           child: Row(
             children: [
-              Icon(
-                Icons.person_outline,
-                size: 18.0,
-                color: AppColors.textSecondary,
+              Icon(Icons.person_outline, size: 18.0, color: sem.textSecondary),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                'Profile Information',
+                style: AppTypography.bodySmall.copyWith(color: sem.textPrimary),
               ),
-              SizedBox(width: AppSpacing.xs),
-              Text('Profile Information', style: AppTypography.bodySmall),
             ],
           ),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'change_password',
           child: Row(
             children: [
-              Icon(
-                Icons.lock_outline,
-                size: 18.0,
-                color: AppColors.textSecondary,
+              Icon(Icons.lock_outline, size: 18.0, color: sem.textSecondary),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                'Change Password',
+                style: AppTypography.bodySmall.copyWith(color: sem.textPrimary),
               ),
-              SizedBox(width: AppSpacing.xs),
-              Text('Change Password', style: AppTypography.bodySmall),
             ],
           ),
         ),
@@ -662,16 +659,12 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
           value: 'logout',
           child: Row(
             children: [
-              const Icon(
-                Icons.logout,
-                size: 18.0,
-                color: AppColors.statusErrorText,
-              ),
+              Icon(Icons.logout, size: 18.0, color: sem.danger.fg),
               const SizedBox(width: AppSpacing.xs),
               Text(
                 'Sign Out',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.statusErrorText,
+                  color: sem.danger.fg,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -684,11 +677,11 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
               children: [
                 CircleAvatar(
                   radius: 16.0,
-                  backgroundColor: AppColors.brandPrimary,
+                  backgroundColor: sem.brandPrimary,
                   child: Text(
                     initials,
                     style: AppTypography.label.copyWith(
-                      color: AppColors.surfaceRaised,
+                      color: sem.onBrand,
                       fontSize: 12.0,
                     ),
                   ),
@@ -701,22 +694,22 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
                     Text(
                       userName,
                       style: AppTypography.label.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                     ),
                     Text(
                       userDesig,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                         fontSize: 10.0,
                       ),
                     ),
                   ],
                 ),
-                const Icon(
+                Icon(
                   Icons.arrow_drop_down,
                   size: 18.0,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ],
             )
@@ -726,11 +719,11 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
               child: Center(
                 child: CircleAvatar(
                   radius: 16.0,
-                  backgroundColor: AppColors.brandPrimary,
+                  backgroundColor: sem.brandPrimary,
                   child: Text(
                     initials,
                     style: AppTypography.label.copyWith(
-                      color: AppColors.surfaceRaised,
+                      color: sem.onBrand,
                       fontSize: 12.0,
                     ),
                   ),
@@ -855,6 +848,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
         (branches.isNotEmpty
             ? (branches.first['BranchName'] as String? ?? metadata.branchName)
             : metadata.branchName);
+    final sem = context.sem;
 
     // If 1 or 0 branches: read-only chip with tooltip, no arrow
     if (branches.length <= 1) {
@@ -868,17 +862,17 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
             vertical: 6.0,
           ),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
-            border: Border.all(color: AppColors.borderDefault),
+            color: sem.surfaceSunken,
+            border: Border.all(color: sem.borderSubtle),
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.location_on_outlined,
                 size: 15.0,
-                color: AppColors.brandPrimary,
+                color: sem.brandPrimary,
               ),
               if (showLabel) ...[
                 const SizedBox(width: 4.0),
@@ -896,7 +890,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
                     maxLines: 1,
                     softWrap: false,
                     style: AppTypography.label.copyWith(
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                       fontSize: 12.0,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -913,10 +907,10 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
     return PopupMenuButton<String>(
       offset: const Offset(0, 36),
       tooltip: 'Switch Branch',
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(color: AppColors.borderDefault),
+        side: BorderSide(color: sem.borderSubtle),
       ),
       onSelected: (branchName) {
         ref.read(currentBranchProvider.notifier).state = branchName;
@@ -931,18 +925,14 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
               Icon(
                 isSelected ? Icons.check : Icons.business_outlined,
                 size: 16.0,
-                color: isSelected
-                    ? AppColors.brandPrimary
-                    : AppColors.textSecondary,
+                color: isSelected ? sem.brandPrimary : sem.textSecondary,
               ),
               const SizedBox(width: 8.0),
               Text(
                 bName,
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.normal,
-                  color: isSelected
-                      ? AppColors.brandPrimary
-                      : AppColors.textPrimary,
+                  color: isSelected ? sem.brandPrimary : sem.textPrimary,
                 ),
               ),
             ],
@@ -955,17 +945,17 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
           vertical: 6.0,
         ),
         decoration: BoxDecoration(
-          color: AppColors.surfaceSubtle,
-          border: Border.all(color: AppColors.borderDefault),
+          color: sem.surfaceSunken,
+          border: Border.all(color: sem.borderSubtle),
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.location_on_outlined,
               size: 15.0,
-              color: AppColors.brandPrimary,
+              color: sem.brandPrimary,
             ),
             if (showLabel) ...[
               const SizedBox(width: 4.0),
@@ -983,7 +973,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
                   maxLines: 1,
                   softWrap: false,
                   style: AppTypography.label.copyWith(
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                     fontSize: 12.0,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -991,11 +981,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
               ),
             ],
             const SizedBox(width: 2.0),
-            const Icon(
-              Icons.arrow_drop_down,
-              size: 16.0,
-              color: AppColors.textSecondary,
-            ),
+            Icon(Icons.arrow_drop_down, size: 16.0, color: sem.textSecondary),
           ],
         ),
       ),
@@ -1005,6 +991,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
   void _showProfileDialog(BuildContext context, UserSession? session) {
     final user = session?.user;
     if (user == null) return;
+    final sem = context.sem;
 
     final roleLabel = user.userLevel == 1
         ? 'Admin (Level 1)'
@@ -1015,8 +1002,10 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        backgroundColor: sem.surfaceCard,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
+          side: BorderSide(color: sem.borderSubtle),
         ),
         titlePadding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
         contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
@@ -1026,19 +1015,18 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
             Container(
               padding: const EdgeInsets.all(8.0),
               decoration: BoxDecoration(
-                color: AppColors.brandPrimary.withValues(alpha: 0.1),
+                color: sem.brandSoft,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.person,
-                size: 20.0,
-                color: AppColors.brandPrimary,
-              ),
+              child: Icon(Icons.person, size: 20.0, color: sem.brandSoftText),
             ),
             const SizedBox(width: 12.0),
             Text(
               'Profile Information',
-              style: AppTypography.h2.copyWith(fontWeight: FontWeight.w700),
+              style: AppTypography.h2.copyWith(
+                fontWeight: FontWeight.w700,
+                color: sem.textPrimary,
+              ),
             ),
           ],
         ),
@@ -1048,39 +1036,49 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildProfileRow('Account Name:', user.name, isBold: true),
-              _buildProfileRow('Designation:', user.designation ?? '-'),
+              _buildProfileRow(sem, 'Account Name:', user.name, isBold: true),
+              _buildProfileRow(sem, 'Designation:', user.designation ?? '-'),
               _buildProfileRow(
+                sem,
                 'National CNIC:',
                 user.cnic ?? '-',
                 isMono: true,
               ),
-              _buildProfileRow('Branch:', user.branch ?? '-'),
+              _buildProfileRow(sem, 'Branch:', user.branch ?? '-'),
               _buildProfileRow(
+                sem,
                 'Primary Mobile:',
                 user.mobile1 ?? '-',
                 isMono: true,
               ),
               _buildProfileRow(
+                sem,
                 'Secondary Mobile:',
                 user.mobile2 ?? '-',
                 isMono: true,
               ),
-              _buildProfileRow('Residential Address:', user.address ?? '-'),
-              _buildProfileRow('User Role Level:', roleLabel),
               _buildProfileRow(
+                sem,
+                'Residential Address:',
+                user.address ?? '-',
+              ),
+              _buildProfileRow(sem, 'User Role Level:', roleLabel),
+              _buildProfileRow(
+                sem,
                 'Account Status:',
                 user.isActive ? 'Active' : 'Inactive',
-                statusColor: user.isActive
-                    ? AppColors.statusSuccessText
-                    : AppColors.textMuted,
+                statusColor: user.isActive ? sem.success.fg : sem.textMuted,
               ),
-              _buildProfileRow('Remarks:', user.remarks ?? '-'),
+              _buildProfileRow(sem, 'Remarks:', user.remarks ?? '-'),
             ],
           ),
         ),
         actions: [
           OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: sem.textPrimary,
+              side: BorderSide(color: sem.borderSubtle),
+            ),
             onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('Close'),
           ),
@@ -1088,8 +1086,8 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
             icon: const Icon(Icons.lock_reset, size: 16),
             label: const Text('Change Password'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandPrimary,
-              foregroundColor: Colors.white,
+              backgroundColor: sem.brandPrimary,
+              foregroundColor: sem.onBrand,
             ),
             onPressed: () {
               Navigator.of(ctx).pop();
@@ -1102,6 +1100,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
   }
 
   Widget _buildProfileRow(
+    AppSemanticColors sem,
     String label,
     String value, {
     bool isBold = false,
@@ -1119,7 +1118,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
               label,
               style: AppTypography.bodySmall.copyWith(
                 fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
               ),
             ),
           ),
@@ -1132,7 +1131,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
                         fontWeight: isBold
                             ? FontWeight.w700
                             : FontWeight.normal,
-                        color: statusColor ?? AppColors.textPrimary,
+                        color: statusColor ?? sem.textPrimary,
                       ),
             ),
           ),

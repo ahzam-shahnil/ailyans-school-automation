@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers/session_provider.dart';
-import '../../core/theme/app_theme_tokens.dart';
+import '../../core/theme/app_semantic_colors.dart';
 
 /// Phase G-2 — Mobile 4-tab BottomNavigationBar (<600px).
 /// RBAC-filtered via session.allowedObjIds.
@@ -86,10 +86,12 @@ class MobileBottomNav extends ConsumerWidget {
     // already gives every tab an Expanded, full-height (56dp >= 48dp Material
     // minimum), opaque hit-test area, so no per-tab InkWell wrapping is
     // needed and no sibling widget can intercept taps.
+    final sem = context.sem;
+
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: SafeArea(
         top: false,
@@ -97,9 +99,9 @@ class MobileBottomNav extends ConsumerWidget {
         child: BottomNavigationBar(
           currentIndex: currentIndex,
           type: BottomNavigationBarType.fixed,
-          backgroundColor: AppColors.surfaceRaised,
-          selectedItemColor: AppColors.brandPrimary,
-          unselectedItemColor: AppColors.textSecondary,
+          backgroundColor: sem.surfaceCard,
+          selectedItemColor: sem.brandPrimary,
+          unselectedItemColor: sem.textSecondary,
           selectedFontSize: 11,
           unselectedFontSize: 11,
           onTap: (i) {

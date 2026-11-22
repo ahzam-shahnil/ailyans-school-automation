@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers/session_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../core/utils/tenant_storage.dart';
@@ -245,11 +246,7 @@ class AppSidebar extends ConsumerWidget {
         '/system/settings',
         Icons.settings_outlined,
       ),
-      _NavSubItemData(
-        'User Management',
-        '/system/users',
-        Icons.people_outline,
-      ),
+      _NavSubItemData('User Management', '/system/users', Icons.people_outline),
       _NavSubItemData(
         'Permission Matrix',
         '/system/permissions',
@@ -279,21 +276,21 @@ class AppSidebar extends ConsumerWidget {
       currentPath = '/dashboard';
     }
 
+    final sem = context.sem;
+
     return AnimatedContainer(
       duration: AppDuration.fast,
       width: asDrawer ? 280.0 : (isExpanded ? 240.0 : 68.0),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(
-          right: BorderSide(color: AppColors.borderDefault, width: 1.0),
-        ),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(right: BorderSide(color: sem.borderSubtle, width: 1.0)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // 1. Brand Header
           _buildBrandHeader(isExpanded, metadata),
-          const Divider(height: 1.0, color: AppColors.borderDefault),
+          Divider(height: 1.0, color: sem.borderSubtle),
 
           // 2. Navigation Items (8 Groups)
           Expanded(
@@ -322,7 +319,7 @@ class AppSidebar extends ConsumerWidget {
             ),
           ),
 
-          const Divider(height: 1.0, color: AppColors.borderDefault),
+          Divider(height: 1.0, color: sem.borderSubtle),
 
           // 3. Footer: System Settings & Rail Collapse Toggle
           if (session == null || session.user.userLevel == 1)
@@ -357,16 +354,16 @@ class AppSidebar extends ConsumerWidget {
               )
             else
               _buildNavItem(
-              context: context,
-              ref: ref,
-              item: _systemSettingsItem,
-              isExpanded: isExpanded,
-              isActive: _isRouteActive(currentPath, '/system'),
-              badgeCount: 0,
-            ),
+                context: context,
+                ref: ref,
+                item: _systemSettingsItem,
+                isExpanded: isExpanded,
+                isActive: _isRouteActive(currentPath, '/system'),
+                badgeCount: 0,
+              ),
 
           if (!asDrawer && !isTablet)
-            _buildCollapseToggle(ref, isExpanded),
+            _buildCollapseToggle(context, ref, isExpanded),
         ],
       ),
     );
@@ -377,6 +374,7 @@ class AppSidebar extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCollapsed = constraints.maxWidth < 72 || !isExpanded;
+        final sem = context.sem;
         return Container(
           height: 64.0,
           padding: EdgeInsets.symmetric(
@@ -395,28 +393,24 @@ class AppSidebar extends ConsumerWidget {
                     width: 36.0,
                     height: 36.0,
                     decoration: BoxDecoration(
-                      color: AppColors.brandPrimary,
+                      color: sem.brandPrimary,
                       borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
-                    child: (metadata?.logoBytes != null &&
+                    child:
+                        (metadata?.logoBytes != null &&
                             metadata!.logoBytes!.isNotEmpty)
                         ? Image.memory(
                             metadata.logoBytes!,
                             width: 20.0,
                             height: 20.0,
                             fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const Icon(
+                            errorBuilder: (context, error, stackTrace) => Icon(
                               Icons.school,
-                              color: AppColors.surfaceRaised,
+                              color: sem.onBrand,
                               size: 20.0,
                             ),
                           )
-                        : const Icon(
-                            Icons.school,
-                            color: AppColors.surfaceRaised,
-                            size: 20.0,
-                          ),
+                        : Icon(Icons.school, color: sem.onBrand, size: 20.0),
                   ),
                   if (!isCollapsed) ...[
                     const SizedBox(width: AppSpacing.sm),
@@ -428,7 +422,7 @@ class AppSidebar extends ConsumerWidget {
                           Text(
                             brandName,
                             style: AppTypography.h3.copyWith(
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                             overflow: TextOverflow.ellipsis,
                             maxLines: 1,
@@ -436,7 +430,7 @@ class AppSidebar extends ConsumerWidget {
                           Text(
                             'Automation v2.0',
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textMuted,
+                              color: sem.textMuted,
                               fontSize: 11.0,
                             ),
                             overflow: TextOverflow.ellipsis,
@@ -492,7 +486,8 @@ class AppSidebar extends ConsumerWidget {
           // Collapsed rail: modules with sub-routes open the slide-out
           // flyout (toggling closed on a second tap); Dashboard and modules
           // without sub-routes navigate directly and close any flyout.
-          final hasSubRoutes = item.subItems != null && item.subItems!.isNotEmpty;
+          final hasSubRoutes =
+              item.subItems != null && item.subItems!.isNotEmpty;
           if (item.label == 'Dashboard' || !hasSubRoutes) {
             ref.read(sidebarFlyoutProvider.notifier).state = null;
             context.go(item.route);
@@ -513,14 +508,13 @@ class AppSidebar extends ConsumerWidget {
           vertical: 2.0,
         ),
         decoration: BoxDecoration(
-          color: isActive
-              ? AppColors.brandPrimary.withValues(alpha: 0.10)
-              : Colors.transparent,
+          color: isActive ? context.sem.brandSoft : Colors.transparent,
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final isCollapsed = !isExpanded || constraints.maxWidth <= 84;
+            final sem = context.sem;
             return Row(
               mainAxisAlignment: isCollapsed
                   ? MainAxisAlignment.center
@@ -534,9 +528,7 @@ class AppSidebar extends ConsumerWidget {
                   height: 24.0,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: isActive
-                          ? AppColors.brandPrimary
-                          : Colors.transparent,
+                      color: isActive ? sem.brandPrimary : Colors.transparent,
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                   ),
@@ -553,19 +545,12 @@ class AppSidebar extends ConsumerWidget {
                       Icon(
                         item.icon,
                         size: 20.0,
-                        color: isActive
-                            ? AppColors.brandPrimary
-                            : AppColors.textSecondary,
+                        color: isActive ? sem.brandPrimary : sem.textSecondary,
                       ),
                       Positioned.fill(
                         child: Opacity(
                           opacity: 0.01,
-                          child: Center(
-                            child: Text(
-                              item.label,
-                              maxLines: 1,
-                            ),
-                          ),
+                          child: Center(child: Text(item.label, maxLines: 1)),
                         ),
                       ),
                     ],
@@ -574,9 +559,7 @@ class AppSidebar extends ConsumerWidget {
                   Icon(
                     item.icon,
                     size: 20.0,
-                    color: isActive
-                        ? AppColors.brandPrimary
-                        : AppColors.textSecondary,
+                    color: isActive ? sem.brandPrimary : sem.textSecondary,
                   ),
                 if (!isCollapsed) ...[
                   const SizedBox(width: 8.0),
@@ -584,9 +567,7 @@ class AppSidebar extends ConsumerWidget {
                     child: Text(
                       item.label,
                       style: AppTypography.label.copyWith(
-                        color: isActive
-                            ? AppColors.brandPrimary
-                            : AppColors.textPrimary,
+                        color: isActive ? sem.brandPrimary : sem.textPrimary,
                         fontWeight: isActive
                             ? FontWeight.w600
                             : FontWeight.w500,
@@ -604,17 +585,13 @@ class AppSidebar extends ConsumerWidget {
                       ),
                       margin: const EdgeInsets.only(right: AppSpacing.xs),
                       decoration: BoxDecoration(
-                        color: isActive
-                            ? AppColors.brandPrimary
-                            : AppColors.surfaceSubtle,
+                        color: isActive ? sem.brandPrimary : sem.surfaceSunken,
                         borderRadius: BorderRadius.circular(AppRadius.full),
                       ),
                       child: Text(
                         badgeCount.toString(),
                         style: AppTypography.bodySmall.copyWith(
-                          color: isActive
-                              ? AppColors.surfaceRaised
-                              : AppColors.textSecondary,
+                          color: isActive ? sem.onBrand : sem.textSecondary,
                           fontSize: 11.0,
                           fontWeight: FontWeight.w600,
                         ),
@@ -678,18 +655,19 @@ class AppSidebar extends ConsumerWidget {
     final isActive = _isRouteActive(currentPath, item.route);
     final badgeCount = item.getBadgeCount?.call(metadata) ?? 0;
     final themeData = Theme.of(context);
+    final sem = context.sem;
     return Theme(
       data: themeData.copyWith(dividerColor: Colors.transparent),
       child: ExpansionTile(
         tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-        iconColor: AppColors.textSecondary,
-        collapsedIconColor: AppColors.textSecondary,
+        iconColor: sem.textSecondary,
+        collapsedIconColor: sem.textSecondary,
         collapsedShape: const RoundedRectangleBorder(),
         shape: const RoundedRectangleBorder(),
         leading: Icon(
           item.icon,
           size: 20.0,
-          color: isActive ? AppColors.brandPrimary : AppColors.textSecondary,
+          color: isActive ? sem.brandPrimary : sem.textSecondary,
         ),
         title: Row(
           children: [
@@ -697,9 +675,7 @@ class AppSidebar extends ConsumerWidget {
               child: Text(
                 item.label,
                 style: AppTypography.label.copyWith(
-                  color: isActive
-                      ? AppColors.brandPrimary
-                      : AppColors.textPrimary,
+                  color: isActive ? sem.brandPrimary : sem.textPrimary,
                   fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                 ),
                 maxLines: 1,
@@ -715,17 +691,13 @@ class AppSidebar extends ConsumerWidget {
                 ),
                 margin: const EdgeInsets.only(right: AppSpacing.xs),
                 decoration: BoxDecoration(
-                  color: isActive
-                      ? AppColors.brandPrimary
-                      : AppColors.surfaceSubtle,
+                  color: isActive ? sem.brandPrimary : sem.surfaceSunken,
                   borderRadius: BorderRadius.circular(AppRadius.full),
                 ),
                 child: Text(
                   badgeCount.toString(),
                   style: AppTypography.bodySmall.copyWith(
-                    color: isActive
-                        ? AppColors.surfaceRaised
-                        : AppColors.textSecondary,
+                    color: isActive ? sem.onBrand : sem.textSecondary,
                     fontSize: 11.0,
                     fontWeight: FontWeight.w600,
                   ),
@@ -743,24 +715,25 @@ class AppSidebar extends ConsumerWidget {
                 right: AppSpacing.sm,
               ),
               selected:
-                  currentPath == sub.route || currentPath.startsWith('${sub.route}/'),
-              selectedColor: AppColors.brandPrimary,
-              selectedTileColor: AppColors.brandPrimary.withValues(alpha: 0.08),
+                  currentPath == sub.route ||
+                  currentPath.startsWith('${sub.route}/'),
+              selectedColor: sem.brandPrimary,
+              selectedTileColor: sem.brandSoft,
               onTap: () => _navigateToRoute(context, sub.route),
               leading: Icon(
                 sub.icon,
                 size: 18.0,
                 color: currentPath == sub.route
-                    ? AppColors.brandPrimary
-                    : AppColors.textSecondary,
+                    ? sem.brandPrimary
+                    : sem.textSecondary,
               ),
               title: Text(
                 sub.label,
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: FontWeight.w500,
                   color: currentPath == sub.route
-                      ? AppColors.brandPrimary
-                      : AppColors.textPrimary,
+                      ? sem.brandPrimary
+                      : sem.textPrimary,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -771,7 +744,12 @@ class AppSidebar extends ConsumerWidget {
     );
   }
 
-  Widget _buildCollapseToggle(WidgetRef ref, bool isExpanded) {
+  Widget _buildCollapseToggle(
+    BuildContext context,
+    WidgetRef ref,
+    bool isExpanded,
+  ) {
+    final sem = context.sem;
     return InkWell(
       onTap: () {
         ref.read(sidebarExpandedProvider.notifier).state = !isExpanded;
@@ -789,7 +767,7 @@ class AppSidebar extends ConsumerWidget {
             Icon(
               isExpanded ? Icons.menu_open : Icons.menu,
               size: 18.0,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
             if (isExpanded) ...[
               const SizedBox(width: AppSpacing.sm),
@@ -797,7 +775,7 @@ class AppSidebar extends ConsumerWidget {
                 child: Text(
                   'Collapse Sidebar',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
