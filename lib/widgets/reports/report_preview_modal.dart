@@ -26,17 +26,20 @@ class ReportPreviewModal extends ConsumerStatefulWidget {
     required this.request,
     this.headerControls,
     this.isLegacyWindowsOverride,
+    this.debugSimulatePdfPreviewError,
   });
 
   final ReportRequest request;
   final Widget? headerControls;
   final bool? isLegacyWindowsOverride;
+  final bool? debugSimulatePdfPreviewError;
 
   static Future<void> show(
     BuildContext context, {
     required ReportRequest request,
     Widget? headerControls,
     bool? isLegacyWindowsOverride,
+    bool? debugSimulatePdfPreviewError,
   }) {
     // Phase K-6 Item 3: the dialog is barrier-dismissible so an outside
     // click/tap dismisses it on Windows touch/mouse (ESC already works via
@@ -48,6 +51,7 @@ class ReportPreviewModal extends ConsumerStatefulWidget {
         request: request,
         headerControls: headerControls,
         isLegacyWindowsOverride: isLegacyWindowsOverride,
+        debugSimulatePdfPreviewError: debugSimulatePdfPreviewError,
       ),
     );
   }
@@ -75,6 +79,12 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
     if (bytes == null) {
       _previewBytes = null;
       _pdfPreviewBuilder = null;
+      return;
+    }
+    if (widget.debugSimulatePdfPreviewError == true) {
+      _previewBytes = bytes;
+      _pdfPreviewBuilder =
+          (_) async => throw Exception('Simulated PDF render failure');
       return;
     }
     if (!identical(bytes, _previewBytes)) {
@@ -481,47 +491,45 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                   // --- K Shot 3b-core: orientation toggle (desktop only) -----
                   // Phase K-6 Run 2b: reports whose column layout is
                   // designed for their natural format (lockedOrientation)
-                  // render the toggle DISABLED. On legacy Windows (Win 8.1),
-                  // orientation toggle is omitted since in-app preview is disabled.
-                  if (!_isLegacy) ...[
-                    Tooltip(
-                      message: widget.request.locksOrientation
-                          ? 'This report is designed for A4 landscape '
-                              'and cannot be re-oriented.'
-                          : '',
-                      child: SegmentedButton<_PdfOrientation>(
-                        key: const ValueKey('report_toolbar_orientation'),
-                        style: SegmentedButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          textStyle: AppTypography.bodySmall,
-                        ),
-                        segments: const [
-                          ButtonSegment(
-                            value: _PdfOrientation.portrait,
-                            label: Text('Portrait'),
-                            icon: Icon(Icons.crop_portrait, size: 14),
-                          ),
-                          ButtonSegment(
-                            value: _PdfOrientation.landscape,
-                            label: Text('Landscape'),
-                            icon: Icon(Icons.crop_landscape, size: 14),
-                          ),
-                        ],
-                        selected: {_currentOrientation},
-                        onSelectionChanged: widget.request.locksOrientation
-                            ? null
-                            : (s) {
-                                final chosen = s.first;
-                                final override =
-                                    chosen == _PdfOrientation.landscape
-                                        ? PdfPageFormat.a4.landscape
-                                        : PdfPageFormat.a4;
-                                setState(() => _pageFormatOverride = override);
-                              },
+                  // render the toggle DISABLED. Rendered across all Windows
+                  // versions (including Windows 8.1).
+                  Tooltip(
+                    message: widget.request.locksOrientation
+                        ? 'This report is designed for A4 landscape '
+                            'and cannot be re-oriented.'
+                        : '',
+                    child: SegmentedButton<_PdfOrientation>(
+                      key: const ValueKey('report_toolbar_orientation'),
+                      style: SegmentedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        textStyle: AppTypography.bodySmall,
                       ),
+                      segments: const [
+                        ButtonSegment(
+                          value: _PdfOrientation.portrait,
+                          label: Text('Portrait'),
+                          icon: Icon(Icons.crop_portrait, size: 14),
+                        ),
+                        ButtonSegment(
+                          value: _PdfOrientation.landscape,
+                          label: Text('Landscape'),
+                          icon: Icon(Icons.crop_landscape, size: 14),
+                        ),
+                      ],
+                      selected: {_currentOrientation},
+                      onSelectionChanged: widget.request.locksOrientation
+                          ? null
+                          : (s) {
+                              final chosen = s.first;
+                              final override =
+                                  chosen == _PdfOrientation.landscape
+                                      ? PdfPageFormat.a4.landscape
+                                      : PdfPageFormat.a4;
+                              setState(() => _pageFormatOverride = override);
+                            },
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                  ],
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
 
                   // --- Optional caller-supplied controls ----------------------
                   if (widget.headerControls != null) ...[
@@ -702,42 +710,41 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.xs,
             children: [
-              if (!_isLegacy)
-                Tooltip(
-                  message: widget.request.locksOrientation
-                      ? 'This report is designed for A4 landscape '
-                          'and cannot be re-oriented.'
-                      : '',
-                  child: SegmentedButton<_PdfOrientation>(
-                    key: const ValueKey('report_toolbar_orientation'),
-                    style: SegmentedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      textStyle: AppTypography.bodySmall,
-                    ),
-                    segments: const [
-                      ButtonSegment(
-                        value: _PdfOrientation.portrait,
-                        label: Text('Portrait'),
-                        icon: Icon(Icons.crop_portrait, size: 14),
-                      ),
-                      ButtonSegment(
-                        value: _PdfOrientation.landscape,
-                        label: Text('Landscape'),
-                        icon: Icon(Icons.crop_landscape, size: 14),
-                      ),
-                    ],
-                    selected: {_currentOrientation},
-                    onSelectionChanged: widget.request.locksOrientation
-                        ? null
-                        : (s) {
-                            final chosen = s.first;
-                            final override = chosen == _PdfOrientation.landscape
-                                ? PdfPageFormat.a4.landscape
-                                : PdfPageFormat.a4;
-                            setState(() => _pageFormatOverride = override);
-                          },
+              Tooltip(
+                message: widget.request.locksOrientation
+                    ? 'This report is designed for A4 landscape '
+                        'and cannot be re-oriented.'
+                    : '',
+                child: SegmentedButton<_PdfOrientation>(
+                  key: const ValueKey('report_toolbar_orientation'),
+                  style: SegmentedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    textStyle: AppTypography.bodySmall,
                   ),
+                  segments: const [
+                    ButtonSegment(
+                      value: _PdfOrientation.portrait,
+                      label: Text('Portrait'),
+                      icon: Icon(Icons.crop_portrait, size: 14),
+                    ),
+                    ButtonSegment(
+                      value: _PdfOrientation.landscape,
+                      label: Text('Landscape'),
+                      icon: Icon(Icons.crop_landscape, size: 14),
+                    ),
+                  ],
+                  selected: {_currentOrientation},
+                  onSelectionChanged: widget.request.locksOrientation
+                      ? null
+                      : (s) {
+                          final chosen = s.first;
+                          final override = chosen == _PdfOrientation.landscape
+                              ? PdfPageFormat.a4.landscape
+                              : PdfPageFormat.a4;
+                          setState(() => _pageFormatOverride = override);
+                        },
                 ),
+              ),
               if (widget.headerControls != null) widget.headerControls!,
               IconButton(
                 key: const ValueKey('report_toolbar_refresh'),
@@ -957,6 +964,126 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
   // Body
   // ---------------------------------------------------------------------------
 
+  Widget _buildFallbackCard(Uint8List? bytes, [Object? error]) {
+    const canvasColor = Color(0xFF0F172A);
+    return Container(
+      color: canvasColor,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: SingleChildScrollView(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 520),
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceRaised,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: AppColors.borderDefault),
+            boxShadow: const [
+              BoxShadow(
+                color: Colors.black12,
+                blurRadius: 12,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: AppColors.brandPrimary.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.picture_as_pdf_outlined,
+                  color: AppColors.brandPrimary,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                widget.request.effectiveTitle,
+                textAlign: TextAlign.center,
+                style: AppTypography.h3.copyWith(
+                  color: AppColors.textPrimary,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'In-app PDF preview could not be displayed. '
+                'Use Export PDF or Open PDF to print from your PDF viewer.',
+                textAlign: TextAlign.center,
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  ElevatedButton.icon(
+                    key: const ValueKey('report_legacy_open'),
+                    icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                    label: const Text('Open PDF'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.brandPrimary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed:
+                        bytes != null ? () => _handleOpenPdf(bytes) : null,
+                  ),
+                  OutlinedButton.icon(
+                    key: const ValueKey('report_legacy_export'),
+                    icon: const Icon(Icons.download_outlined, size: 16),
+                    label: const Text('Export PDF'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.textPrimary,
+                      side: const BorderSide(color: AppColors.borderDefault),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed:
+                        bytes != null ? () => _handleSavePdf(bytes) : null,
+                  ),
+                  TextButton.icon(
+                    key: const ValueKey('report_legacy_close'),
+                    icon: const Icon(Icons.close_rounded, size: 16),
+                    label: const Text('Close'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.textSecondary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: _handleClose,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildBody(ReportPreviewState state) {
     // Dark slate canvas matching AppDarkColors.surface
     const canvasColor = Color(0xFF0F172A);
@@ -1044,129 +1171,6 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
       );
     }
 
-    // Legacy Windows 8.1 / 7 safe panel: in-app rasterization crashes native OS (0xc0000409).
-    // Pure Dart PDF generation is fully intact; render safe export/open workstation.
-    if (_isLegacy) {
-      return Container(
-        color: canvasColor,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: SingleChildScrollView(
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 520),
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceRaised,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: AppColors.borderDefault),
-              boxShadow: const [
-                BoxShadow(
-                  color: Colors.black12,
-                  blurRadius: 12,
-                  offset: Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: AppColors.brandPrimary.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.picture_as_pdf_outlined,
-                    color: AppColors.brandPrimary,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  widget.request.effectiveTitle,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.h3.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'In-app PDF preview and direct print are not supported on Windows 8.1. '
-                  'Use Export PDF or Open PDF to print from your PDF viewer.',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    ElevatedButton.icon(
-                      key: const ValueKey('report_legacy_open'),
-                      icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                      label: const Text('Open PDF'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.brandPrimary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.sm,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: state.bytes != null
-                          ? () => _handleOpenPdf(state.bytes!)
-                          : null,
-                    ),
-                    OutlinedButton.icon(
-                      key: const ValueKey('report_legacy_export'),
-                      icon: const Icon(Icons.download_outlined, size: 16),
-                      label: const Text('Export PDF'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(color: AppColors.borderDefault),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.sm,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: state.bytes != null
-                          ? () => _handleSavePdf(state.bytes!)
-                          : null,
-                    ),
-                    TextButton.icon(
-                      key: const ValueKey('report_legacy_close'),
-                      icon: const Icon(Icons.close_rounded, size: 16),
-                      label: const Text('Close'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.textSecondary,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.sm,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: _handleClose,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
     // PDF preview
     _syncPdfPreviewBuilder(state.bytes);
     final pdfPreviewBuilder = _pdfPreviewBuilder;
@@ -1193,6 +1197,7 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
         canChangePageFormat: false,
         canDebug: false,
         pdfFileName: widget.request.effectiveFileName,
+        onError: (context, error) => _buildFallbackCard(state.bytes, error),
       ),
     );
   }
