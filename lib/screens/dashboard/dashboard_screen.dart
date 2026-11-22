@@ -322,49 +322,54 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               const gap = SizedBox(height: gutter);
 
               return SingleChildScrollView(
-                padding: EdgeInsets.all(pagePadding),
                 child: KeyedSubtree(
                   key: const ValueKey('dashboard_snapshot_boundary'),
                   child: RepaintBoundary(
                     key: _snapshotKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (metricsAsync.hasError) ...[
-                          _buildErrorBanner(metricsAsync, gutter),
-                          gap,
-                        ],
-                        _buildHeaderBar(
-                          shellMeta,
-                          todayFormatted,
-                          isStacked: w < 760,
+                    child: ColoredBox(
+                      color: _sem.surfaceCanvas,
+                      child: Padding(
+                        padding: EdgeInsets.all(pagePadding),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (metricsAsync.hasError) ...[
+                              _buildErrorBanner(metricsAsync, gutter),
+                              gap,
+                            ],
+                            _buildHeaderBar(
+                              shellMeta,
+                              todayFormatted,
+                              isStacked: w < 760,
+                            ),
+                            gap,
+                            _buildStitchKpiGrid(
+                              metrics: metrics,
+                              shellMeta: shellMeta,
+                              isLoading: isLoading,
+                              currencyFormatter: currencyFormatter,
+                              isDesktop: isDesktop,
+                              isTablet: isTablet,
+                              isMobile: isMobile,
+                            ),
+                            gap,
+                            _buildStitchQuickOperations(
+                              metrics: metrics,
+                              currencyFormatter: currencyFormatter,
+                              isDesktop: isDesktop,
+                              isTablet: isTablet,
+                              isMobile: isMobile,
+                            ),
+                            gap,
+                            _buildLowerWorkspace(
+                              metrics: metrics,
+                              isLoading: isLoading,
+                              currencyFormatter: currencyFormatter,
+                              isDesktop: isDesktop,
+                            ),
+                          ],
                         ),
-                        gap,
-                        _buildStitchKpiGrid(
-                          metrics: metrics,
-                          shellMeta: shellMeta,
-                          isLoading: isLoading,
-                          currencyFormatter: currencyFormatter,
-                          isDesktop: isDesktop,
-                          isTablet: isTablet,
-                          isMobile: isMobile,
-                        ),
-                        gap,
-                        _buildStitchQuickOperations(
-                          metrics: metrics,
-                          currencyFormatter: currencyFormatter,
-                          isDesktop: isDesktop,
-                          isTablet: isTablet,
-                          isMobile: isMobile,
-                        ),
-                        gap,
-                        _buildLowerWorkspace(
-                          metrics: metrics,
-                          isLoading: isLoading,
-                          currencyFormatter: currencyFormatter,
-                          isDesktop: isDesktop,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -1410,6 +1415,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       final table = _ensureMinWidth(
         540,
         Table(
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
           columnWidths: const {
             0: FlexColumnWidth(1.5), // DATE
             1: FlexColumnWidth(1.0), // REG ID
@@ -1435,6 +1441,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             ),
             for (final item in payments)
               _buildTableRowWrapper(
+                alignments: const [
+                  Alignment.centerLeft,
+                  Alignment.centerLeft,
+                  Alignment.centerLeft,
+                  Alignment.centerRight,
+                  Alignment.centerLeft,
+                ],
                 children: [
                   _buildTableCell(
                     _formatDate(item.submissionDate),
@@ -1546,6 +1559,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       final table = _ensureMinWidth(
         440,
         Table(
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
           columnWidths: const {
             0: FlexColumnWidth(1.6), // CLASS
             1: FlexColumnWidth(1.1), // ENROLLED
@@ -1569,6 +1583,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             ),
             for (final item in classes)
               _buildTableRowWrapper(
+                alignments: const [
+                  Alignment.centerLeft,
+                  Alignment.centerRight,
+                  Alignment.centerRight,
+                  Alignment.centerRight,
+                ],
                 children: [
                   _buildTableCell(
                     item.className,
@@ -1609,35 +1629,30 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         ? 'View ${item.unpaid} unpaid vouchers'
                         : null,
                     customChild: item.unpaid > 0
-                        ? Align(
-                            alignment: Alignment.centerRight,
-                            child: Container(
-                              height: 20,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
+                        ? Container(
+                            height: 20,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _sem.danger.bg,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: _sem.danger.border,
                               ),
-                              decoration: BoxDecoration(
-                                color: _sem.danger.bg,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: _sem.danger.border,
+                            ),
+                            child: Center(
+                              widthFactor: 1.0,
+                              child: Text(
+                                '${item.unpaid}',
+                                style: AppTypography.monospace.copyWith(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: _sem.danger.fg,
+                                  fontFeatures: const [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
                                 ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    '${item.unpaid}',
-                                    style: AppTypography.monospace.copyWith(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: _sem.danger.fg,
-                                      fontFeatures: const [
-                                        ui.FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                                  ),
-                                ],
                               ),
                             ),
                           )
@@ -1693,16 +1708,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     );
   }
 
-  TableRow _buildTableRowWrapper({required List<Widget> children}) {
+  TableRow _buildTableRowWrapper({
+    required List<Widget> children,
+    List<Alignment>? alignments,
+  }) {
     final hoverState = _RowHoverState();
     return TableRow(
-      children: children.map((c) {
-        return _DashboardTableCell(
-          rowHover: hoverState,
-          sem: _sem,
-          child: c,
-        );
-      }).toList(),
+      children: [
+        for (int i = 0; i < children.length; i++)
+          _DashboardTableCell(
+            rowHover: hoverState,
+            sem: _sem,
+            alignment: (alignments != null && i < alignments.length)
+                ? alignments[i]
+                : Alignment.centerLeft,
+            child: children[i],
+          ),
+      ],
     );
   }
 
@@ -1867,12 +1889,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     );
   }
 
-  Widget _buildTableHeaderCell(String text, {TextAlign textAlign = TextAlign.left}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 6,
-      ),
+  Widget _buildTableHeaderCell(
+    String text, {
+    TextAlign textAlign = TextAlign.left,
+  }) {
+    return Container(
+      height: 32,
+      alignment: textAlign == TextAlign.right
+          ? Alignment.centerRight
+          : Alignment.centerLeft,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Text(
         text,
         textAlign: textAlign,
@@ -2438,11 +2464,13 @@ class _DashboardTableCell extends StatefulWidget {
     required this.child,
     required this.rowHover,
     required this.sem,
+    this.alignment = Alignment.centerLeft,
   });
 
   final Widget child;
   final _RowHoverState rowHover;
   final AppSemanticColors sem;
+  final Alignment alignment;
 
   @override
   State<_DashboardTableCell> createState() => _DashboardTableCellState();
@@ -2484,13 +2512,15 @@ class _DashboardTableCellState extends State<_DashboardTableCell> {
       child: AnimatedContainer(
         duration: reduceMotion ? Duration.zero : AppDuration.micro,
         curve: Curves.easeOut,
+        height: 36,
+        alignment: widget.alignment,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: isHovered ? widget.sem.surfaceSunken : Colors.transparent,
           border: Border(
             bottom: BorderSide(color: widget.sem.borderSubtle, width: 1.0),
           ),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         child: widget.child,
       ),
     );
