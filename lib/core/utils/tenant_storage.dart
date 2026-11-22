@@ -25,7 +25,12 @@ class TenantStorage {
     if (tenantId == null || tenantId.trim().isEmpty) {
       _cachedTenantId = null;
     } else {
-      _cachedTenantId = sanitizeTenantId(tenantId);
+      final clean = sanitizeTenantId(tenantId);
+      if (BuildConfig.isAilyansEdition && clean == 'default') {
+        _cachedTenantId = null;
+      } else {
+        _cachedTenantId = clean;
+      }
     }
   }
 
@@ -59,13 +64,17 @@ class TenantStorage {
           final id = decoded is Map<String, dynamic> ? decoded['id'] : null;
           if (id is String && id.isNotEmpty) {
             final clean = sanitizeTenantId(id);
-            _cachedTenantId = clean;
-            return clean;
+            if (!(BuildConfig.isAilyansEdition && clean == 'default')) {
+              _cachedTenantId = clean;
+              return clean;
+            }
           }
         } else {
           final clean = sanitizeTenantId(raw);
-          _cachedTenantId = clean;
-          return clean;
+          if (!(BuildConfig.isAilyansEdition && clean == 'default')) {
+            _cachedTenantId = clean;
+            return clean;
+          }
         }
       }
     } catch (_) {}
@@ -78,6 +87,9 @@ class TenantStorage {
       return sanitizeTenantId(overrideTenantId);
     }
     if (_cachedTenantId != null && _cachedTenantId!.isNotEmpty) {
+      if (BuildConfig.isAilyansEdition && _cachedTenantId == 'default') {
+        return 'ailyans';
+      }
       return _cachedTenantId!;
     }
     return BuildConfig.isAilyansEdition ? 'ailyans' : 'default';
