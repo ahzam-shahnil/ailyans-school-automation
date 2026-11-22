@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:school_automation/core/db/database.dart';
 import 'package:school_automation/core/db/migrations.dart';
 import 'package:school_automation/core/db/seed_data.dart';
+import 'package:school_automation/core/providers/app_version_provider.dart';
 import 'package:school_automation/core/providers/session_provider.dart';
 import 'package:school_automation/core/providers/shell_metadata_provider.dart';
 import 'package:school_automation/core/providers/system_settings_provider.dart';
@@ -476,7 +477,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('APPLICATION IDENTIFICATION'), findsOneWidget);
         expect(find.text('App Version'), findsOneWidget);
-        expect(find.text('v2.1.0+3'), findsOneWidget);
+        expect(find.text(kDefaultAppVersion), findsOneWidget);
 
         // 2. Test at 1440x780
         tester.view.physicalSize = const Size(1440, 780);
@@ -508,7 +509,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('APPLICATION IDENTIFICATION'), findsOneWidget);
         expect(find.text('App Version'), findsOneWidget);
-        expect(find.text('v2.1.0+3'), findsOneWidget);
+        expect(find.text(kDefaultAppVersion), findsOneWidget);
 
         addTearDown(() {
           tester.view.resetPhysicalSize();
