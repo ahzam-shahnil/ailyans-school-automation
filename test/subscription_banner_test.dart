@@ -70,22 +70,46 @@ void main() {
       expect(find.byType(FilledButton), findsNothing);
     });
 
-    testWidgets('Hidden when BuildConfig.isAilyansEdition is true', (
-      tester,
-    ) async {
-      BuildConfig.isAilyansEditionOverride = true;
-      const state = SubscriptionState(
-        status: SubscriptionStatus.expired,
-        daysRemaining: 0,
-      );
+    testWidgets(
+      'Visible when BuildConfig.isAilyansEdition is true and status is expired',
+      (tester) async {
+        BuildConfig.isAilyansEditionOverride = true;
+        const expiredState = SubscriptionState(
+          status: SubscriptionStatus.expired,
+          daysRemaining: 0,
+        );
 
-      await tester.pumpWidget(buildTestBanner(stateOverride: state));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(buildTestBanner(stateOverride: expiredState));
+        await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull);
-      expect(find.text('Subscription Expired'), findsNothing);
-      expect(find.byType(FilledButton), findsNothing);
-    });
+        expect(tester.takeException(), isNull);
+        expect(find.text('Subscription Expired'), findsOneWidget);
+        expect(find.widgetWithText(FilledButton, 'Renew Now'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Visible when BuildConfig.isAilyansEdition is true and status is grace',
+      (tester) async {
+        BuildConfig.isAilyansEditionOverride = true;
+        const graceState = SubscriptionState(
+          status: SubscriptionStatus.grace,
+          graceDaysRemaining: 7,
+          daysRemaining: -7,
+        );
+
+        await tester.pumpWidget(buildTestBanner(stateOverride: graceState));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Subscription Grace Period'), findsOneWidget);
+        expect(
+          find.textContaining('7 days remaining'),
+          findsOneWidget,
+        );
+        expect(find.widgetWithText(FilledButton, 'Payment Details'), findsOneWidget);
+      },
+    );
   });
 
   group('Dynamic BillingConfig in Subscription Renewal Dialog', () {

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../core/config/build_config.dart';
 import '../core/providers/billing_config_provider.dart';
 import '../core/providers/subscription_provider.dart';
 import '../core/services/billing_config_service.dart';
@@ -225,10 +224,6 @@ class SubscriptionBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (BuildConfig.isAilyansEdition) {
-      return const SizedBox.shrink();
-    }
-
     final subState = ref.watch(subscriptionProvider);
     final billingConfig = ref.watch(billingConfigProvider);
     if (!subState.isBannerVisible) {

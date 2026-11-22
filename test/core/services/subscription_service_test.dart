@@ -129,7 +129,7 @@ void main() {
     });
 
     test(
-      '4. ailyans edition bypass: always active regardless of dates/status',
+      '4. ailyans edition follows same subscription rules (no bypass)',
       () {
         final record = SubscriptionRecord(
           schoolId: 'ailyans',
@@ -144,7 +144,39 @@ void main() {
             now: DateTime.utc(2026, 6, 1),
             isAilyansEdition: true,
           ),
+          SubscriptionStatus.expired,
+        );
+
+        final activeRecord = SubscriptionRecord(
+          schoolId: 'ailyans',
+          plan: 'standard',
+          rawStatus: 'active',
+          expiresAt: DateTime.utc(2026, 12, 31),
+        );
+
+        expect(
+          SubscriptionService.computeStatus(
+            record: activeRecord,
+            now: DateTime.utc(2026, 6, 1),
+            isAilyansEdition: true,
+          ),
           SubscriptionStatus.active,
+        );
+
+        final graceRecord = SubscriptionRecord(
+          schoolId: 'ailyans',
+          plan: 'standard',
+          rawStatus: 'active',
+          expiresAt: DateTime.utc(2026, 5, 25), // 7 days ago -> in grace
+        );
+
+        expect(
+          SubscriptionService.computeStatus(
+            record: graceRecord,
+            now: DateTime.utc(2026, 6, 1),
+            isAilyansEdition: true,
+          ),
+          SubscriptionStatus.grace,
         );
       },
     );

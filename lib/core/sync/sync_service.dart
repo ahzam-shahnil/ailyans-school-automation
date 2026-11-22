@@ -6,7 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/build_config.dart';
 import '../db/database.dart';
 import '../db/migrations.dart';
 import '../services/subscription_service.dart';
@@ -616,18 +615,16 @@ class SyncService {
 
   Future<SyncPushResult> pushOutbox() async {
     // Phase J-5: Manual subscription gate.
-    // Expired subscriptions pause cloud sync on clean SaaS builds.
-    if (!BuildConfig.isAilyansEdition) {
-      final allowed = await SubscriptionService.instance.isSyncAllowed();
-      if (!allowed) {
-        debugPrint('[SubscriptionGate] Push skipped: subscription expired');
-        return const SyncPushResult(
-          pushedCount: 0,
-          failedCount: 0,
-          errors: ['Subscription expired — renew to resume cloud sync'],
-          skipped: true,
-        );
-      }
+    // Expired subscriptions pause cloud sync on both clean and Ailyan's builds.
+    final allowed = await SubscriptionService.instance.isSyncAllowed();
+    if (!allowed) {
+      debugPrint('[SubscriptionGate] Push skipped: subscription expired');
+      return const SyncPushResult(
+        pushedCount: 0,
+        failedCount: 0,
+        errors: ['Subscription expired — renew to resume cloud sync'],
+        skipped: true,
+      );
     }
 
     final db = await _openDb();
@@ -741,18 +738,16 @@ class SyncService {
   /// Uses per-page transactions with re-entrancy guard and LedgerReconciler.
   Future<SyncPullResult> pullDelta() async {
     // Phase J-5: Manual subscription gate.
-    // Expired subscriptions pause cloud sync on clean SaaS builds.
-    if (!BuildConfig.isAilyansEdition) {
-      final allowed = await SubscriptionService.instance.isSyncAllowed();
-      if (!allowed) {
-        debugPrint('[SubscriptionGate] Pull skipped: subscription expired');
-        return const SyncPullResult(
-          pulledCount: 0,
-          failedCount: 0,
-          errors: ['Subscription expired — renew to resume cloud sync'],
-          skipped: true,
-        );
-      }
+    // Expired subscriptions pause cloud sync on both clean and Ailyan's builds.
+    final allowed = await SubscriptionService.instance.isSyncAllowed();
+    if (!allowed) {
+      debugPrint('[SubscriptionGate] Pull skipped: subscription expired');
+      return const SyncPullResult(
+        pulledCount: 0,
+        failedCount: 0,
+        errors: ['Subscription expired — renew to resume cloud sync'],
+        skipped: true,
+      );
     }
 
     final db = await _openDb();

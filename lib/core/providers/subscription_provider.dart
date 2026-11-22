@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../config/build_config.dart';
 import '../services/billing_config_service.dart';
 import '../services/subscription_service.dart';
 import '../utils/tenant_storage.dart';
@@ -28,9 +27,8 @@ class SubscriptionState {
   bool get isSyncAllowed => status != SubscriptionStatus.expired;
 
   bool get isBannerVisible =>
-      !BuildConfig.isAilyansEdition &&
-      (status == SubscriptionStatus.grace ||
-          status == SubscriptionStatus.expired);
+      status == SubscriptionStatus.grace ||
+      status == SubscriptionStatus.expired;
 
   SubscriptionState copyWith({
     SubscriptionRecord? record,

@@ -104,20 +104,16 @@ class SubscriptionService {
   /// Pure status computation function.
   ///
   /// Rules:
-  /// 1. isAilyansEdition -> active (operator bypass)
-  /// 2. record == null -> unknown (fails open for onboarding / offline first run)
-  /// 3. rawStatus == 'expired' -> expired
-  /// 4. now <= expiresAt -> active
-  /// 5. expiresAt < now <= expiresAt + 14d -> grace (sync allowed + warning banner)
-  /// 6. now > expiresAt + 14d -> expired (sync paused + renew banner)
+  /// 1. record == null -> unknown (fails open for onboarding / offline first run)
+  /// 2. rawStatus == 'expired' -> expired
+  /// 3. now <= expiresAt -> active
+  /// 4. expiresAt < now <= expiresAt + 14d -> grace (sync allowed + warning banner)
+  /// 5. now > expiresAt + 14d -> expired (sync paused + renew banner)
   static SubscriptionStatus computeStatus({
     required SubscriptionRecord? record,
     required DateTime now,
     bool? isAilyansEdition,
   }) {
-    final ailyans = isAilyansEdition ?? BuildConfig.isAilyansEdition;
-    if (ailyans) return SubscriptionStatus.active;
-
     if (record == null) {
       return SubscriptionStatus.unknown;
     }
@@ -238,8 +234,6 @@ class SubscriptionService {
 
   /// Resolves the current status, checking cache and falling back gracefully.
   Future<SubscriptionStatus> getStatus({String? schoolId}) async {
-    if (isAilyans) return SubscriptionStatus.active;
-
     if (overrideRecord != null) {
       return computeStatus(
         record: overrideRecord,
@@ -261,7 +255,6 @@ class SubscriptionService {
   /// Returns true if cloud sync is permitted.
   ///
   /// Offline-first & fail-open:
-  /// - isAilyansEdition: true
   /// - active: true
   /// - grace: true
   /// - unknown (first run / unconfigured offline): true

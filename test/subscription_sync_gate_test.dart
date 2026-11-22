@@ -152,7 +152,7 @@ void main() {
       expect(adapter.upserts, isNotEmpty);
     });
 
-    test('Operator bypass: Ailyans edition ignores expired status', () async {
+    test('Ailyans edition enforces expired status and skips push/pull', () async {
       BuildConfig.isAilyansEditionOverride = true;
       final service = SyncService(adapter: adapter, openDb: () async => db);
 
@@ -169,9 +169,21 @@ void main() {
       });
 
       final pushResult = await service.pushOutbox();
-      expect(pushResult.skipped, isFalse);
-      expect(pushResult.pushedCount, 1);
-      expect(adapter.upserts, isNotEmpty);
+      expect(pushResult.skipped, isTrue);
+      expect(pushResult.pushedCount, 0);
+      expect(
+        pushResult.errors,
+        contains('Subscription expired — renew to resume cloud sync'),
+      );
+      expect(adapter.upserts, isEmpty);
+
+      final pullResult = await service.pullDelta();
+      expect(pullResult.skipped, isTrue);
+      expect(pullResult.pulledCount, 0);
+      expect(
+        pullResult.errors,
+        contains('Subscription expired — renew to resume cloud sync'),
+      );
     });
   });
 }

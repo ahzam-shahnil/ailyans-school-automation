@@ -1812,9 +1812,79 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
         ? state.config.nodeId
         : 'windows';
 
+    final activeTenantId = TenantStorage.resolveActiveTenantIdSync();
+    final subState = ref.watch(subscriptionProvider);
+
+    final String planDisplay = (subState.record?.plan ?? 'standard')
+        .toUpperCase();
+    final String statusDisplay;
+
+    switch (subState.status) {
+      case SubscriptionStatus.active:
+        statusDisplay = 'Active';
+        break;
+      case SubscriptionStatus.grace:
+        statusDisplay =
+            'Grace Period (${subState.graceDaysRemaining}d remaining)';
+        break;
+      case SubscriptionStatus.expired:
+        statusDisplay = 'Expired (Cloud sync paused)';
+        break;
+      case SubscriptionStatus.unknown:
+        statusDisplay = 'Active (Trial / Onboarding)';
+        break;
+    }
+
+    final String expiryDisplay = subState.record?.expiresAt != null
+        ? DateFormat('dd-MMM-yyyy').format(subState.record!.expiresAt!)
+        : 'N/A';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _buildSectionTitle(
+          'SUBSCRIPTION STATUS',
+          'License and cloud sync entitlement for this school.',
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceSubtle,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: AppColors.borderDefault),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildSyncStatRow('School Tenant ID', activeTenantId),
+              const SizedBox(height: 6.0),
+              _buildSyncStatRow('Subscription Plan', planDisplay),
+              const SizedBox(height: 6.0),
+              _buildSyncStatRow('Subscription Status', statusDisplay),
+              const SizedBox(height: 6.0),
+              _buildSyncStatRow('Subscription Expiry', expiryDisplay),
+              const SizedBox(height: AppSpacing.xs),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.refresh, size: 16),
+                  label: const Text('Refresh'),
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          await notifier.refreshSyncStats();
+                          await ref
+                              .read(subscriptionProvider.notifier)
+                              .refreshSubscription(force: true);
+                        },
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+
         _buildSectionTitle(
           'SUPABASE CLOUD ENDPOINT',
           'Device-local credentials. These values are stored on this device only and never sync to other nodes.',
@@ -1968,6 +2038,9 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                       await ref.read(syncPushProvider.notifier).triggerSync();
                       if (mounted) {
                         await notifier.refreshSyncStats();
+                        await ref
+                            .read(subscriptionProvider.notifier)
+                            .refreshSubscription(force: true);
                       }
                     },
             ),
