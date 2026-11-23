@@ -215,63 +215,61 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
   Future<void> _shareSnapshot() async {
     setState(() => _capturingSnapshot = true);
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      try {
-        final boundary =
-            _snapshotKey.currentContext?.findRenderObject()
-                as RenderRepaintBoundary?;
-        if (boundary == null) {
-          if (mounted) {
-            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-              const SnackBar(content: Text('Dashboard not ready yet')),
-            );
-          }
-          return;
-        }
-        final image = await boundary.toImage(pixelRatio: 2.0);
-        final imgWidth = image.width;
-        final imgHeight = image.height;
-        ByteData? byteData;
-        try {
-          byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-        } finally {
-          image.dispose();
-        }
-        if (byteData == null) {
-          if (mounted) {
-            ScaffoldMessenger.maybeOf(
-              context,
-            )?.showSnackBar(const SnackBar(content: Text('Snapshot failed')));
-          }
-          return;
-        }
-        final bytes = byteData.buffer.asUint8List();
-        final dateStr = DateFormat('dd-MMM-yyyy').format(DateTime.now());
-        final filename = 'Dashboard_$dateStr.png';
-        if (!mounted) return;
-        await showDialog<void>(
-          context: context,
-          barrierDismissible: true,
-          builder: (ctx) => SnapshotDialog(
-            bytes: bytes,
-            filename: filename,
-            imageWidth: imgWidth,
-            imageHeight: imgHeight,
-          ),
-        );
-      } catch (e, st) {
-        debugPrint('Dashboard snapshot failed: $e\n$st');
-        if (!mounted) return;
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          SnackBar(content: Text('Failed to share snapshot: $e')),
-        );
-      } finally {
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    try {
+      final boundary =
+          _snapshotKey.currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
+      if (boundary == null) {
         if (mounted) {
-          setState(() => _capturingSnapshot = false);
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            const SnackBar(content: Text('Dashboard not ready yet')),
+          );
         }
+        return;
       }
-    });
+      final image = await boundary.toImage(pixelRatio: 2.0);
+      final imgWidth = image.width;
+      final imgHeight = image.height;
+      ByteData? byteData;
+      try {
+        byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      } finally {
+        image.dispose();
+      }
+      if (byteData == null) {
+        if (mounted) {
+          ScaffoldMessenger.maybeOf(context)
+              ?.showSnackBar(const SnackBar(content: Text('Snapshot failed')));
+        }
+        return;
+      }
+      final bytes = byteData.buffer.asUint8List();
+      final dateStr = DateFormat('dd-MMM-yyyy').format(DateTime.now());
+      final filename = 'Dashboard_$dateStr.png';
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        builder: (ctx) => SnapshotDialog(
+          bytes: bytes,
+          filename: filename,
+          imageWidth: imgWidth,
+          imageHeight: imgHeight,
+        ),
+      );
+    } catch (e, st) {
+      debugPrint('Dashboard snapshot failed: $e\n$st');
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(
+        context,
+      )?.showSnackBar(SnackBar(content: Text('Failed to share snapshot: $e')));
+    } finally {
+      if (mounted) {
+        setState(() => _capturingSnapshot = false);
+      }
+    }
   }
 
   String _formatDate(String? rawDate) {
@@ -402,54 +400,82 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       key: const ValueKey('dashboard_snapshot_boundary'),
                       child: RepaintBoundary(
                         key: _snapshotKey,
-                        child: ColoredBox(
-                          color: _sem.surfaceCanvas,
-                          child: DefaultTextStyle.merge(
-                            style: TextStyle(color: _sem.textPrimary),
-                            child: IconTheme.merge(
-                              data: IconThemeData(color: _sem.textSecondary),
-                              child: Padding(
-                                padding: EdgeInsets.all(pagePadding),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    if (metricsAsync.hasError) ...[
-                                      _buildErrorBanner(metricsAsync, gutter),
-                                      gap,
-                                    ],
-                                    _buildHeaderBar(
-                                      shellMeta,
-                                      todayFormatted,
-                                      isStacked: w < 760,
+                        child: KeyedSubtree(
+                          key: ValueKey<bool>(_capturingSnapshot),
+                          child: Theme(
+                            data: _capturingSnapshot
+                                ? appTheme
+                                : Theme.of(context),
+                            child: MediaQuery(
+                              data: MediaQuery.of(context).copyWith(
+                                disableAnimations: _capturingSnapshot
+                                    ? true
+                                    : MediaQuery.of(context).disableAnimations,
+                              ),
+                              child: Builder(
+                                builder: (ctx) {
+                                  final sem = _sem;
+                                  return ColoredBox(
+                                    color: sem.surfaceCanvas,
+                                    child: DefaultTextStyle.merge(
+                                      style: TextStyle(color: sem.textPrimary),
+                                      child: IconTheme.merge(
+                                        data: IconThemeData(
+                                          color: sem.textSecondary,
+                                        ),
+                                        child: Padding(
+                                          padding: EdgeInsets.all(pagePadding),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              if (metricsAsync.hasError) ...[
+                                                _buildErrorBanner(
+                                                  metricsAsync,
+                                                  gutter,
+                                                ),
+                                                gap,
+                                              ],
+                                              _buildHeaderBar(
+                                                shellMeta,
+                                                todayFormatted,
+                                                isStacked: w < 760,
+                                              ),
+                                              gap,
+                                              _buildStitchKpiGrid(
+                                                metrics: metrics,
+                                                shellMeta: shellMeta,
+                                                isLoading: isLoading,
+                                                currencyFormatter:
+                                                    currencyFormatter,
+                                                isDesktop: isDesktop,
+                                                isTablet: isTablet,
+                                                isMobile: isMobile,
+                                              ),
+                                              gap,
+                                              _buildStitchQuickOperations(
+                                                metrics: metrics,
+                                                currencyFormatter:
+                                                    currencyFormatter,
+                                                isDesktop: isDesktop,
+                                                isTablet: isTablet,
+                                                isMobile: isMobile,
+                                              ),
+                                              gap,
+                                              _buildLowerWorkspace(
+                                                metrics: metrics,
+                                                isLoading: isLoading,
+                                                currencyFormatter:
+                                                    currencyFormatter,
+                                                isDesktop: isDesktop,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                    gap,
-                                    _buildStitchKpiGrid(
-                                      metrics: metrics,
-                                      shellMeta: shellMeta,
-                                      isLoading: isLoading,
-                                      currencyFormatter: currencyFormatter,
-                                      isDesktop: isDesktop,
-                                      isTablet: isTablet,
-                                      isMobile: isMobile,
-                                    ),
-                                    gap,
-                                    _buildStitchQuickOperations(
-                                      metrics: metrics,
-                                      currencyFormatter: currencyFormatter,
-                                      isDesktop: isDesktop,
-                                      isTablet: isTablet,
-                                      isMobile: isMobile,
-                                    ),
-                                    gap,
-                                    _buildLowerWorkspace(
-                                      metrics: metrics,
-                                      isLoading: isLoading,
-                                      currencyFormatter: currencyFormatter,
-                                      isDesktop: isDesktop,
-                                    ),
-                                  ],
-                                ),
+                                  );
+                                },
                               ),
                             ),
                           ),
@@ -1139,9 +1165,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ),
               ),
               if (badgeText != null && badgeText.isNotEmpty) ...[
-                const SizedBox(width: 4),
-                Flexible(
-                  child: _buildStatusPill(
+                const SizedBox(width: 6),
+                if (isMobile)
+                  Flexible(
+                    child: _buildStatusPill(
+                      text: badgeText,
+                      background:
+                          badgeBackground ??
+                          (isDanger ? _sem.danger.bg : _sem.surfaceSunken),
+                      foreground:
+                          badgeForeground ??
+                          (isDanger ? _sem.danger.fg : _sem.textSecondary),
+                      border:
+                          badgeBorder ??
+                          (isDanger ? _sem.danger.border : _sem.borderSubtle),
+                    ),
+                  )
+                else
+                  _buildStatusPill(
                     text: badgeText,
                     background:
                         badgeBackground ??
@@ -1153,10 +1194,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         badgeBorder ??
                         (isDanger ? _sem.danger.border : _sem.borderSubtle),
                   ),
-                ),
               ],
               if (onTap != null) ...[
-                const SizedBox(width: 4),
+                const SizedBox(width: 6),
                 _KpiActionIndicator(isDanger: isDanger),
               ],
             ],
@@ -1641,6 +1681,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             ? 'No recent payments'
             : 'Showing last ${payments.length} transactions',
         trailing: TextButton(
+          style: TextButton.styleFrom(
+            textStyle: AppTypography.label,
+            foregroundColor: _sem.brandPrimary,
+          ),
           onPressed: () => context.go('/fees/receipts?from=dashboard'),
           child: Text(
             'View All Payments →',
@@ -1815,6 +1859,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         'Total Overdue: Rs. ${currencyFormatter.format(metrics?.outstandingAmount ?? 0)}',
         leadColor: _sem.danger.fg,
         trailing: TextButton(
+          style: TextButton.styleFrom(
+            textStyle: AppTypography.label,
+            foregroundColor: _sem.brandPrimary,
+          ),
           onPressed: () => context.go('/students'),
           child: Text(
             'Class Rosters →',
@@ -2507,7 +2555,7 @@ class _SurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sem = context.sem;
+    final sem = _DashboardSnapshotScope.semOf(context) ?? context.sem;
 
     return Container(
       decoration: BoxDecoration(
@@ -2536,7 +2584,7 @@ class _SplitHandleState extends State<_SplitHandle> {
 
   @override
   Widget build(BuildContext context) {
-    final sem = context.sem;
+    final sem = _DashboardSnapshotScope.semOf(context) ?? context.sem;
     final active = _hovered || _dragging;
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     return MouseRegion(
