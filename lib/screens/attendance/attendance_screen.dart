@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/providers/attendance_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/attendance_pdf_generator.dart';
 import '../../core/utils/responsive_breakpoints.dart';
@@ -22,6 +23,7 @@ class AttendanceScreen extends ConsumerStatefulWidget {
 }
 
 class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
+  AppSemanticColors get sem => context.sem;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
@@ -36,6 +38,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     final state = ref.watch(attendanceProvider);
     final notifier = ref.read(attendanceProvider.notifier);
 
@@ -48,9 +51,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(next.toast!),
-            backgroundColor: isSuccess
-                ? AppColors.statusSuccessText
-                : AppColors.statusErrorText,
+            backgroundColor: isSuccess ? sem.success.fg : sem.danger.fg,
             duration: const Duration(seconds: 3),
           ),
         );
@@ -60,7 +61,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
 
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: AppColors.surface,
+      backgroundColor: sem.surfaceCanvas,
       endDrawer: _buildLeaveDrawer(context, state, notifier),
       body: SafeArea(
         child: Column(
@@ -68,29 +69,17 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             // 1. Control Bar (fixed height ~72px)
             _buildControlBar(context, state, notifier),
 
-            const Divider(
-              height: 1,
-              thickness: 1,
-              color: AppColors.borderSubtle,
-            ),
+            Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
             // 2. Summary KPI Strip (fixed height ~56px)
             _buildSummaryStrip(context, state),
 
-            const Divider(
-              height: 1,
-              thickness: 1,
-              color: AppColors.borderSubtle,
-            ),
+            Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
             // 3. Roll-Call Roster Grid (Expanded, internal scroll only)
             Expanded(child: _buildRosterGrid(context, state, notifier)),
 
-            const Divider(
-              height: 1,
-              thickness: 1,
-              color: AppColors.borderSubtle,
-            ),
+            Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
             // 4. Pinned Bottom Action Bar (fixed height ~72px)
             _buildBottomActionBar(context, state, notifier),
@@ -197,37 +186,33 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             }
           },
           borderRadius: BorderRadius.circular(AppRadius.md),
-          hoverColor: AppColors.brandPrimary.withValues(alpha: 0.04),
+          hoverColor: sem.brandPrimary.withValues(alpha: 0.04),
           child: Container(
             height: 48,
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
-              color: AppColors.surfaceRaised,
-              border: Border.all(color: AppColors.borderDefault),
+              color: sem.surfaceCard,
+              border: Border.all(color: sem.borderSubtle),
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.calendar_today_outlined,
                   size: 16,
-                  color: AppColors.brandPrimary,
+                  color: sem.brandPrimary,
                 ),
                 const SizedBox(width: 6),
                 Text(
                   dateDisplay,
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(
-                  Icons.arrow_drop_down,
-                  size: 18,
-                  color: AppColors.textSecondary,
-                ),
+                Icon(Icons.arrow_drop_down, size: 18, color: sem.textSecondary),
               ],
             ),
           ),
@@ -271,7 +256,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         height: 48,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: AppColors.brandPrimary.withValues(alpha: 0.08),
+          color: sem.brandPrimary.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         alignment: Alignment.center,
@@ -279,7 +264,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
           state.sessionYear,
           style: AppTypography.bodySmall.copyWith(
             fontWeight: FontWeight.w600,
-            color: AppColors.brandPrimary,
+            color: sem.brandPrimary,
           ),
         ),
       );
@@ -293,18 +278,14 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         icon: Badge(
           isLabelVisible: leaveCount > 0,
           label: Text('$leaveCount'),
-          backgroundColor: AppColors.statusWarningText,
+          backgroundColor: sem.warning.fg,
           child: const Icon(Icons.description_outlined, size: 15),
         ),
         label: Text('Leave ($leaveCount)', overflow: TextOverflow.ellipsis),
         style: OutlinedButton.styleFrom(
-          foregroundColor: leaveCount > 0
-              ? AppColors.statusWarningText
-              : AppColors.textPrimary,
+          foregroundColor: leaveCount > 0 ? sem.warning.fg : sem.textPrimary,
           side: BorderSide(
-            color: leaveCount > 0
-                ? AppColors.statusWarningText
-                : AppColors.borderDefault,
+            color: leaveCount > 0 ? sem.warning.fg : sem.borderSubtle,
           ),
           minimumSize: const Size(0, 40),
           padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -316,14 +297,14 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
       return IconButton(
         tooltip: 'Reload Roster',
         onPressed: () => notifier.loadRoster(),
-        icon: const Icon(Icons.refresh, color: AppColors.textSecondary),
+        icon: Icon(Icons.refresh, color: sem.textSecondary),
       );
     }
 
     if (isMobile) {
       return Container(
         padding: const EdgeInsets.all(AppSpacing.sm),
-        color: AppColors.surface,
+        color: sem.surfaceCanvas,
         child: Wrap(
           spacing: 8.0,
           runSpacing: 8.0,
@@ -343,8 +324,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                     vertical: 6,
                   ),
                   minimumSize: const Size(0, 32),
-                  foregroundColor: AppColors.textPrimary,
-                  side: const BorderSide(color: AppColors.borderDefault),
+                  foregroundColor: sem.textPrimary,
+                  side: BorderSide(color: sem.borderSubtle),
                 ),
               ),
             buildClassDropdown(width: 150),
@@ -362,7 +343,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     return Container(
       height: 72,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      color: AppColors.surface,
+      color: sem.surfaceCanvas,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
@@ -382,8 +363,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                     vertical: 6,
                   ),
                   minimumSize: const Size(0, 32),
-                  foregroundColor: AppColors.textPrimary,
-                  side: const BorderSide(color: AppColors.borderDefault),
+                  foregroundColor: sem.textPrimary,
+                  side: BorderSide(color: sem.borderSubtle),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -438,25 +419,19 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.statusWarningBg,
+              color: sem.warning.bg,
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(
-                color: AppColors.statusWarningText.withValues(alpha: 0.4),
-              ),
+              border: Border.all(color: sem.warning.fg.withValues(alpha: 0.4)),
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.edit_note,
-                  size: 16,
-                  color: AppColors.statusWarningText,
-                ),
+                Icon(Icons.edit_note, size: 16, color: sem.warning.fg),
                 const SizedBox(width: 4),
                 Text(
                   'EDIT MODE',
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppColors.statusWarningText,
+                    color: sem.warning.fg,
                   ),
                 ),
               ],
@@ -469,7 +444,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
           'Enrolled: $total',
           style: AppTypography.body.copyWith(
             fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
+            color: sem.textPrimary,
           ),
         ),
         const SizedBox(width: AppSpacing.md),
@@ -477,32 +452,32 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         _buildMetricChip(
           label: 'Present',
           count: present,
-          bgColor: AppColors.statusSuccessBg,
-          textColor: AppColors.statusSuccessText,
+          bgColor: sem.success.bg,
+          textColor: sem.success.fg,
         ),
         const SizedBox(width: AppSpacing.xs),
 
         _buildMetricChip(
           label: 'Absent',
           count: absent,
-          bgColor: AppColors.statusErrorBg,
-          textColor: AppColors.statusErrorText,
+          bgColor: sem.danger.bg,
+          textColor: sem.danger.fg,
         ),
         const SizedBox(width: AppSpacing.xs),
 
         _buildMetricChip(
           label: 'Leave',
           count: leave,
-          bgColor: AppColors.statusWarningBg,
-          textColor: AppColors.statusWarningText,
+          bgColor: sem.warning.bg,
+          textColor: sem.warning.fg,
         ),
         const SizedBox(width: AppSpacing.xs),
 
         _buildMetricChip(
           label: 'Late',
           count: late,
-          bgColor: const Color(0xFFEFF6FF),
-          textColor: const Color(0xFF2563EB),
+          bgColor: sem.info.bg,
+          textColor: sem.info.fg,
         ),
       ],
     );
@@ -510,7 +485,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     return Container(
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       child: ResponsiveBreakpoints.isMobile(context)
           ? SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -575,17 +550,11 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.groups_outlined,
-              size: 54,
-              color: AppColors.textMuted,
-            ),
+            Icon(Icons.groups_outlined, size: 54, color: sem.textMuted),
             const SizedBox(height: 12),
             Text(
               'Select Class and Section to load attendance roll call',
-              style: AppTypography.body.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.body.copyWith(color: sem.textSecondary),
             ),
           ],
         ),
@@ -597,17 +566,11 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.person_off_outlined,
-              size: 48,
-              color: AppColors.textMuted,
-            ),
+            Icon(Icons.person_off_outlined, size: 48, color: sem.textMuted),
             const SizedBox(height: 12),
             Text(
               'No active students enrolled in this section',
-              style: AppTypography.body.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.body.copyWith(color: sem.textSecondary),
             ),
           ],
         ),
@@ -619,7 +582,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         // Grid Table Header
         Container(
           height: 40,
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: const Row(
             children: [
@@ -668,17 +631,14 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             ],
           ),
         ),
-        const Divider(height: 1, thickness: 1, color: AppColors.borderSubtle),
+        Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
         // Scrollable Table Body
         Expanded(
           child: ListView.separated(
             itemCount: state.roster.length,
-            separatorBuilder: (_, __) => const Divider(
-              height: 1,
-              thickness: 1,
-              color: AppColors.borderSubtle,
-            ),
+            separatorBuilder: (_, __) =>
+                Divider(height: 1, thickness: 1, color: sem.borderSubtle),
             itemBuilder: (context, index) {
               final row = state.roster[index];
               final isAlternate = index.isOdd;
@@ -715,7 +675,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
       return Center(
         child: Text(
           'No students in this class',
-          style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.body.copyWith(color: sem.textSecondary),
         ),
       );
     }
@@ -767,8 +727,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                 }
               : null,
           style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.textPrimary,
-            side: const BorderSide(color: AppColors.borderDefault),
+            foregroundColor: sem.textPrimary,
+            side: BorderSide(color: sem.borderSubtle),
             minimumSize: const Size(90, 42),
           ),
           child: const Text('Cancel'),
@@ -792,7 +752,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text('No Attandace held for Class $className'),
-                  backgroundColor: AppColors.statusErrorText,
+                  backgroundColor: sem.danger.fg,
                   duration: const Duration(seconds: 3),
                 ),
               );
@@ -853,8 +813,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
           icon: const Icon(Icons.print_outlined, size: 16),
           label: const Text('Print Roll Call'),
           style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.textPrimary,
-            side: const BorderSide(color: AppColors.borderDefault),
+            foregroundColor: sem.textPrimary,
+            side: BorderSide(color: sem.borderSubtle),
             minimumSize: const Size(0, 42),
           ),
         ),
@@ -868,8 +828,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
           icon: const Icon(Icons.done_all, size: 16),
           label: const Text('Mark All Present'),
           style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.statusSuccessText,
-            side: const BorderSide(color: AppColors.statusSuccessText),
+            foregroundColor: sem.success.fg,
+            side: BorderSide(color: sem.success.fg),
             minimumSize: const Size(0, 42),
           ),
         ),
@@ -887,8 +847,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             icon: const Icon(Icons.sync, size: 16),
             label: const Text('Update Attendance'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandPrimary,
-              foregroundColor: Colors.white,
+              backgroundColor: sem.brandPrimary,
+              foregroundColor: sem.onBrand,
               minimumSize: const Size(160, 44),
             ),
           )
@@ -902,8 +862,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             icon: const Icon(Icons.check, size: 16),
             label: const Text('Submit Attendance'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandPrimary,
-              foregroundColor: Colors.white,
+              backgroundColor: sem.brandPrimary,
+              foregroundColor: sem.onBrand,
               minimumSize: const Size(160, 44),
             ),
           ),
@@ -913,7 +873,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     return Container(
       height: 72,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      color: AppColors.surface,
+      color: sem.surfaceCanvas,
       child: isMobile
           ? SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -937,7 +897,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
 
     return Drawer(
       width: 420,
-      backgroundColor: AppColors.surface,
+      backgroundColor: sem.surfaceCanvas,
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -945,18 +905,12 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             // Drawer Header
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: AppColors.borderSubtle),
-                ),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: sem.borderSubtle)),
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.event_busy,
-                    size: 20,
-                    color: AppColors.statusWarningText,
-                  ),
+                  Icon(Icons.event_busy, size: 20, color: sem.warning.fg),
                   const SizedBox(width: 8),
                   Text(
                     'Student Leave Requests (${leaveStudents.length})',
@@ -974,10 +928,10 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             // Drawer Body
             Expanded(
               child: leaveStudents.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Text(
                         'No students currently marked on Leave',
-                        style: TextStyle(color: AppColors.textSecondary),
+                        style: TextStyle(color: sem.textSecondary),
                       ),
                     )
                   : ListView.separated(
@@ -991,9 +945,9 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                         return Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceRaised,
+                            color: sem.surfaceCard,
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            border: Border.all(color: AppColors.borderDefault),
+                            border: Border.all(color: sem.borderSubtle),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1015,7 +969,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                                           'Roll: ${stu.rollNo} | Reg: ${stu.stuRegId}',
                                           style: AppTypography.bodySmall
                                               .copyWith(
-                                                color: AppColors.textSecondary,
+                                                color: sem.textSecondary,
                                               ),
                                         ),
                                       ],
@@ -1030,14 +984,13 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
                                           color: isApproved
-                                              ? AppColors.statusSuccessText
-                                              : AppColors.statusWarningText,
+                                              ? sem.success.fg
+                                              : sem.warning.fg,
                                         ),
                                       ),
                                       Switch(
                                         value: isApproved,
-                                        activeTrackColor:
-                                            AppColors.statusSuccessText,
+                                        activeTrackColor: sem.success.fg,
                                         onChanged: (val) {
                                           notifier.updateStudentLeave(
                                             stuRegId: stu.stuRegId,
@@ -1137,6 +1090,7 @@ class _AttendanceRowItem extends StatefulWidget {
 }
 
 class _AttendanceRowItemState extends State<_AttendanceRowItem> {
+  AppSemanticColors get sem => context.sem;
   late TextEditingController _inTimeCtrl;
   late TextEditingController _outTimeCtrl;
   late TextEditingController _remarksCtrl;
@@ -1179,7 +1133,7 @@ class _AttendanceRowItemState extends State<_AttendanceRowItem> {
 
     return Container(
       height: 52,
-      color: widget.isAlternate ? AppColors.surfaceRaised : AppColors.surface,
+      color: widget.isAlternate ? sem.surfaceCard : sem.surfaceCanvas,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: Row(
         children: [
@@ -1197,9 +1151,7 @@ class _AttendanceRowItemState extends State<_AttendanceRowItem> {
             width: 70,
             child: Text(
               '${row.stuRegId}',
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
             ),
           ),
 
@@ -1214,14 +1166,14 @@ class _AttendanceRowItemState extends State<_AttendanceRowItem> {
                   row.getNameDisplay(),
                   style: AppTypography.body.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
                   'S/O ${row.fatherName}',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textMuted,
+                    color: sem.textMuted,
                     fontSize: 11,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -1235,13 +1187,13 @@ class _AttendanceRowItemState extends State<_AttendanceRowItem> {
             width: 310,
             child: Row(
               children: [
-                _buildStatusChip('Present', AppColors.statusSuccessText),
+                _buildStatusChip('Present', sem.success.fg),
                 const SizedBox(width: 4),
-                _buildStatusChip('Absent', AppColors.statusErrorText),
+                _buildStatusChip('Absent', sem.danger.fg),
                 const SizedBox(width: 4),
-                _buildStatusChip('Leave', AppColors.statusWarningText),
+                _buildStatusChip('Leave', sem.warning.fg),
                 const SizedBox(width: 4),
-                _buildStatusChip('Late', const Color(0xFF2563EB)),
+                _buildStatusChip('Late', sem.info.fg),
               ],
             ),
           ),
@@ -1348,7 +1300,7 @@ class _AttendanceRowItemState extends State<_AttendanceRowItem> {
             border: Border.all(
               color: isSelected
                   ? activeColor
-                  : AppColors.borderDefault.withValues(alpha: 0.6),
+                  : sem.borderSubtle.withValues(alpha: 0.6),
             ),
           ),
           alignment: Alignment.center,
@@ -1357,7 +1309,7 @@ class _AttendanceRowItemState extends State<_AttendanceRowItem> {
             style: TextStyle(
               fontSize: 11,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-              color: isSelected ? Colors.white : AppColors.textSecondary,
+              color: isSelected ? sem.onBrand : sem.textSecondary,
             ),
           ),
         ),
@@ -1417,6 +1369,7 @@ class _MobileAttendanceCardState extends State<_MobileAttendanceCard> {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Padding(
@@ -1428,13 +1381,11 @@ class _MobileAttendanceCardState extends State<_MobileAttendanceCard> {
               children: [
                 CircleAvatar(
                   radius: 18,
-                  backgroundColor: AppColors.brandPrimary.withValues(
-                    alpha: 0.15,
-                  ),
+                  backgroundColor: sem.brandPrimary.withValues(alpha: 0.15),
                   child: Text(
                     _initial,
                     style: AppTypography.label.copyWith(
-                      color: AppColors.brandPrimary,
+                      color: sem.brandPrimary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1455,7 +1406,7 @@ class _MobileAttendanceCardState extends State<_MobileAttendanceCard> {
                       Text(
                         'Roll: ${widget.row.rollNo} | Reg: ${widget.row.stuRegId}',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                       ),
                     ],
@@ -1468,28 +1419,31 @@ class _MobileAttendanceCardState extends State<_MobileAttendanceCard> {
               children: [
                 Expanded(
                   child: _btn(
+                    sem,
                     'Present',
-                    AppColors.statusSuccessText,
-                    AppColors.statusSuccessBg,
-                    AppColors.statusSuccessBorder,
+                    sem.success.fg,
+                    sem.success.bg,
+                    sem.success.border,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: _btn(
+                    sem,
                     'Absent',
-                    AppColors.statusErrorText,
-                    AppColors.statusErrorBg,
-                    AppColors.statusErrorBorder,
+                    sem.danger.fg,
+                    sem.danger.bg,
+                    sem.danger.border,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: _btn(
+                    sem,
                     'Leave',
-                    AppColors.statusWarningText,
-                    AppColors.statusWarningBg,
-                    AppColors.statusWarningBorder,
+                    sem.warning.fg,
+                    sem.warning.bg,
+                    sem.warning.border,
                   ),
                 ),
               ],
@@ -1500,7 +1454,13 @@ class _MobileAttendanceCardState extends State<_MobileAttendanceCard> {
     );
   }
 
-  Widget _btn(String status, Color fg, Color bg, Color border) {
+  Widget _btn(
+    AppSemanticColors sem,
+    String status,
+    Color fg,
+    Color bg,
+    Color border,
+  ) {
     final selected = _status == status;
     return SizedBox(
       height: 48,
@@ -1508,9 +1468,9 @@ class _MobileAttendanceCardState extends State<_MobileAttendanceCard> {
         onPressed: () => _set(status),
         style: OutlinedButton.styleFrom(
           backgroundColor: selected ? bg : Colors.transparent,
-          foregroundColor: selected ? fg : AppColors.textSecondary,
+          foregroundColor: selected ? fg : sem.textSecondary,
           side: BorderSide(
-            color: selected ? border : AppColors.borderDefault,
+            color: selected ? border : sem.borderSubtle,
             width: selected ? 2 : 1,
           ),
           shape: RoundedRectangleBorder(

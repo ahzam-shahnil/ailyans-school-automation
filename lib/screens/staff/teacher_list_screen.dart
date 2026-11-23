@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/providers/shell_metadata_provider.dart';
 import '../../core/providers/teacher_list_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../models/teacher_row.dart';
@@ -43,18 +44,20 @@ class TeacherListScreen extends ConsumerStatefulWidget {
 }
 
 class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
+  AppSemanticColors get sem => context.sem;
+
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   Timer? _debounceTimer;
 
   // 6 pastel backgrounds for initials avatar variety
-  static const List<Color> _avatarPalette = [
-    Color(0xFFE0F2FE), // Soft Sky
-    Color(0xFFFCE7F3), // Soft Pink
-    Color(0xFFEDE9FE), // Soft Lavender
-    Color(0xFFFEF3C7), // Soft Amber
-    Color(0xFFDCFCE7), // Soft Emerald
-    Color(0xFFFFEDD5), // Soft Peach
+  List<Color> get _avatarPalette => [
+    sem.brandSoft,
+    sem.info.bg,
+    sem.warning.bg,
+    sem.success.bg,
+    sem.surfaceSunken,
+    sem.brandSoft,
   ];
 
   @override
@@ -135,10 +138,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                     value: selectedMonth,
                     isExpanded: true,
                     items: months.map((m) {
-                      return DropdownMenuItem<String>(
-                        value: m,
-                        child: Text(m),
-                      );
+                      return DropdownMenuItem<String>(value: m, child: Text(m));
                     }).toList(),
                     onChanged: (val) {
                       if (val != null) {
@@ -167,14 +167,18 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
     if (picked == null || !mounted) return;
 
     final teachers = ref.read(teacherListProvider).allTeachers;
-    final staffAttendance = teachers.map((t) => {
-      'teacherName': t.tName,
-      'designation': t.tCat.isNotEmpty ? t.tCat : 'Staff',
-      'presentDays': 22,
-      'absentDays': 0,
-      'leaveDays': 0,
-      'totalDays': 22,
-    }).toList();
+    final staffAttendance = teachers
+        .map(
+          (t) => {
+            'teacherName': t.tName,
+            'designation': t.tCat.isNotEmpty ? t.tCat : 'Staff',
+            'presentDays': 22,
+            'absentDays': 0,
+            'leaveDays': 0,
+            'totalDays': 22,
+          },
+        )
+        .toList();
 
     final meta = ref.read(shellMetadataProvider).value;
     await ReportPreviewModal.show(
@@ -185,8 +189,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
         extraParams: {
           'month': picked,
           'staffAttendance': staffAttendance,
-          'branchName':
-              meta?.branchName ?? '-',
+          'branchName': meta?.branchName ?? '-',
           'branchAddress': meta?.branchAddress ?? '-',
         },
       ),
@@ -203,21 +206,21 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
 
     switch (category.trim()) {
       case 'Principal':
-        bg = AppColors.brandPrimary.withValues(alpha: 0.15);
-        text = AppColors.brandPrimary;
+        bg = sem.brandPrimary.withValues(alpha: 0.15);
+        text = sem.brandPrimary;
         break;
       case 'V-P':
-        bg = AppColors.statusInfoBg;
-        text = AppColors.statusInfoText;
+        bg = sem.info.bg;
+        text = sem.info.fg;
         break;
       case 'Teacher':
-        bg = AppColors.statusSuccessBg;
-        text = AppColors.statusSuccessText;
+        bg = sem.success.bg;
+        text = sem.success.fg;
         break;
       case 'Staff':
       default:
-        bg = AppColors.surfaceSubtle;
-        text = AppColors.textSecondary;
+        bg = sem.surfaceSunken;
+        text = sem.textSecondary;
         break;
     }
 
@@ -239,8 +242,8 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
   }
 
   Widget _buildStatusBadge(bool isActive) {
-    final bg = isActive ? AppColors.statusSuccessBg : AppColors.surfaceSubtle;
-    final text = isActive ? AppColors.statusSuccessText : AppColors.textMuted;
+    final bg = isActive ? sem.success.bg : sem.surfaceSunken;
+    final text = isActive ? sem.success.fg : sem.textMuted;
     final label = isActive ? 'Active' : 'Relieved';
 
     return Container(
@@ -305,7 +308,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
         child: Focus(
           autofocus: true,
           child: Container(
-            color: AppColors.surface,
+            color: sem.surfaceCanvas,
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,
               vertical: AppSpacing.sm,
@@ -329,12 +332,12 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.md,
                     ),
-                    color: AppColors.statusErrorBg,
+                    color: sem.danger.bg,
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.error_outline,
-                          color: AppColors.statusErrorText,
+                          color: sem.danger.fg,
                           size: 16,
                         ),
                         const SizedBox(width: AppSpacing.xs),
@@ -342,7 +345,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                           child: Text(
                             state.errorMessage!,
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.statusErrorText,
+                              color: sem.danger.fg,
                               fontWeight: FontWeight.w600,
                             ),
                             maxLines: 1,
@@ -350,10 +353,10 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.close,
                             size: 14,
-                            color: AppColors.statusErrorText,
+                            color: sem.danger.fg,
                           ),
                           splashRadius: 12,
                           onPressed: notifier.clearErrorMessage,
@@ -387,7 +390,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
             children: [
               Text(
                 'Faculty & Staff Directory',
-                style: AppTypography.h2.copyWith(color: AppColors.textPrimary),
+                style: AppTypography.h2.copyWith(color: sem.textPrimary),
               ),
               const SizedBox(height: 4),
               Wrap(
@@ -396,23 +399,23 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                 children: [
                   _buildMetricBadge(
                     '${state.totalStaffCount} Total Staff',
-                    AppColors.surfaceSubtle,
-                    AppColors.textSecondary,
+                    sem.surfaceSunken,
+                    sem.textSecondary,
                   ),
                   _buildMetricBadge(
                     '${state.teacherCount} Teachers',
-                    AppColors.statusSuccessBg,
-                    AppColors.statusSuccessText,
+                    sem.success.bg,
+                    sem.success.fg,
                   ),
                   _buildMetricBadge(
                     '${state.staffAdminCount} Staff/Admin',
-                    AppColors.statusInfoBg,
-                    AppColors.statusInfoText,
+                    sem.info.bg,
+                    sem.info.fg,
                   ),
                   _buildMetricBadge(
                     '${state.activeStaffCount} Active',
-                    AppColors.brandPrimary.withValues(alpha: 0.12),
-                    AppColors.brandPrimary,
+                    sem.brandPrimary.withValues(alpha: 0.12),
+                    sem.brandPrimary,
                   ),
                 ],
               ),
@@ -475,7 +478,10 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     minimumSize: const Size(0, 36),
                   ),
-                  child: const Text('Export CSV', style: TextStyle(fontSize: 12)),
+                  child: const Text(
+                    'Export CSV',
+                    style: TextStyle(fontSize: 12),
+                  ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 OutlinedButton.icon(
@@ -504,7 +510,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Text(
         label,
@@ -531,9 +537,9 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
         vertical: 8,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -551,20 +557,20 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                     focusNode: _searchFocusNode,
                     onChanged: _onSearchChanged,
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: AppColors.surface,
+                      fillColor: sem.surfaceCanvas,
                       hintText: 'Search by name, CNIC, mobile, or subject',
                       hintStyle: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                         fontSize: 12,
                       ),
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.search,
                         size: 16,
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                       ),
                       suffixIcon: _searchController.text.isNotEmpty
                           ? IconButton(
@@ -580,15 +586,11 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
-                        borderSide: const BorderSide(
-                          color: AppColors.borderDefault,
-                        ),
+                        borderSide: BorderSide(color: sem.borderSubtle),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
-                        borderSide: const BorderSide(
-                          color: AppColors.borderDefault,
-                        ),
+                        borderSide: BorderSide(color: sem.borderSubtle),
                       ),
                     ),
                   ),
@@ -613,29 +615,25 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                   isDense: true,
                   isExpanded: true,
                   menuMaxHeight: 400,
-                  dropdownColor: AppColors.surfaceRaised,
+                  dropdownColor: sem.surfaceCard,
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                     fontSize: 12,
                   ),
                   decoration: InputDecoration(
                     filled: true,
-                    fillColor: AppColors.surface,
+                    fillColor: sem.surfaceCanvas,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 6,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                   ),
                   items: state.categories.map((c) {
@@ -644,7 +642,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                       child: Text(
                         c,
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                           fontSize: 12,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -679,14 +677,14 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                         value: state.onlyActive,
                         onChanged: (val) =>
                             notifier.setOnlyActive(val ?? false),
-                        activeColor: AppColors.brandPrimary,
+                        activeColor: sem.brandPrimary,
                       ),
                     ),
                     const SizedBox(width: 4),
                     Text(
                       'Only Active Employees',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                         fontSize: 12,
                       ),
                     ),
@@ -728,9 +726,9 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -739,9 +737,9 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
           Container(
             height: 36,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            decoration: const BoxDecoration(
-              color: AppColors.surfaceSubtle,
-              borderRadius: BorderRadius.vertical(
+            decoration: BoxDecoration(
+              color: sem.surfaceSunken,
+              borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(AppRadius.lg - 1),
               ),
             ),
@@ -760,11 +758,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
               ],
             ),
           ),
-          const Divider(
-            height: 1,
-            thickness: 1,
-            color: AppColors.borderDefault,
-          ),
+          Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
           // Table Rows or Empty State
           Expanded(
@@ -776,8 +770,8 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                       final teacher = state.paginatedTeachers[index];
                       final isEven = index.isEven;
                       final rowBg = isEven
-                          ? AppColors.surfaceRaised
-                          : AppColors.surfaceSubtle;
+                          ? sem.surfaceCard
+                          : sem.surfaceSunken;
 
                       return InkWell(
                         onTap: () =>
@@ -791,9 +785,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                             color: rowBg,
                             border: Border(
                               bottom: BorderSide(
-                                color: AppColors.borderSubtle.withValues(
-                                  alpha: 0.5,
-                                ),
+                                color: sem.borderSubtle.withValues(alpha: 0.5),
                               ),
                             ),
                           ),
@@ -813,7 +805,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                                       style: AppTypography.monospace.copyWith(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.textPrimary,
+                                        color: sem.textPrimary,
                                       ),
                                     ),
                                   ),
@@ -827,7 +819,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                                   '#${teacher.teacherId}',
                                   style: AppTypography.monospace.copyWith(
                                     fontSize: 12,
-                                    color: AppColors.textMuted,
+                                    color: sem.textMuted,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -840,7 +832,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                                   teacher.tName,
                                   style: AppTypography.bodySmall.copyWith(
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.brandPrimary,
+                                    color: sem.brandPrimary,
                                     decoration: TextDecoration.underline,
                                   ),
                                   overflow: TextOverflow.ellipsis,
@@ -853,7 +845,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                                 child: Text(
                                   teacher.tfName.isEmpty ? '—' : teacher.tfName,
                                   style: AppTypography.bodySmall.copyWith(
-                                    color: AppColors.textSecondary,
+                                    color: sem.textSecondary,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -866,7 +858,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                                   teacher.tCnic,
                                   style: AppTypography.monospace.copyWith(
                                     fontSize: 12,
-                                    color: AppColors.textPrimary,
+                                    color: sem.textPrimary,
                                   ),
                                 ),
                               ),
@@ -878,7 +870,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                                   teacher.tContactNo1,
                                   style: AppTypography.monospace.copyWith(
                                     fontSize: 12,
-                                    color: AppColors.textPrimary,
+                                    color: sem.textPrimary,
                                   ),
                                 ),
                               ),
@@ -900,7 +892,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                                       ? '—'
                                       : teacher.tSubject,
                                   style: AppTypography.bodySmall.copyWith(
-                                    color: AppColors.textSecondary,
+                                    color: sem.textSecondary,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -928,7 +920,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                                       ),
                                       tooltip: 'View Profile',
                                       splashRadius: 14,
-                                      color: AppColors.brandPrimary,
+                                      color: sem.brandPrimary,
                                       onPressed: () => context.go(
                                         '/staff/teachers/${teacher.teacherId}',
                                       ),
@@ -940,7 +932,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                                       ),
                                       tooltip: 'Print Biodata',
                                       splashRadius: 14,
-                                      color: AppColors.textSecondary,
+                                      color: sem.textSecondary,
                                       onPressed: () => _showPhaseEStub(
                                         context,
                                         'Print Biodata',
@@ -957,11 +949,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                   ),
           ),
 
-          const Divider(
-            height: 1,
-            thickness: 1,
-            color: AppColors.borderDefault,
-          ),
+          Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
           // Pagination Footer (44px)
           _buildPaginationFooter(state, notifier),
@@ -977,25 +965,19 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.search_off_rounded,
-              size: 40,
-              color: AppColors.textMuted,
-            ),
+            Icon(Icons.search_off_rounded, size: 40, color: sem.textMuted),
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Record Not Found',
               style: AppTypography.h3.copyWith(
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               'No staff members found matching your search criteria.',
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
             ),
             const SizedBox(height: AppSpacing.md),
             OutlinedButton.icon(
@@ -1023,9 +1005,9 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
     return Container(
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        borderRadius: BorderRadius.vertical(
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        borderRadius: const BorderRadius.vertical(
           bottom: Radius.circular(AppRadius.lg - 1),
         ),
       ),
@@ -1035,7 +1017,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
           Text(
             showingText,
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
               fontWeight: FontWeight.w500,
               fontSize: 12,
             ),
@@ -1063,7 +1045,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: FontWeight.w600,
                   fontSize: 12,
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                 ),
               ),
               const SizedBox(width: 8),
@@ -1089,7 +1071,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
               Text(
                 'Items:',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                   fontSize: 12,
                 ),
               ),
@@ -1098,9 +1080,9 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                 value: state.pageSize,
                 isDense: true,
                 underline: const SizedBox(),
-                dropdownColor: AppColors.surfaceRaised,
+                dropdownColor: sem.surfaceCard,
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                   fontWeight: FontWeight.w600,
                   fontSize: 12,
                 ),
@@ -1135,7 +1117,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
         style: AppTypography.bodySmall.copyWith(
           fontWeight: FontWeight.w700,
           fontSize: 11,
-          color: AppColors.textSecondary,
+          color: sem.textSecondary,
         ),
       ),
     );
@@ -1190,7 +1172,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
         child: Focus(
           autofocus: true,
           child: Scaffold(
-            backgroundColor: AppColors.surfaceCanvas,
+            backgroundColor: sem.surfaceCanvas,
             body: SafeArea(
               top: false,
               bottom: false,
@@ -1236,9 +1218,9 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
         horizontal: AppSpacing.md,
         vertical: 8,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: SizedBox(
         width: double.infinity,
@@ -1248,8 +1230,8 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
           icon: const Icon(Icons.add, size: 18),
           label: const Text('+ Add Teacher'),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.accentStaff,
-            foregroundColor: Colors.white,
+            backgroundColor: sem.brandPrimary,
+            foregroundColor: sem.onBrand,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
@@ -1267,8 +1249,8 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
             label: 'TOTAL STAFF',
             value: '${state.totalStaffCount}',
             icon: Icons.people_outline,
-            accentColor: AppColors.accentStaff,
-            accentSoftBg: AppColors.accentStaffSoftBg,
+            accentColor: sem.brandPrimary,
+            accentSoftBg: sem.brandSoft,
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -1277,8 +1259,8 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
             label: 'ACTIVE STAFF',
             value: '${state.activeStaffCount}',
             icon: Icons.check_circle_outline,
-            accentColor: AppColors.accentStaff,
-            accentSoftBg: AppColors.accentStaffSoftBg,
+            accentColor: sem.brandPrimary,
+            accentSoftBg: sem.brandSoft,
           ),
         ),
       ],
@@ -1296,7 +1278,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
               child: Text(
                 'Faculty & Staff Directory',
                 style: AppTypography.h2.copyWith(
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                   fontWeight: FontWeight.w700,
                 ),
                 maxLines: 1,
@@ -1311,8 +1293,8 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                 icon: const Icon(Icons.add, size: 16),
                 label: const Text('+ Add Teacher'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.accentStaff,
-                  foregroundColor: Colors.white,
+                  backgroundColor: sem.brandPrimary,
+                  foregroundColor: sem.onBrand,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
@@ -1328,23 +1310,23 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
           children: [
             _buildMetricBadge(
               '${state.totalStaffCount} Total Staff',
-              AppColors.surfaceSubtle,
-              AppColors.textSecondary,
+              sem.surfaceSunken,
+              sem.textSecondary,
             ),
             _buildMetricBadge(
               '${state.teacherCount} Teachers',
-              AppColors.statusSuccessBg,
-              AppColors.statusSuccessText,
+              sem.success.bg,
+              sem.success.fg,
             ),
             _buildMetricBadge(
               '${state.staffAdminCount} Staff/Admin',
-              AppColors.statusInfoBg,
-              AppColors.statusInfoText,
+              sem.info.bg,
+              sem.info.fg,
             ),
             _buildMetricBadge(
               '${state.activeStaffCount} Active',
-              AppColors.brandPrimary.withValues(alpha: 0.12),
-              AppColors.brandPrimary,
+              sem.brandPrimary.withValues(alpha: 0.12),
+              sem.brandPrimary,
             ),
           ],
         ),
@@ -1360,9 +1342,9 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1375,22 +1357,16 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
               controller: _searchController,
               focusNode: _searchFocusNode,
               onChanged: _onSearchChanged,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textPrimary,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textPrimary),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.surface,
+                fillColor: sem.surfaceCanvas,
                 hintText: 'Search by name, CNIC, mobile, or subject',
                 hintStyle: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: sem.textMuted,
                   fontSize: 12,
                 ),
-                prefixIcon: const Icon(
-                  Icons.search,
-                  size: 16,
-                  color: AppColors.textMuted,
-                ),
+                prefixIcon: Icon(Icons.search, size: 16, color: sem.textMuted),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear, size: 14),
@@ -1405,11 +1381,11 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
               ),
             ),
@@ -1452,7 +1428,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                   child: Checkbox(
                     value: state.onlyActive,
                     onChanged: (val) => notifier.setOnlyActive(val ?? false),
-                    activeColor: AppColors.brandPrimary,
+                    activeColor: sem.brandPrimary,
                   ),
                 ),
                 const SizedBox(width: 4),
@@ -1460,7 +1436,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                   child: Text(
                     'Only Active Employees',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                       fontSize: 12,
                     ),
                   ),
@@ -1496,34 +1472,26 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.xs),
       decoration: BoxDecoration(
-        color: AppColors.statusErrorBg,
+        color: sem.danger.bg,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.statusErrorBorder),
+        border: Border.all(color: sem.danger.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.error_outline,
-            color: AppColors.statusErrorText,
-            size: 16,
-          ),
+          Icon(Icons.error_outline, color: sem.danger.fg, size: 16),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
               state.errorMessage!,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusErrorText,
+                color: sem.danger.fg,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           IconButton(
-            icon: const Icon(
-              Icons.close,
-              size: 14,
-              color: AppColors.statusErrorText,
-            ),
+            icon: Icon(Icons.close, size: 14, color: sem.danger.fg),
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             onPressed: notifier.clearErrorMessage,
@@ -1541,9 +1509,9 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1554,7 +1522,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
               fontWeight: FontWeight.w700,
               fontSize: 11,
               letterSpacing: 0.5,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
           ),
           const SizedBox(height: 4),
@@ -1589,17 +1557,13 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.search_off_rounded,
-            size: 40,
-            color: AppColors.textMuted,
-          ),
+          Icon(Icons.search_off_rounded, size: 40, color: sem.textMuted),
           const SizedBox(height: AppSpacing.sm),
           Text(
             'Record Not Found',
             textAlign: TextAlign.center,
             style: AppTypography.h3.copyWith(
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1607,9 +1571,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
           Text(
             'No staff members found matching your search criteria.',
             textAlign: TextAlign.center,
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
           ),
           const SizedBox(height: AppSpacing.md),
           SizedBox(
@@ -1639,18 +1601,15 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: const BorderSide(color: AppColors.borderDefault),
+        side: BorderSide(color: sem.borderSubtle),
       ),
       elevation: 0,
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              width: 3.5,
-              color: AppColors.accentStaff,
-            ),
+            Container(width: 3.5, color: sem.brandPrimary),
             Expanded(
               child: InkWell(
                 borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -1670,7 +1629,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                               style: AppTypography.monospace.copyWith(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
+                                color: sem.textPrimary,
                               ),
                             ),
                           ),
@@ -1680,7 +1639,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                               teacher.tName,
                               style: AppTypography.body.copyWith(
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
+                                color: sem.textPrimary,
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -1699,7 +1658,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                       Text(
                         teacher.tfName.isEmpty ? '—' : 'S/O ${teacher.tfName}',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -1721,7 +1680,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                         teacher.tCnic,
                         style: AppTypography.monospace.copyWith(
                           fontSize: 11,
-                          color: AppColors.textMuted,
+                          color: sem.textMuted,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
@@ -1731,10 +1690,13 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                             child: SizedBox(
                               height: 44,
                               child: OutlinedButton.icon(
-                                onPressed: () => context
-                                    .go('/staff/teachers/${teacher.teacherId}'),
-                                icon: const Icon(Icons.visibility_outlined,
-                                    size: 16),
+                                onPressed: () => context.go(
+                                  '/staff/teachers/${teacher.teacherId}',
+                                ),
+                                icon: const Icon(
+                                  Icons.visibility_outlined,
+                                  size: 16,
+                                ),
                                 label: const Text(
                                   'View',
                                   style: TextStyle(fontSize: 12),
@@ -1749,8 +1711,10 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                               child: OutlinedButton.icon(
                                 onPressed: () =>
                                     _showPhaseEStub(context, 'Print Biodata'),
-                                icon:
-                                    const Icon(Icons.print_outlined, size: 16),
+                                icon: const Icon(
+                                  Icons.print_outlined,
+                                  size: 16,
+                                ),
                                 label: const Text(
                                   'Print',
                                   style: TextStyle(fontSize: 12),
@@ -1775,9 +1739,9 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: AppColors.surfaceSubtle,
+        color: sem.surfaceSunken,
         borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Text(
         label,
@@ -1785,7 +1749,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
         overflow: TextOverflow.ellipsis,
         style: AppTypography.bodySmall.copyWith(
           fontSize: 11,
-          color: AppColors.textSecondary,
+          color: sem.textSecondary,
         ),
       ),
     );
@@ -1806,7 +1770,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
           showingText,
           textAlign: TextAlign.center,
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
             fontWeight: FontWeight.w500,
             fontSize: 12,
           ),
@@ -1836,7 +1800,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
               ),
@@ -1937,7 +1901,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
       label,
       style: AppTypography.bodySmall.copyWith(
         fontWeight: FontWeight.w600,
-        color: AppColors.textSecondary,
+        color: sem.textSecondary,
       ),
     );
   }
@@ -1956,9 +1920,9 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
           alignment: AlignmentDirectional.centerStart,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           child: DropdownButtonHideUnderline(child: child),
         ),
@@ -1972,7 +1936,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: AppTypography.body.copyWith(
-        color: AppColors.textPrimary,
+        color: sem.textPrimary,
         fontSize: 13.5,
         fontWeight: FontWeight.w600,
       ),
@@ -1987,7 +1951,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
   }) {
     final effectiveValue = items.any((i) => i.value == value) ? value : null;
     final itemStyle = AppTypography.body.copyWith(
-      color: AppColors.textPrimary,
+      color: sem.textPrimary,
       fontSize: 13.5,
       fontWeight: FontWeight.w600,
     );
@@ -1996,9 +1960,9 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
       isExpanded: true,
       isDense: true,
       menuMaxHeight: 400.0,
-      dropdownColor: AppColors.surfaceRaised,
-      iconEnabledColor: AppColors.textPrimary,
-      iconDisabledColor: AppColors.textMuted,
+      dropdownColor: sem.surfaceCard,
+      iconEnabledColor: sem.textPrimary,
+      iconDisabledColor: sem.textMuted,
       style: itemStyle,
       hint: hint == null
           ? null
@@ -2007,7 +1971,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.body.copyWith(
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
                 fontSize: 13,
               ),
             ),
@@ -2058,7 +2022,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                       Text(
                         'Select Month for Attendance Register',
                         style: AppTypography.h2.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -2091,8 +2055,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
                       SizedBox(
                         height: 44,
                         child: ElevatedButton(
-                          onPressed: () =>
-                              Navigator.of(ctx).pop(selectedMonth),
+                          onPressed: () => Navigator.of(ctx).pop(selectedMonth),
                           child: const Text('Generate'),
                         ),
                       ),
@@ -2117,14 +2080,18 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
     if (picked == null || !mounted) return;
 
     final teachers = ref.read(teacherListProvider).allTeachers;
-    final staffAttendance = teachers.map((t) => {
-      'teacherName': t.tName,
-      'designation': t.tCat.isNotEmpty ? t.tCat : 'Staff',
-      'presentDays': 22,
-      'absentDays': 0,
-      'leaveDays': 0,
-      'totalDays': 22,
-    }).toList();
+    final staffAttendance = teachers
+        .map(
+          (t) => {
+            'teacherName': t.tName,
+            'designation': t.tCat.isNotEmpty ? t.tCat : 'Staff',
+            'presentDays': 22,
+            'absentDays': 0,
+            'leaveDays': 0,
+            'totalDays': 22,
+          },
+        )
+        .toList();
 
     final meta = ref.read(shellMetadataProvider).value;
     await ReportPreviewModal.show(
@@ -2135,8 +2102,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
         extraParams: {
           'month': picked,
           'staffAttendance': staffAttendance,
-          'branchName':
-              meta?.branchName ?? '-',
+          'branchName': meta?.branchName ?? '-',
           'branchAddress': meta?.branchAddress ?? '-',
         },
       ),

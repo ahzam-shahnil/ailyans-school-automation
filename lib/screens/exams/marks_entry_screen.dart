@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers/available_sessions_provider.dart';
 import '../../core/providers/marks_entry_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../models/marks_entry_row.dart';
@@ -24,6 +25,8 @@ class MarksEntryScreen extends ConsumerStatefulWidget {
 }
 
 class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
+  AppSemanticColors get sem => context.sem;
+
   final Map<int, TextEditingController> _theoryControllers = {};
   final Map<int, TextEditingController> _pracControllers = {};
   final Map<int, FocusNode> _theoryFocusNodes = {};
@@ -206,8 +209,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.statusErrorText,
-                foregroundColor: AppColors.textOnPrimary,
+                backgroundColor: sem.danger.fg,
+                foregroundColor: sem.onBrand,
               ),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: const Text('Yes'),
@@ -219,10 +222,10 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
       if (confirmed != true) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Marks Not Updated.'),
-              backgroundColor: AppColors.statusErrorText,
-              duration: Duration(seconds: 3),
+            SnackBar(
+              content: const Text('Marks Not Updated.'),
+              backgroundColor: sem.danger.fg,
+              duration: const Duration(seconds: 3),
             ),
           );
         }
@@ -248,7 +251,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(next.toast!),
-            backgroundColor: AppColors.statusSuccessText,
+            backgroundColor: sem.success.fg,
             duration: const Duration(seconds: 4),
           ),
         );
@@ -267,7 +270,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
         const SingleActivator(LogicalKeyboardKey.keyS, meta: true): _handleSave,
       },
       child: Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: sem.surfaceCanvas,
         body: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -275,20 +278,12 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
               // 1. Top Filter Bar (~88px)
               _buildFilterBar(context, state, notifier),
 
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: AppColors.borderDefault,
-              ),
+              Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
               // Step Indicator Strip
               _buildStepIndicator(state),
 
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: AppColors.borderDefault,
-              ),
+              Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
               // 2. Cohort Action Strip (~52px)
               _buildCohortActionStrip(context, state, notifier),
@@ -297,20 +292,12 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
               if (state.errorMessage != null)
                 _buildErrorBanner(context, state.errorMessage!, notifier),
 
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: AppColors.borderDefault,
-              ),
+              Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
               // 4. Primary Grading Grid (Expanded)
               Expanded(child: _buildGradingGrid(context, state, notifier)),
 
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: AppColors.borderDefault,
-              ),
+              Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
               // 5. Sticky Footer Action Bar (~52px)
               _buildFooterBar(context, state, notifier),
@@ -344,7 +331,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,
       ),
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -496,7 +483,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                 child: _buildBadgePill(
                   label: 'Theory Max',
                   value: '${state.theoryMax}',
-                  color: AppColors.brandPrimary,
+                  color: sem.brandPrimary,
                 ),
               ),
               const SizedBox(width: AppSpacing.xs),
@@ -506,8 +493,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                   label: 'Prac Max',
                   value: '${state.practicalMax}',
                   color: state.practicalMax > 0
-                      ? AppColors.brandSecondary
-                      : AppColors.textMuted,
+                      ? sem.brandPrimary
+                      : sem.textMuted,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -526,34 +513,28 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                         isExpanded: true,
                         menuMaxHeight: 400.0,
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                           fontSize: 12.0,
                         ),
                         decoration: InputDecoration(
                           isDense: true,
                           filled: true,
-                          fillColor: AppColors.surface,
+                          fillColor: sem.surfaceCanvas,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.xs,
                             vertical: 6.0,
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.sm),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.sm),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.sm),
-                            borderSide: const BorderSide(
-                              color: AppColors.brandPrimary,
-                            ),
+                            borderSide: BorderSide(color: sem.brandPrimary),
                           ),
                           suffixIcon: state.selectedTeacherIdOverride != null
                               ? IconButton(
@@ -573,7 +554,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                         hint: Text(
                           'Select Teacher',
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textMuted,
+                            color: sem.textMuted,
                             fontSize: 11.0,
                           ),
                         ),
@@ -583,7 +564,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                             child: Text(
                               'Not Assigned',
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textMuted,
+                                color: sem.textMuted,
                                 fontSize: 11.0,
                               ),
                             ),
@@ -612,7 +593,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                       'Default: ${state.subjectTeacher ?? 'Not Assigned'}',
                       style: AppTypography.bodySmall.copyWith(
                         fontSize: 10.0,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -625,8 +606,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                 icon: const Icon(Icons.calendar_today_outlined, size: 14),
                 label: const Text('Exam Terms', style: TextStyle(fontSize: 12)),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.textPrimary,
-                  side: const BorderSide(color: AppColors.borderDefault),
+                  foregroundColor: sem.textPrimary,
+                  side: BorderSide(color: sem.borderSubtle),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 6,
@@ -643,8 +624,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                   style: TextStyle(fontSize: 12),
                 ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.textPrimary,
-                  side: const BorderSide(color: AppColors.borderDefault),
+                  foregroundColor: sem.textPrimary,
+                  side: BorderSide(color: sem.borderSubtle),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 6,
@@ -672,7 +653,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
         Text(
           label,
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
             fontWeight: FontWeight.w600,
             fontSize: 11.0,
           ),
@@ -682,9 +663,9 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
           height: 36.0,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: sem.surfaceCanvas,
             borderRadius: BorderRadius.circular(AppRadius.sm),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           alignment: Alignment.center,
           child: DropdownButtonHideUnderline(
@@ -778,7 +759,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
         horizontal: AppSpacing.md,
         vertical: 4.0,
       ),
-      color: AppColors.surface,
+      color: sem.surfaceCanvas,
       child: Row(
         children: [
           for (int i = 0; i < steps.length; i++) ...[
@@ -788,7 +769,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                 child: Icon(
                   Icons.arrow_forward_ios,
                   size: 9.0,
-                  color: AppColors.textMuted.withValues(alpha: 0.5),
+                  color: sem.textMuted.withValues(alpha: 0.5),
                 ),
               ),
             Container(
@@ -797,13 +778,13 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: activeStep == i + 1
-                    ? AppColors.brandPrimary
-                    : AppColors.surfaceSubtle,
+                    ? sem.brandPrimary
+                    : sem.surfaceSunken,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
                 border: Border.all(
                   color: activeStep == i + 1
-                      ? AppColors.brandPrimary
-                      : AppColors.borderDefault,
+                      ? sem.brandPrimary
+                      : sem.borderSubtle,
                 ),
               ),
               child: Text(
@@ -813,9 +794,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                   fontWeight: activeStep == i + 1
                       ? FontWeight.w700
                       : FontWeight.normal,
-                  color: activeStep == i + 1
-                      ? Colors.white
-                      : AppColors.textMuted,
+                  color: activeStep == i + 1 ? sem.onBrand : sem.textMuted,
                 ),
               ),
             ),
@@ -835,7 +814,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
     return Container(
       height: 48.0,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       child: Row(
         children: [
           Expanded(
@@ -848,8 +827,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                     icon: const Icon(Icons.people_outline, size: 16),
                     label: const Text('Load Students'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandPrimary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: sem.brandPrimary,
+                      foregroundColor: sem.onBrand,
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.sm,
@@ -868,11 +847,11 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                       icon: const Icon(Icons.add_task_outlined, size: 16),
                       label: const Text('Register Students for Exam'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.brandPrimary,
+                        foregroundColor: sem.brandPrimary,
                         side: BorderSide(
                           color: state.roster.isEmpty
-                              ? AppColors.borderDefault
-                              : AppColors.brandPrimary,
+                              ? sem.borderSubtle
+                              : sem.brandPrimary,
                         ),
                         visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(
@@ -891,7 +870,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                     icon: const Icon(Icons.history_outlined, size: 16),
                     label: const Text('Load Existing'),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.textSecondary,
+                      foregroundColor: sem.textSecondary,
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.sm,
@@ -939,15 +918,15 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
               vertical: 4.0,
             ),
             decoration: BoxDecoration(
-              color: AppColors.surfaceSubtle,
+              color: sem.surfaceSunken,
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(color: AppColors.borderDefault),
+              border: Border.all(color: sem.borderSubtle),
             ),
             child: Text(
               'Students: ${state.roster.length} Loaded | $selectedCount Selected',
               style: AppTypography.monospace.copyWith(
                 fontSize: 12.0,
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
               ),
             ),
           ),
@@ -965,31 +944,27 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
     MarksEntryNotifier notifier,
   ) {
     return Container(
-      color: AppColors.statusErrorBg,
+      color: sem.danger.bg,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.xs,
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline,
-            size: 18.0,
-            color: AppColors.statusErrorText,
-          ),
+          Icon(Icons.error_outline, size: 18.0, color: sem.danger.fg),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
               message,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusErrorText,
+                color: sem.danger.fg,
                 fontWeight: FontWeight.w500,
               ),
             ),
           ),
           IconButton(
             icon: const Icon(Icons.close, size: 16.0),
-            color: AppColors.statusErrorText,
+            color: sem.danger.fg,
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             onPressed: () => notifier.clearError(),
@@ -1016,15 +991,11 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.school_outlined,
-              size: 48.0,
-              color: AppColors.textMuted,
-            ),
+            Icon(Icons.school_outlined, size: 48.0, color: sem.textMuted),
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Select Session, Term, Class, Section, and Subject, then click Load Students',
-              style: AppTypography.body.copyWith(color: AppColors.textMuted),
+              style: AppTypography.body.copyWith(color: sem.textMuted),
             ),
           ],
         ),
@@ -1035,7 +1006,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
       children: [
         // Grid Sticky Header
         _buildGridHeader(context, state, notifier),
-        const Divider(height: 1, thickness: 1, color: AppColors.borderDefault),
+        Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
         // Grid Scrollable Body
         Expanded(
@@ -1062,7 +1033,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
 
     return Container(
       height: 38.0,
-      color: AppColors.surfaceSubtle,
+      color: sem.surfaceSunken,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: Row(
         children: [
@@ -1177,7 +1148,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
     MarksEntryNotifier notifier,
   ) {
     final isEven = index % 2 == 0;
-    final rowBg = isEven ? AppColors.surfaceRaised : AppColors.surfaceSubtle;
+    final rowBg = isEven ? sem.surfaceCard : sem.surfaceSunken;
     final grade = row.computeGrade(state.exGradeRows);
 
     final theoryController = _theoryControllers[row.stuRegId];
@@ -1226,7 +1197,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
               row.studentName,
               style: AppTypography.bodySmall.copyWith(
                 fontWeight: FontWeight.w500,
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
               ),
               overflow: TextOverflow.ellipsis,
             ),
@@ -1237,9 +1208,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
             flex: 3,
             child: Text(
               row.fatherName ?? '-',
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -1268,25 +1237,19 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                     ),
                     filled: true,
                     fillColor: row.isAbsent
-                        ? AppColors.surfaceSubtle
-                        : AppColors.surfaceRaised,
+                        ? sem.surfaceSunken
+                        : sem.surfaceCard,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.sm),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.sm),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.sm),
-                      borderSide: const BorderSide(
-                        color: AppColors.brandPrimary,
-                      ),
+                      borderSide: BorderSide(color: sem.brandPrimary),
                     ),
                   ),
                   onChanged: (text) {
@@ -1325,25 +1288,19 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                     ),
                     filled: true,
                     fillColor: (row.isAbsent || state.practicalMax == 0)
-                        ? AppColors.surfaceSubtle
-                        : AppColors.surfaceRaised,
+                        ? sem.surfaceSunken
+                        : sem.surfaceCard,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.sm),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.sm),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.sm),
-                      borderSide: const BorderSide(
-                        color: AppColors.brandPrimary,
-                      ),
+                      borderSide: BorderSide(color: sem.brandPrimary),
                     ),
                   ),
                   onChanged: (text) {
@@ -1396,17 +1353,17 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
     Color text;
 
     if (grade == 'A' || grade == 'A+' || grade == 'PASS') {
-      bg = AppColors.statusSuccessBg;
-      text = AppColors.statusSuccessText;
+      bg = sem.success.bg;
+      text = sem.success.fg;
     } else if (grade == 'B' || grade == 'C') {
-      bg = AppColors.statusInfoBg;
-      text = AppColors.statusInfoText;
+      bg = sem.info.bg;
+      text = sem.info.fg;
     } else if (grade == 'D') {
-      bg = AppColors.statusWarningBg;
-      text = AppColors.statusWarningText;
+      bg = sem.warning.bg;
+      text = sem.warning.fg;
     } else {
-      bg = AppColors.statusErrorBg;
-      text = AppColors.statusErrorText;
+      bg = sem.danger.bg;
+      text = sem.danger.fg;
     }
 
     return Container(
@@ -1455,14 +1412,14 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
     return Container(
       height: 52.0,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       child: Row(
         children: [
           // Left: Tally
           Text(
             '$enteredCnt Entered, $modifiedCnt Changed, $absentCnt Absent',
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
               fontWeight: FontWeight.w500,
             ),
             overflow: TextOverflow.ellipsis,
@@ -1543,12 +1500,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                               'examName': examDetail,
                               'className': className,
                               'students': students,
-                              'branchName':
-                                  meta?.branchName ??
-                                  '-',
-                              'branchAddress':
-                                  meta?.branchAddress ??
-                                  '-',
+                              'branchName': meta?.branchName ?? '-',
+                              'branchAddress': meta?.branchAddress ?? '-',
                             },
                           ),
                         );
@@ -1613,12 +1566,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                               'examName': examDetail,
                               'className': className,
                               'students': students,
-                              'branchName':
-                                  meta?.branchName ??
-                                  '-',
-                              'branchAddress':
-                                  meta?.branchAddress ??
-                                  '-',
+                              'branchName': meta?.branchName ?? '-',
+                              'branchAddress': meta?.branchAddress ?? '-',
                             },
                           ),
                         );
@@ -1690,12 +1639,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                                     .toString(),
                               },
                               'rank': 1,
-                              'branchName':
-                                  meta?.branchName ??
-                                  '-',
-                              'branchAddress':
-                                  meta?.branchAddress ??
-                                  '-',
+                              'branchName': meta?.branchName ?? '-',
+                              'branchAddress': meta?.branchAddress ?? '-',
                             },
                           ),
                         );
@@ -1775,12 +1720,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                             extraParams: {
                               'examName': examDetail,
                               'subjects': subjects,
-                              'branchName':
-                                  meta?.branchName ??
-                                  '-',
-                              'branchAddress':
-                                  meta?.branchAddress ??
-                                  '-',
+                              'branchName': meta?.branchName ?? '-',
+                              'branchAddress': meta?.branchAddress ?? '-',
                             },
                           ),
                         );
@@ -1792,12 +1733,12 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                     // Primary Save Button
                     ElevatedButton.icon(
                       icon: state.isSaving
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 16,
                               height: 16,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: AppColors.textOnPrimary,
+                                color: sem.onBrand,
                               ),
                             )
                           : const Icon(Icons.save_outlined, size: 16),
@@ -1807,8 +1748,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                         softWrap: false,
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.brandPrimary,
-                        foregroundColor: AppColors.textOnPrimary,
+                        backgroundColor: sem.brandPrimary,
+                        foregroundColor: sem.onBrand,
                         visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
@@ -1856,7 +1797,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
       child: Focus(
         autofocus: true,
         child: Scaffold(
-          backgroundColor: AppColors.surfaceCanvas,
+          backgroundColor: sem.surfaceCanvas,
           body: SafeArea(
             top: false,
             bottom: false,
@@ -1906,16 +1847,14 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
       children: [
         Text(
           'Marks Entry',
-          style: AppTypography.h2.copyWith(color: AppColors.textPrimary),
+          style: AppTypography.h2.copyWith(color: sem.textPrimary),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: 2),
         Text(
           'Session ${state.selectedSessionYr} \u2022 ${_mobileStepLabel(state)}',
-          style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
@@ -1960,9 +1899,9 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2113,14 +2052,14 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
               _buildBadgePill(
                 label: 'Theory Max',
                 value: '${state.theoryMax}',
-                color: AppColors.brandPrimary,
+                color: sem.brandPrimary,
               ),
               _buildBadgePill(
                 label: 'Prac Max',
                 value: '${state.practicalMax}',
                 color: state.practicalMax > 0
-                    ? AppColors.brandSecondary
-                    : AppColors.textMuted,
+                    ? sem.brandPrimary
+                    : sem.textMuted,
               ),
             ],
           ),
@@ -2129,7 +2068,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
             'Default: ${state.subjectTeacher ?? 'Not Assigned'}',
             style: AppTypography.bodySmall.copyWith(
               fontSize: 11,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -2145,8 +2084,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
               icon: const Icon(Icons.people_outline, size: 18),
               label: const Text('Load Students'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.accentExams,
-                foregroundColor: AppColors.textOnPrimary,
+                backgroundColor: sem.brandPrimary,
+                foregroundColor: sem.onBrand,
               ),
             ),
           ),
@@ -2229,7 +2168,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
       children: [
         Text(
           label,
-          style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.label.copyWith(color: sem.textSecondary),
         ),
         const SizedBox(height: 4),
         Container(
@@ -2237,9 +2176,9 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
           alignment: AlignmentDirectional.centerStart,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           child: DropdownButtonHideUnderline(child: child),
         ),
@@ -2253,7 +2192,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: AppTypography.body.copyWith(
-        color: AppColors.textPrimary,
+        color: sem.textPrimary,
         fontSize: 13.5,
         fontWeight: FontWeight.w600,
       ),
@@ -2268,7 +2207,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
   }) {
     final effectiveValue = items.any((i) => i.value == value) ? value : null;
     final itemStyle = AppTypography.body.copyWith(
-      color: AppColors.textPrimary,
+      color: sem.textPrimary,
       fontSize: 13.5,
       fontWeight: FontWeight.w600,
     );
@@ -2277,9 +2216,9 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
       isExpanded: true,
       isDense: true,
       menuMaxHeight: 400.0,
-      dropdownColor: AppColors.surfaceRaised,
-      iconEnabledColor: AppColors.textPrimary,
-      iconDisabledColor: AppColors.textMuted,
+      dropdownColor: sem.surfaceCard,
+      iconEnabledColor: sem.textPrimary,
+      iconDisabledColor: sem.textMuted,
       style: itemStyle,
       hint: hint == null
           ? null
@@ -2288,7 +2227,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.body.copyWith(
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
                 fontSize: 13,
               ),
             ),
@@ -2345,8 +2284,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                 label: 'MAX MARKS',
                 value: '$maxMarks',
                 icon: Icons.functions,
-                accentColor: AppColors.accentExams,
-                accentSoftBg: AppColors.accentExamsSoftBg,
+                accentColor: sem.brandPrimary,
+                accentSoftBg: sem.brandSoft,
               ),
             ),
             const SizedBox(width: AppSpacing.xs),
@@ -2355,8 +2294,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                 label: 'PASS MARKS',
                 value: passMarks?.toString() ?? '33%',
                 icon: Icons.fact_check_outlined,
-                accentColor: AppColors.accentExams,
-                accentSoftBg: AppColors.accentExamsSoftBg,
+                accentColor: sem.brandPrimary,
+                accentSoftBg: sem.brandSoft,
               ),
             ),
           ],
@@ -2369,8 +2308,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                 label: 'PRESENT',
                 value: '$presentCount/$totalStudents',
                 icon: Icons.people_outline,
-                accentColor: AppColors.accentExams,
-                accentSoftBg: AppColors.accentExamsSoftBg,
+                accentColor: sem.brandPrimary,
+                accentSoftBg: sem.brandSoft,
               ),
             ),
             const SizedBox(width: AppSpacing.xs),
@@ -2379,8 +2318,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                 label: 'PASS / FAIL',
                 value: '$passCount / $failCount',
                 icon: Icons.rule,
-                accentColor: AppColors.accentExams,
-                accentSoftBg: AppColors.accentExamsSoftBg,
+                accentColor: sem.brandPrimary,
+                accentSoftBg: sem.brandSoft,
               ),
             ),
           ],
@@ -2400,30 +2339,26 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: AppColors.statusErrorBg,
+        color: sem.danger.bg,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.statusErrorBorder),
+        border: Border.all(color: sem.danger.border),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline,
-            size: 18.0,
-            color: AppColors.statusErrorText,
-          ),
+          Icon(Icons.error_outline, size: 18.0, color: sem.danger.fg),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
               message,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusErrorText,
+                color: sem.danger.fg,
                 fontWeight: FontWeight.w500,
               ),
             ),
           ),
           IconButton(
             icon: const Icon(Icons.close, size: 16.0),
-            color: AppColors.statusErrorText,
+            color: sem.danger.fg,
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             onPressed: () => notifier.clearError(),
@@ -2451,7 +2386,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
         child: Text(
           'Select Session, Term, Class, Section, and Subject, then click Load Students',
           textAlign: TextAlign.center,
-          style: AppTypography.body.copyWith(color: AppColors.textMuted),
+          style: AppTypography.body.copyWith(color: sem.textMuted),
         ),
       );
     }
@@ -2492,7 +2427,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: const BorderSide(color: AppColors.borderDefault),
+        side: BorderSide(color: sem.borderSubtle),
       ),
       child: IntrinsicHeight(
         child: Row(
@@ -2500,9 +2435,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
           children: [
             Container(
               width: 3.5,
-              color: hasFailed
-                  ? AppColors.statusErrorText
-                  : AppColors.accentExams,
+              color: hasFailed ? sem.danger.fg : sem.brandPrimary,
             ),
             Expanded(
               child: Padding(
@@ -2518,7 +2451,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceSubtle,
+                            color: sem.surfaceSunken,
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Text(
@@ -2536,7 +2469,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.body.copyWith(
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                           ),
                         ),
@@ -2571,8 +2504,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                                 ),
                                 filled: true,
                                 fillColor: row.isAbsent
-                                    ? AppColors.surfaceSubtle
-                                    : AppColors.surfaceRaised,
+                                    ? sem.surfaceSunken
+                                    : sem.surfaceCard,
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(
                                     AppRadius.md,
@@ -2582,16 +2515,16 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                                   borderRadius: BorderRadius.circular(
                                     AppRadius.md,
                                   ),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.borderDefault,
+                                  borderSide: BorderSide(
+                                    color: sem.borderSubtle,
                                   ),
                                 ),
                                 focusedBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(
                                     AppRadius.md,
                                   ),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.brandPrimary,
+                                  borderSide: BorderSide(
+                                    color: sem.brandPrimary,
                                   ),
                                 ),
                                 hintText: 'Theory',
@@ -2615,7 +2548,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                           '/ ${state.theoryMax}',
                           style: AppTypography.monospace.copyWith(
                             fontSize: 12,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                         ),
                         const SizedBox(width: AppSpacing.xs),
@@ -2669,8 +2602,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                                   filled: true,
                                   fillColor:
                                       (row.isAbsent || state.practicalMax == 0)
-                                      ? AppColors.surfaceSubtle
-                                      : AppColors.surfaceRaised,
+                                      ? sem.surfaceSunken
+                                      : sem.surfaceCard,
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(
                                       AppRadius.md,
@@ -2680,16 +2613,16 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                                     borderRadius: BorderRadius.circular(
                                       AppRadius.md,
                                     ),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.borderDefault,
+                                    borderSide: BorderSide(
+                                      color: sem.borderSubtle,
                                     ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(
                                       AppRadius.md,
                                     ),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.brandPrimary,
+                                    borderSide: BorderSide(
+                                      color: sem.brandPrimary,
                                     ),
                                   ),
                                   hintText: 'Practical',
@@ -2709,7 +2642,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                             '/ ${state.practicalMax}',
                             style: AppTypography.monospace.copyWith(
                               fontSize: 12,
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                           ),
                         ],
@@ -2721,7 +2654,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                         Text(
                           'Total: ',
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                         ),
                         Text(
@@ -2742,7 +2675,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.bodySmall.copyWith(
                               fontSize: 11,
-                              color: AppColors.textMuted,
+                              color: sem.textMuted,
                             ),
                           ),
                         ),
@@ -2801,7 +2734,7 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
     return Text(
       '$enteredCnt Entered, $modifiedCnt Changed, $absentCnt Absent',
       style: AppTypography.bodySmall.copyWith(
-        color: AppColors.textSecondary,
+        color: sem.textSecondary,
         fontWeight: FontWeight.w500,
       ),
       overflow: TextOverflow.ellipsis,
@@ -2821,9 +2754,9 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
         );
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       padding: EdgeInsets.fromLTRB(
         AppSpacing.sm,
@@ -2839,12 +2772,12 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
             height: 48,
             child: ElevatedButton.icon(
               icon: state.isSaving
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 16,
                       height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors.textOnPrimary,
+                        color: sem.onBrand,
                       ),
                     )
                   : const Icon(Icons.save_outlined, size: 18),
@@ -2854,8 +2787,8 @@ class _MarksEntryScreenState extends ConsumerState<MarksEntryScreen> {
                 softWrap: false,
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.accentExams,
-                foregroundColor: AppColors.textOnPrimary,
+                backgroundColor: sem.brandPrimary,
+                foregroundColor: sem.onBrand,
               ),
               onPressed: canSave ? _handleSave : null,
             ),

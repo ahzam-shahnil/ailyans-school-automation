@@ -8,6 +8,7 @@ import '../../core/db/database.dart';
 import '../../core/providers/available_sessions_provider.dart';
 import '../../core/providers/clock_provider.dart';
 import '../../core/providers/exam_term_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../models/exam_session_row.dart';
@@ -25,6 +26,8 @@ class ExamTermScreen extends ConsumerStatefulWidget {
 }
 
 class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
+  AppSemanticColors get sem => context.sem;
+
   final TextEditingController _termSearchController = TextEditingController();
   final TextEditingController _sessionIdSearchController =
       TextEditingController();
@@ -69,7 +72,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(msg),
-          backgroundColor: AppColors.statusSuccessText,
+          backgroundColor: sem.success.fg,
           duration: const Duration(seconds: 3),
         ),
       );
@@ -82,10 +85,10 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
     final id = int.tryParse(query);
     if (id == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid numeric session ID'),
-          backgroundColor: AppColors.statusErrorText,
-          duration: Duration(seconds: 3),
+        SnackBar(
+          content: const Text('Please enter a valid numeric session ID'),
+          backgroundColor: sem.danger.fg,
+          duration: const Duration(seconds: 3),
         ),
       );
       return;
@@ -99,7 +102,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(msg),
-          backgroundColor: AppColors.statusErrorText,
+          backgroundColor: sem.danger.fg,
           duration: const Duration(seconds: 3),
         ),
       );
@@ -123,8 +126,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.statusErrorText,
-                foregroundColor: AppColors.textOnPrimary,
+                backgroundColor: sem.danger.fg,
+                foregroundColor: sem.onBrand,
               ),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: const Text('Discard'),
@@ -193,9 +196,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(msg),
-                    backgroundColor: ok
-                        ? AppColors.statusSuccessText
-                        : AppColors.statusErrorText,
+                    backgroundColor: ok ? sem.success.fg : sem.danger.fg,
                   ),
                 );
               } else {
@@ -206,9 +207,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(msg),
-                    backgroundColor: ok
-                        ? AppColors.statusSuccessText
-                        : AppColors.statusErrorText,
+                    backgroundColor: ok ? sem.success.fg : sem.danger.fg,
                   ),
                 );
               }
@@ -233,8 +232,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.statusErrorText,
-              foregroundColor: AppColors.textOnPrimary,
+              backgroundColor: sem.danger.fg,
+              foregroundColor: sem.onBrand,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Delete'),
@@ -251,9 +250,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(msg),
-          backgroundColor: ok
-              ? AppColors.statusSuccessText
-              : AppColors.statusErrorText,
+          backgroundColor: ok ? sem.success.fg : sem.danger.fg,
         ),
       );
     }
@@ -272,7 +269,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(next.toast!),
-            backgroundColor: AppColors.statusSuccessText,
+            backgroundColor: sem.success.fg,
             duration: const Duration(seconds: 3),
           ),
         );
@@ -302,7 +299,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
             _showAddEditTermDialog(),
       },
       child: Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: sem.surfaceCanvas,
         body: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -310,11 +307,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
               // 1. Top Page Header (44px)
               _buildPageHeader(context),
 
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: AppColors.borderDefault,
-              ),
+              Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
               // 2. Main Two-Pane Split (Expanded)
               Expanded(
@@ -327,10 +320,10 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                       child: _buildLeftPane(context, state, notifier),
                     ),
 
-                    const VerticalDivider(
+                    VerticalDivider(
                       width: 1,
                       thickness: 1,
-                      color: AppColors.borderDefault,
+                      color: sem.borderSubtle,
                     ),
 
                     // Right Pane (Expanded): Exam Sessions & Schedule
@@ -352,20 +345,18 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
     return Container(
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       child: Row(
         children: [
           Text(
             'Exam Terms and Sessions',
-            style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+            style: AppTypography.h3.copyWith(color: sem.textPrimary),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               'Define examination terms and schedule exam sessions for each academic year.',
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -417,7 +408,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
         Container(
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-          color: AppColors.surfaceSubtle,
+          color: sem.surfaceSunken,
           child: Row(
             children: [
               Expanded(
@@ -427,7 +418,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
                     letterSpacing: 0.5,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -436,16 +427,16 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceRaised,
+                  color: sem.surfaceCard,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Text(
                   '${state.terms.length} Defined',
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w600,
                     fontSize: 10,
-                    color: AppColors.brandPrimary,
+                    color: sem.brandPrimary,
                   ),
                 ),
               ),
@@ -453,7 +444,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
           ),
         ),
 
-        const Divider(height: 1, thickness: 1, color: AppColors.borderDefault),
+        Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
         // Search Bar (36px)
         Container(
@@ -461,7 +452,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
             horizontal: AppSpacing.sm,
             vertical: 4,
           ),
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           child: SizedBox(
             height: 32,
             child: TextField(
@@ -473,7 +464,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                 prefixIcon: const Icon(Icons.search, size: 16),
                 hintText: 'Search terms by name',
                 hintStyle: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: sem.textMuted,
                 ),
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 8,
@@ -481,18 +472,18 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
               ),
             ),
           ),
         ),
 
-        const Divider(height: 1, thickness: 1, color: AppColors.borderDefault),
+        Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
         // Term List (Expanded)
         Expanded(
@@ -500,11 +491,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
               ? _buildEmptyTermsState()
               : ListView.separated(
                   itemCount: filteredTerms.length,
-                  separatorBuilder: (_, __) => const Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: AppColors.borderSubtle,
-                  ),
+                  separatorBuilder: (_, __) =>
+                      Divider(height: 1, thickness: 1, color: sem.borderSubtle),
                   itemBuilder: (ctx, index) {
                     final term = filteredTerms[index];
                     final isSelected = term.exTermId == state.selectedTermId;
@@ -516,12 +504,12 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                         height: 44,
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? AppColors.surfaceSubtle
-                              : AppColors.surfaceRaised,
+                              ? sem.surfaceSunken
+                              : sem.surfaceCard,
                           border: Border(
                             left: BorderSide(
                               color: isSelected
-                                  ? AppColors.brandPrimary
+                                  ? sem.brandPrimary
                                   : Colors.transparent,
                               width: 3.5,
                             ),
@@ -539,7 +527,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                                 '#${term.exTermId}',
                                 style: AppTypography.monospace.copyWith(
                                   fontSize: 12,
-                                  color: AppColors.textMuted,
+                                  color: sem.textMuted,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -557,8 +545,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                                           ? FontWeight.w700
                                           : FontWeight.w600,
                                       color: isSelected
-                                          ? AppColors.brandPrimary
-                                          : AppColors.textPrimary,
+                                          ? sem.brandPrimary
+                                          : sem.textPrimary,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -568,7 +556,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                                       '${term.sessionCount} session(s)',
                                       style: AppTypography.bodySmall.copyWith(
                                         fontSize: 10,
-                                        color: AppColors.textSecondary,
+                                        color: sem.textSecondary,
                                       ),
                                     ),
                                 ],
@@ -583,10 +571,10 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                                   _showAddEditTermDialog(term: term),
                             ),
                             IconButton(
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.delete_outline,
                                 size: 16,
-                                color: AppColors.statusErrorText,
+                                color: sem.danger.fg,
                               ),
                               tooltip: 'Delete Term',
                               splashRadius: 16,
@@ -600,13 +588,13 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                 ),
         ),
 
-        const Divider(height: 1, thickness: 1, color: AppColors.borderDefault),
+        Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
         // Left Pane Footer (44px)
         Container(
           height: 44,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-          color: AppColors.surfaceSubtle,
+          color: sem.surfaceSunken,
           child: Row(
             children: [
               Expanded(
@@ -656,26 +644,20 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.calendar_today_outlined,
-              size: 32,
-              color: AppColors.textMuted,
-            ),
+            Icon(Icons.calendar_today_outlined, size: 32, color: sem.textMuted),
             const SizedBox(height: AppSpacing.xs),
             Text(
               'No exam terms defined',
               style: AppTypography.label.copyWith(
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               'Add your first term to begin scheduling examinations.',
               textAlign: TextAlign.center,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
             ),
             const SizedBox(height: AppSpacing.sm),
             ElevatedButton.icon(
@@ -703,22 +685,16 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.event_note_outlined,
-              size: 48,
-              color: AppColors.textMuted,
-            ),
+            Icon(Icons.event_note_outlined, size: 48, color: sem.textMuted),
             const SizedBox(height: AppSpacing.sm),
             Text(
               'No term selected',
-              style: AppTypography.h3.copyWith(color: AppColors.textSecondary),
+              style: AppTypography.h3.copyWith(color: sem.textSecondary),
             ),
             const SizedBox(height: 4),
             Text(
               'Select a term from the catalog to schedule an examination session.',
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
             ),
           ],
         ),
@@ -734,7 +710,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
         Container(
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          color: AppColors.surfaceSubtle,
+          color: sem.surfaceSunken,
           child: Row(
             children: [
               Expanded(
@@ -746,7 +722,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
                     letterSpacing: 0.5,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -759,14 +735,14 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                 child: TextField(
                   controller: _sessionIdSearchController,
                   style: AppTypography.monospace.copyWith(
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                     fontSize: 13,
                   ),
                   decoration: InputDecoration(
                     isDense: true,
                     hintText: 'ID #',
                     hintStyle: AppTypography.monospace.copyWith(
-                      color: AppColors.textMuted,
+                      color: sem.textMuted,
                       fontSize: 12,
                     ),
                     contentPadding: const EdgeInsets.symmetric(
@@ -775,15 +751,11 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.sm),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.sm),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                   ),
                   onSubmitted: (_) => _handleSessionSearch(),
@@ -835,19 +807,19 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
           ),
         ),
 
-        const Divider(height: 1, thickness: 1, color: AppColors.borderDefault),
+        Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
         // Supervisor Warning Banner (when non-Teacher assigned in edit mode, 32px)
         if (state.editingSession != null && state.nonTeacherSupervisor != null)
           Container(
             height: 32,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            color: AppColors.statusWarningBg,
+            color: sem.warning.bg,
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.warning_amber_rounded,
-                  color: AppColors.statusWarningText,
+                  color: sem.warning.fg,
                   size: 16,
                 ),
                 const SizedBox(width: AppSpacing.xs),
@@ -855,7 +827,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                   child: Text(
                     '${state.nonTeacherSupervisor!['TName']} is registered as ${state.nonTeacherSupervisor!['TCat']}, not Teacher. The current assignment is kept until you choose a different supervisor.',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.statusWarningText,
+                      color: sem.warning.fg,
                       fontWeight: FontWeight.w600,
                     ),
                     maxLines: 1,
@@ -871,20 +843,16 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
           Container(
             height: 32,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            color: AppColors.statusErrorBg,
+            color: sem.danger.bg,
             child: Row(
               children: [
-                const Icon(
-                  Icons.error_outline,
-                  color: AppColors.statusErrorText,
-                  size: 16,
-                ),
+                Icon(Icons.error_outline, color: sem.danger.fg, size: 16),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Text(
                     state.errorMessage!,
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.statusErrorText,
+                      color: sem.danger.fg,
                       fontWeight: FontWeight.w600,
                     ),
                     maxLines: 1,
@@ -892,11 +860,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(
-                    Icons.close,
-                    size: 14,
-                    color: AppColors.statusErrorText,
-                  ),
+                  icon: Icon(Icons.close, size: 14, color: sem.danger.fg),
                   splashRadius: 12,
                   onPressed: notifier.clearErrorMessage,
                 ),
@@ -907,13 +871,13 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
         // Compact Form Area (~192px total)
         _buildCompactForm(context, state, notifier),
 
-        const Divider(height: 1, thickness: 1, color: AppColors.borderDefault),
+        Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
         // History Table Header Strip (32px)
         Container(
           height: 32,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          color: AppColors.surfaceSubtle,
+          color: sem.surfaceSunken,
           child: Row(
             children: [
               Text(
@@ -922,14 +886,14 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                   fontWeight: FontWeight.w700,
                   fontSize: 11,
                   letterSpacing: 0.5,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
               const Spacer(),
               Text(
                 'Click a row to edit',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: sem.textMuted,
                   fontSize: 10,
                 ),
               ),
@@ -937,7 +901,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
           ),
         ),
 
-        const Divider(height: 1, thickness: 1, color: AppColors.borderDefault),
+        Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
         // Sessions History Table (Expanded flex)
         Expanded(child: _buildHistoryTable(context, state, notifier)),
@@ -966,17 +930,17 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
           value: supId,
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.warning_amber_rounded,
                 size: 14,
-                color: AppColors.statusWarningText,
+                color: sem.warning.fg,
               ),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
                   '$supName ($supCat) - current assignment',
                   style: AppTypography.body.copyWith(
-                    color: AppColors.statusWarningText,
+                    color: sem.warning.fg,
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
                   ),
@@ -998,7 +962,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
           child: Text(
             tname,
             style: AppTypography.body.copyWith(
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
               fontSize: 13,
             ),
             overflow: TextOverflow.ellipsis,
@@ -1008,7 +972,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
     }
 
     return Container(
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,
@@ -1030,7 +994,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                       'Exam Term *',
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1049,29 +1013,25 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                         isDense: true,
                         isExpanded: true,
                         menuMaxHeight: 400,
-                        dropdownColor: AppColors.surfaceRaised,
+                        dropdownColor: sem.surfaceCard,
                         style: AppTypography.body.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                           fontSize: 13,
                         ),
                         decoration: InputDecoration(
                           filled: true,
-                          fillColor: AppColors.surfaceRaised,
+                          fillColor: sem.surfaceCard,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                         ),
                         items: state.terms.map((t) {
@@ -1080,7 +1040,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                             child: Text(
                               t.termName,
                               style: AppTypography.body.copyWith(
-                                color: AppColors.textPrimary,
+                                color: sem.textPrimary,
                                 fontSize: 13,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -1106,7 +1066,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                       'Session Year *',
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1123,29 +1083,25 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                         isDense: true,
                         isExpanded: true,
                         menuMaxHeight: 400,
-                        dropdownColor: AppColors.surfaceRaised,
+                        dropdownColor: sem.surfaceCard,
                         style: AppTypography.body.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                           fontSize: 13,
                         ),
                         decoration: InputDecoration(
                           filled: true,
-                          fillColor: AppColors.surfaceRaised,
+                          fillColor: sem.surfaceCard,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                         ),
                         items: state.sessionYears.map((yr) {
@@ -1154,7 +1110,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                             child: Text(
                               yr,
                               style: AppTypography.body.copyWith(
-                                color: AppColors.textPrimary,
+                                color: sem.textPrimary,
                                 fontSize: 13,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -1180,7 +1136,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                       'Exam Supervisor *',
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1199,29 +1155,25 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                         isDense: true,
                         isExpanded: true,
                         menuMaxHeight: 400,
-                        dropdownColor: AppColors.surfaceRaised,
+                        dropdownColor: sem.surfaceCard,
                         style: AppTypography.body.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                           fontSize: 13,
                         ),
                         decoration: InputDecoration(
                           filled: true,
-                          fillColor: AppColors.surfaceRaised,
+                          fillColor: sem.surfaceCard,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                         ),
                         items: supervisorItems,
@@ -1284,7 +1236,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                       'Venue / Location',
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1294,15 +1246,15 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                         controller: _locationController,
                         onChanged: (val) => notifier.setFormLocation(val),
                         style: AppTypography.body.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                           fontSize: 13,
                         ),
                         decoration: InputDecoration(
                           filled: true,
-                          fillColor: AppColors.surfaceRaised,
+                          fillColor: sem.surfaceCard,
                           hintText: 'e.g. Main Hall',
                           hintStyle: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textMuted,
+                            color: sem.textMuted,
                             fontSize: 12,
                           ),
                           isDense: true,
@@ -1312,15 +1264,11 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                         ),
                       ),
@@ -1342,7 +1290,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                 'Session Detail / Instructions',
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -1352,15 +1300,15 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                   controller: _detailController,
                   onChanged: (val) => notifier.setFormDetail(val),
                   style: AppTypography.body.copyWith(
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                     fontSize: 13,
                   ),
                   decoration: InputDecoration(
                     filled: true,
-                    fillColor: AppColors.surfaceRaised,
+                    fillColor: sem.surfaceCard,
                     hintText: 'Administrative guidelines, schedule notes...',
                     hintStyle: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textMuted,
+                      color: sem.textMuted,
                       fontSize: 12,
                     ),
                     isDense: true,
@@ -1370,15 +1318,11 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                   ),
                 ),
@@ -1405,21 +1349,18 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                 OutlinedButton.icon(
                   onPressed: () =>
                       _handleDeleteSession(state.editingSession!, notifier),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline,
                     size: 14,
-                    color: AppColors.statusErrorText,
+                    color: sem.danger.fg,
                   ),
-                  label: const Text(
+                  label: Text(
                     'Delete Session',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.statusErrorText,
-                    ),
+                    style: TextStyle(fontSize: 12, color: sem.danger.fg),
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.statusErrorText,
-                    side: const BorderSide(color: AppColors.statusErrorBorder),
+                    foregroundColor: sem.danger.fg,
+                    side: BorderSide(color: sem.danger.border),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     minimumSize: const Size(0, 32),
                   ),
@@ -1465,8 +1406,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.statusErrorText,
-              foregroundColor: Colors.white,
+              backgroundColor: sem.danger.fg,
+              foregroundColor: sem.onBrand,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Delete Session'),
@@ -1486,9 +1427,9 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
         await notifier.loadInitialData();
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Session deleted.'),
-            backgroundColor: AppColors.statusSuccessText,
+          SnackBar(
+            content: const Text('Session deleted.'),
+            backgroundColor: sem.success.fg,
           ),
         );
       } catch (e) {
@@ -1496,7 +1437,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error deleting session: $e'),
-            backgroundColor: AppColors.statusErrorText,
+            backgroundColor: sem.danger.fg,
           ),
         );
       }
@@ -1516,7 +1457,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
           label,
           style: AppTypography.bodySmall.copyWith(
             fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
           ),
         ),
         const SizedBox(height: 4),
@@ -1538,7 +1479,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
             child: InputDecorator(
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.surfaceRaised,
+                fillColor: sem.surfaceCard,
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -1546,20 +1487,18 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
                 suffixIcon: const Icon(Icons.calendar_today, size: 14),
               ),
               child: Text(
                 date != null ? _displayDateFormat.format(date) : 'Select date',
                 style: AppTypography.body.copyWith(
-                  color: date != null
-                      ? AppColors.textPrimary
-                      : AppColors.textMuted,
+                  color: date != null ? sem.textPrimary : sem.textMuted,
                   fontSize: 13,
                 ),
                 maxLines: 1,
@@ -1584,7 +1523,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
       return Center(
         child: Text(
           'No sessions have been scheduled for this term yet.',
-          style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+          style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
         ),
       );
     }
@@ -1595,7 +1534,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
         Container(
           height: 32,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          color: AppColors.surfaceSubtle,
+          color: sem.surfaceSunken,
           child: Row(
             children: [
               _buildHeaderCell('ID', 50),
@@ -1609,7 +1548,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
             ],
           ),
         ),
-        const Divider(height: 1, thickness: 1, color: AppColors.borderDefault),
+        Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
         // Rows
         Expanded(
@@ -1634,10 +1573,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                     horizontal: AppSpacing.md,
                   ),
                   color: isCurrentEdit
-                      ? AppColors.brandPrimary.withValues(alpha: 0.08)
-                      : (isEven
-                            ? AppColors.surfaceRaised
-                            : AppColors.surfaceSubtle),
+                      ? sem.brandPrimary.withValues(alpha: 0.08)
+                      : (isEven ? sem.surfaceCard : sem.surfaceSunken),
                   child: Row(
                     children: [
                       SizedBox(
@@ -1648,8 +1585,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: isCurrentEdit
-                                ? AppColors.brandPrimary
-                                : AppColors.textMuted,
+                                ? sem.brandPrimary
+                                : sem.textMuted,
                           ),
                         ),
                       ),
@@ -1702,8 +1639,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                           style: AppTypography.bodySmall.copyWith(
                             fontSize: 11,
                             color: session.location.isNotEmpty
-                                ? AppColors.textPrimary
-                                : AppColors.textMuted,
+                                ? sem.textPrimary
+                                : sem.textMuted,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1715,8 +1652,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                           style: AppTypography.bodySmall.copyWith(
                             fontSize: 11,
                             color: session.detail.isNotEmpty
-                                ? AppColors.textSecondary
-                                : AppColors.textMuted,
+                                ? sem.textSecondary
+                                : sem.textMuted,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1739,7 +1676,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
       style: AppTypography.bodySmall.copyWith(
         fontWeight: FontWeight.w700,
         fontSize: 10,
-        color: AppColors.textSecondary,
+        color: sem.textSecondary,
       ),
     );
     if (width > 0) {
@@ -1776,7 +1713,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
       child: Focus(
         autofocus: true,
         child: Scaffold(
-          backgroundColor: AppColors.surfaceCanvas,
+          backgroundColor: sem.surfaceCanvas,
           body: SafeArea(
             top: false,
             bottom: false,
@@ -1822,8 +1759,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
             label: 'TOTAL EXAM TERMS',
             value: '${state.terms.length}',
             icon: Icons.calendar_today_outlined,
-            accentColor: AppColors.accentExams,
-            accentSoftBg: AppColors.accentExamsSoftBg,
+            accentColor: sem.brandPrimary,
+            accentSoftBg: sem.brandSoft,
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
@@ -1832,8 +1769,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
             label: 'TERM SESSIONS',
             value: '${state.selectedTerm?.sessionCount ?? 0}',
             icon: Icons.event_note_outlined,
-            accentColor: AppColors.accentExams,
-            accentSoftBg: AppColors.accentExamsSoftBg,
+            accentColor: sem.brandPrimary,
+            accentSoftBg: sem.brandSoft,
           ),
         ),
       ],
@@ -1848,9 +1785,9 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
   ) {
     final isEditMode = state.isEditMode && state.editingSession != null;
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       padding: EdgeInsets.fromLTRB(
         AppSpacing.sm,
@@ -1884,23 +1821,18 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                     child: OutlinedButton.icon(
                       onPressed: () =>
                           _handleDeleteSession(state.editingSession!, notifier),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.delete_outline,
                         size: 16,
-                        color: AppColors.statusErrorText,
+                        color: sem.danger.fg,
                       ),
-                      label: const Text(
+                      label: Text(
                         'Delete Session',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.statusErrorText,
-                        ),
+                        style: TextStyle(fontSize: 12, color: sem.danger.fg),
                       ),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.statusErrorText,
-                        side: const BorderSide(
-                          color: AppColors.statusErrorBorder,
-                        ),
+                        foregroundColor: sem.danger.fg,
+                        side: BorderSide(color: sem.danger.border),
                       ),
                     ),
                   ),
@@ -1923,8 +1855,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                 overflow: TextOverflow.ellipsis,
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.accentExams,
-                foregroundColor: AppColors.textOnPrimary,
+                backgroundColor: sem.brandPrimary,
+                foregroundColor: sem.onBrand,
               ),
             ),
           ),
@@ -1939,16 +1871,14 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
       children: [
         Text(
           'Exam Terms and Sessions',
-          style: AppTypography.h2.copyWith(color: AppColors.textPrimary),
+          style: AppTypography.h2.copyWith(color: sem.textPrimary),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: 2),
         Text(
           'Define examination terms and schedule exam sessions for each academic year.',
-          style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
         ),
@@ -1968,8 +1898,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Add Term'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.accentExams,
-              foregroundColor: AppColors.textOnPrimary,
+              backgroundColor: sem.brandPrimary,
+              foregroundColor: sem.onBrand,
             ),
           ),
         ),
@@ -2029,9 +1959,9 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2045,7 +1975,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
                     letterSpacing: 0.5,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -2054,16 +1984,16 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
+                  color: sem.surfaceSunken,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Text(
                   '${state.terms.length} Defined',
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w600,
                     fontSize: 10,
-                    color: AppColors.brandPrimary,
+                    color: sem.brandPrimary,
                   ),
                 ),
               ),
@@ -2081,7 +2011,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                 prefixIcon: const Icon(Icons.search, size: 16),
                 hintText: 'Search terms by name',
                 hintStyle: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: sem.textMuted,
                 ),
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 8,
@@ -2089,11 +2019,11 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
               ),
             ),
@@ -2109,17 +2039,17 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.calendar_today_outlined,
                     size: 32,
-                    color: AppColors.textMuted,
+                    color: sem.textMuted,
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     'No exam terms defined',
                     style: AppTypography.label.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -2128,7 +2058,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                     'Add your first term to begin scheduling examinations.',
                     textAlign: TextAlign.center,
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textMuted,
+                      color: sem.textMuted,
                     ),
                   ),
                 ],
@@ -2157,7 +2087,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(
-          color: isSelected ? AppColors.accentExams : AppColors.borderDefault,
+          color: isSelected ? sem.brandPrimary : sem.borderSubtle,
           width: isSelected ? 1.4 : 1.0,
         ),
       ),
@@ -2168,7 +2098,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(width: 3.5, color: AppColors.accentExams),
+              Container(width: 3.5, color: sem.brandPrimary),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.sm),
@@ -2183,8 +2113,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: isSelected
-                                  ? AppColors.accentExams
-                                  : AppColors.textMuted,
+                                  ? sem.brandPrimary
+                                  : sem.textMuted,
                             ),
                           ),
                           const SizedBox(width: AppSpacing.xs),
@@ -2196,8 +2126,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                                     ? FontWeight.w700
                                     : FontWeight.w600,
                                 color: isSelected
-                                    ? AppColors.accentExams
-                                    : AppColors.textPrimary,
+                                    ? sem.brandPrimary
+                                    : sem.textPrimary,
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -2217,7 +2147,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                         Text(
                           term.termRemarks,
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -2246,16 +2176,16 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                               height: 44,
                               child: OutlinedButton.icon(
                                 onPressed: () => _handleMobileDeleteTerm(term),
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.delete_outline,
                                   size: 16,
-                                  color: AppColors.statusErrorText,
+                                  color: sem.danger.fg,
                                 ),
-                                label: const Text(
+                                label: Text(
                                   'Delete',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: AppColors.statusErrorText,
+                                    color: sem.danger.fg,
                                   ),
                                 ),
                               ),
@@ -2284,23 +2214,17 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           children: [
-            const Icon(
-              Icons.event_note_outlined,
-              size: 40,
-              color: AppColors.textMuted,
-            ),
+            Icon(Icons.event_note_outlined, size: 40, color: sem.textMuted),
             const SizedBox(height: AppSpacing.xs),
             Text(
               'No term selected',
-              style: AppTypography.h3.copyWith(color: AppColors.textSecondary),
+              style: AppTypography.h3.copyWith(color: sem.textSecondary),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 4),
             Text(
               'Select a term from the catalog to schedule an examination session.',
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
               textAlign: TextAlign.center,
             ),
           ],
@@ -2353,9 +2277,9 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2368,7 +2292,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
               fontWeight: FontWeight.w700,
               fontSize: 11,
               letterSpacing: 0.5,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -2379,16 +2303,16 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
             Container(
               padding: const EdgeInsets.all(AppSpacing.xs),
               decoration: BoxDecoration(
-                color: AppColors.statusWarningBg,
+                color: sem.warning.bg,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.statusWarningBorder),
+                border: Border.all(color: sem.warning.border),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.warning_amber_rounded,
-                    color: AppColors.statusWarningText,
+                    color: sem.warning.fg,
                     size: 16,
                   ),
                   const SizedBox(width: AppSpacing.xs),
@@ -2396,7 +2320,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                     child: Text(
                       '${state.nonTeacherSupervisor!['TName']} is registered as ${state.nonTeacherSupervisor!['TCat']}, not Teacher. The current assignment is kept until you choose a different supervisor.',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.statusWarningText,
+                        color: sem.warning.fg,
                         fontWeight: FontWeight.w600,
                       ),
                       maxLines: 4,
@@ -2412,34 +2336,26 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
             Container(
               padding: const EdgeInsets.all(AppSpacing.xs),
               decoration: BoxDecoration(
-                color: AppColors.statusErrorBg,
+                color: sem.danger.bg,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.statusErrorBorder),
+                border: Border.all(color: sem.danger.border),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.error_outline,
-                    color: AppColors.statusErrorText,
-                    size: 16,
-                  ),
+                  Icon(Icons.error_outline, color: sem.danger.fg, size: 16),
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: Text(
                       state.errorMessage!,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.statusErrorText,
+                        color: sem.danger.fg,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(
-                      Icons.close,
-                      size: 14,
-                      color: AppColors.statusErrorText,
-                    ),
+                    icon: Icon(Icons.close, size: 14, color: sem.danger.fg),
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
                     onPressed: notifier.clearErrorMessage,
@@ -2512,15 +2428,15 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
               controller: _locationController,
               onChanged: (val) => notifier.setFormLocation(val),
               style: AppTypography.body.copyWith(
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
                 fontSize: 13,
               ),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.surfaceRaised,
+                fillColor: sem.surfaceCard,
                 hintText: 'e.g. Main Hall',
                 hintStyle: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: sem.textMuted,
                   fontSize: 12,
                 ),
                 isDense: true,
@@ -2530,11 +2446,11 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
               ),
             ),
@@ -2548,15 +2464,15 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
               controller: _detailController,
               onChanged: (val) => notifier.setFormDetail(val),
               style: AppTypography.body.copyWith(
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
                 fontSize: 13,
               ),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.surfaceRaised,
+                fillColor: sem.surfaceCard,
                 hintText: 'Administrative guidelines, schedule notes...',
                 hintStyle: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: sem.textMuted,
                   fontSize: 12,
                 ),
                 isDense: true,
@@ -2566,11 +2482,11 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
               ),
             ),
@@ -2586,14 +2502,14 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                   child: TextField(
                     controller: _sessionIdSearchController,
                     style: AppTypography.monospace.copyWith(
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                       fontSize: 13,
                     ),
                     decoration: InputDecoration(
                       isDense: true,
                       hintText: 'ID #',
                       hintStyle: AppTypography.monospace.copyWith(
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                         fontSize: 12,
                       ),
                       contentPadding: const EdgeInsets.symmetric(
@@ -2602,15 +2518,11 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
-                        borderSide: const BorderSide(
-                          color: AppColors.borderDefault,
-                        ),
+                        borderSide: BorderSide(color: sem.borderSubtle),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
-                        borderSide: const BorderSide(
-                          color: AppColors.borderDefault,
-                        ),
+                        borderSide: BorderSide(color: sem.borderSubtle),
                       ),
                     ),
                     onSubmitted: (_) => _handleSessionSearch(),
@@ -2648,7 +2560,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
             fontWeight: FontWeight.w700,
             fontSize: 11,
             letterSpacing: 0.5,
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
           ),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
@@ -2660,9 +2572,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
             child: Text(
               'No sessions have been scheduled for this term yet.',
               textAlign: TextAlign.center,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
             ),
           )
         else
@@ -2701,9 +2611,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(
-          color: isCurrentEdit
-              ? AppColors.accentExams
-              : AppColors.borderDefault,
+          color: isCurrentEdit ? sem.brandPrimary : sem.borderSubtle,
           width: isCurrentEdit ? 1.4 : 1.0,
         ),
       ),
@@ -2714,7 +2622,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(width: 3.5, color: AppColors.accentExams),
+              Container(width: 3.5, color: sem.brandPrimary),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.sm),
@@ -2729,8 +2637,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: isCurrentEdit
-                                  ? AppColors.accentExams
-                                  : AppColors.textMuted,
+                                  ? sem.brandPrimary
+                                  : sem.textMuted,
                             ),
                           ),
                           const SizedBox(width: AppSpacing.xs),
@@ -2739,7 +2647,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                               session.sessionYr,
                               style: AppTypography.bodySmall.copyWith(
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
+                                color: sem.textPrimary,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -2763,20 +2671,20 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                         '${formatD(session.startDate)} \u2192 ${formatD(session.endDate)}',
                         style: AppTypography.monospace.copyWith(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                       ),
                       Text(
                         'Result: ${formatD(session.resultDate)}',
                         style: AppTypography.monospace.copyWith(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                       ),
                       Text(
                         'Supervisor: ${session.supervisorName}',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -2785,7 +2693,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                         Text(
                           'Venue: ${session.location}',
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -2794,7 +2702,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                         Text(
                           session.detail,
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textMuted,
+                            color: sem.textMuted,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -2815,7 +2723,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
       label,
       style: AppTypography.bodySmall.copyWith(
         fontWeight: FontWeight.w600,
-        color: AppColors.textSecondary,
+        color: sem.textSecondary,
       ),
     );
   }
@@ -2829,7 +2737,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
       children: [
         Text(
           label,
-          style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.label.copyWith(color: sem.textSecondary),
         ),
         const SizedBox(height: 4),
         Container(
@@ -2837,9 +2745,9 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
           alignment: AlignmentDirectional.centerStart,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           child: DropdownButtonHideUnderline(child: child),
         ),
@@ -2853,7 +2761,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: AppTypography.body.copyWith(
-        color: AppColors.textPrimary,
+        color: sem.textPrimary,
         fontSize: 13.5,
         fontWeight: FontWeight.w600,
       ),
@@ -2868,7 +2776,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
   }) {
     final effectiveValue = items.any((i) => i.value == value) ? value : null;
     final itemStyle = AppTypography.body.copyWith(
-      color: AppColors.textPrimary,
+      color: sem.textPrimary,
       fontSize: 13.5,
       fontWeight: FontWeight.w600,
     );
@@ -2877,9 +2785,9 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
       isExpanded: true,
       isDense: true,
       menuMaxHeight: 400.0,
-      dropdownColor: AppColors.surfaceRaised,
-      iconEnabledColor: AppColors.textPrimary,
-      iconDisabledColor: AppColors.textMuted,
+      dropdownColor: sem.surfaceCard,
+      iconEnabledColor: sem.textPrimary,
+      iconDisabledColor: sem.textMuted,
       style: itemStyle,
       hint: hint == null
           ? null
@@ -2888,7 +2796,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.body.copyWith(
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
                 fontSize: 13,
               ),
             ),
@@ -2930,9 +2838,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
               children: [
                 Text(
                   term == null ? 'Add Exam Term' : 'Edit Exam Term',
-                  style: AppTypography.h2.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTypography.h2.copyWith(color: sem.textPrimary),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 TextField(
@@ -2972,8 +2878,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                           SnackBar(
                             content: Text(msg),
                             backgroundColor: ok
-                                ? AppColors.statusSuccessText
-                                : AppColors.statusErrorText,
+                                ? sem.success.fg
+                                : sem.danger.fg,
                           ),
                         );
                       } else {
@@ -2985,8 +2891,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                           SnackBar(
                             content: Text(msg),
                             backgroundColor: ok
-                                ? AppColors.statusSuccessText
-                                : AppColors.statusErrorText,
+                                ? sem.success.fg
+                                : sem.danger.fg,
                           ),
                         );
                       }
@@ -3027,9 +2933,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
               children: [
                 Text(
                   'Confirm Delete Exam Term',
-                  style: AppTypography.h2.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTypography.h2.copyWith(color: sem.textPrimary),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
@@ -3041,8 +2945,8 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
                   height: 44,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.statusErrorText,
-                      foregroundColor: AppColors.textOnPrimary,
+                      backgroundColor: sem.danger.fg,
+                      foregroundColor: sem.onBrand,
                     ),
                     onPressed: () => Navigator.of(ctx).pop(true),
                     child: const Text('Delete'),
@@ -3071,9 +2975,7 @@ class _ExamTermScreenState extends ConsumerState<ExamTermScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(msg),
-          backgroundColor: ok
-              ? AppColors.statusSuccessText
-              : AppColors.statusErrorText,
+          backgroundColor: ok ? sem.success.fg : sem.danger.fg,
         ),
       );
     }

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers/class_subject_mapping_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../models/subject_mapping_row.dart';
@@ -37,6 +38,8 @@ class ClassSubjectMappingScreen extends ConsumerStatefulWidget {
 
 class _ClassSubjectMappingScreenState
     extends ConsumerState<ClassSubjectMappingScreen> {
+  AppSemanticColors get sem => context.sem;
+
   final TextEditingController _theoryMarksController = TextEditingController();
   final TextEditingController _practicalMarksController = TextEditingController(
     text: '0',
@@ -93,7 +96,7 @@ class _ClassSubjectMappingScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(msg),
-          backgroundColor: AppColors.statusSuccessText,
+          backgroundColor: sem.success.fg,
           duration: const Duration(seconds: 3),
         ),
       );
@@ -116,8 +119,8 @@ class _ClassSubjectMappingScreenState
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.statusErrorText,
-              foregroundColor: Colors.white,
+              backgroundColor: sem.danger.fg,
+              foregroundColor: sem.onBrand,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Remove'),
@@ -132,9 +135,7 @@ class _ClassSubjectMappingScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(msg),
-          backgroundColor: ok
-              ? AppColors.statusSuccessText
-              : AppColors.statusErrorText,
+          backgroundColor: ok ? sem.success.fg : sem.danger.fg,
         ),
       );
     }
@@ -219,7 +220,7 @@ class _ClassSubjectMappingScreenState
         child: Focus(
           autofocus: true,
           child: Container(
-            color: AppColors.surface,
+            color: sem.surfaceCanvas,
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,
               vertical: AppSpacing.sm,
@@ -242,12 +243,12 @@ class _ClassSubjectMappingScreenState
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.md,
                     ),
-                    color: AppColors.statusWarningBg,
+                    color: sem.warning.bg,
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.warning_amber_rounded,
-                          color: AppColors.statusWarningText,
+                          color: sem.warning.fg,
                           size: 16,
                         ),
                         const SizedBox(width: AppSpacing.xs),
@@ -255,7 +256,7 @@ class _ClassSubjectMappingScreenState
                           child: Text(
                             '${state.nonTeacherCurrent!['TName']} is registered as ${state.nonTeacherCurrent!['TCat']}, not Teacher. Change to a certified Teacher to update this mapping, or leave as-is.',
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.statusWarningText,
+                              color: sem.warning.fg,
                               fontWeight: FontWeight.w600,
                             ),
                             maxLines: 1,
@@ -275,12 +276,12 @@ class _ClassSubjectMappingScreenState
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.md,
                     ),
-                    color: AppColors.statusErrorBg,
+                    color: sem.danger.bg,
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.error_outline,
-                          color: AppColors.statusErrorText,
+                          color: sem.danger.fg,
                           size: 16,
                         ),
                         const SizedBox(width: AppSpacing.xs),
@@ -288,7 +289,7 @@ class _ClassSubjectMappingScreenState
                           child: Text(
                             state.errorMessage!,
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.statusErrorText,
+                              color: sem.danger.fg,
                               fontWeight: FontWeight.w600,
                             ),
                             maxLines: 1,
@@ -296,10 +297,10 @@ class _ClassSubjectMappingScreenState
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.close,
                             size: 14,
-                            color: AppColors.statusErrorText,
+                            color: sem.danger.fg,
                           ),
                           splashRadius: 12,
                           onPressed: notifier.clearErrorMessage,
@@ -334,8 +335,8 @@ class _ClassSubjectMappingScreenState
               icon: const Icon(Icons.arrow_back, size: 16),
               label: const Text('Back to Teacher Profile'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.brandPrimary,
-                side: const BorderSide(color: AppColors.borderDefault),
+                foregroundColor: sem.brandPrimary,
+                side: BorderSide(color: sem.borderSubtle),
               ),
             ),
           ),
@@ -346,13 +347,13 @@ class _ClassSubjectMappingScreenState
             children: [
               Text(
                 'Class Subject Mapping',
-                style: AppTypography.h2.copyWith(color: AppColors.textPrimary),
+                style: AppTypography.h2.copyWith(color: sem.textPrimary),
               ),
               const SizedBox(height: 2),
               Text(
                 'Configure which subjects are taught in each class, with teacher assignment and marks allocation.',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -405,17 +406,17 @@ class _ClassSubjectMappingScreenState
           value: tid,
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.warning_amber_rounded,
                 size: 14,
-                color: AppColors.statusWarningText,
+                color: sem.warning.fg,
               ),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
                   '$tname ($tcat) - current assignment',
                   style: AppTypography.body.copyWith(
-                    color: AppColors.statusWarningText,
+                    color: sem.warning.fg,
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
                   ),
@@ -437,7 +438,7 @@ class _ClassSubjectMappingScreenState
           child: Text(
             tname,
             style: AppTypography.body.copyWith(
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
               fontSize: 13,
             ),
             overflow: TextOverflow.ellipsis,
@@ -449,9 +450,9 @@ class _ClassSubjectMappingScreenState
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -463,7 +464,7 @@ class _ClassSubjectMappingScreenState
                 'Select Academic Class:',
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -483,29 +484,25 @@ class _ClassSubjectMappingScreenState
                   isDense: true,
                   isExpanded: true,
                   menuMaxHeight: 400,
-                  dropdownColor: AppColors.surfaceRaised,
+                  dropdownColor: sem.surfaceCard,
                   style: AppTypography.body.copyWith(
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                     fontSize: 13,
                   ),
                   decoration: InputDecoration(
                     filled: true,
-                    fillColor: AppColors.surface,
+                    fillColor: sem.surfaceCanvas,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 8,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                   ),
                   items: state.classes.map((c) {
@@ -516,7 +513,7 @@ class _ClassSubjectMappingScreenState
                       child: Text(
                         cname,
                         style: AppTypography.body.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                           fontSize: 13,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -544,11 +541,7 @@ class _ClassSubjectMappingScreenState
             ],
           ),
 
-          const Divider(
-            height: 20,
-            thickness: 1,
-            color: AppColors.borderSubtle,
-          ),
+          Divider(height: 20, thickness: 1, color: sem.borderSubtle),
 
           // Bottom Strip (Row with CrossAxisAlignment.end - labels above inputs)
           Row(
@@ -565,7 +558,7 @@ class _ClassSubjectMappingScreenState
                       'Subject *',
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -586,29 +579,25 @@ class _ClassSubjectMappingScreenState
                         isDense: true,
                         isExpanded: true,
                         menuMaxHeight: 400,
-                        dropdownColor: AppColors.surfaceRaised,
+                        dropdownColor: sem.surfaceCard,
                         style: AppTypography.body.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                           fontSize: 13,
                         ),
                         decoration: InputDecoration(
                           filled: true,
-                          fillColor: AppColors.surfaceRaised,
+                          fillColor: sem.surfaceCard,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                         ),
                         items: state.subjects.map((s) {
@@ -620,7 +609,7 @@ class _ClassSubjectMappingScreenState
                             child: Text(
                               sname,
                               style: AppTypography.body.copyWith(
-                                color: AppColors.textPrimary,
+                                color: sem.textPrimary,
                                 fontSize: 13,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -646,7 +635,7 @@ class _ClassSubjectMappingScreenState
                       'Assigned Teacher *',
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -665,29 +654,25 @@ class _ClassSubjectMappingScreenState
                         isDense: true,
                         isExpanded: true,
                         menuMaxHeight: 400,
-                        dropdownColor: AppColors.surfaceRaised,
+                        dropdownColor: sem.surfaceCard,
                         style: AppTypography.body.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                           fontSize: 13,
                         ),
                         decoration: InputDecoration(
                           filled: true,
-                          fillColor: AppColors.surfaceRaised,
+                          fillColor: sem.surfaceCard,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                         ),
                         items: teacherItems,
@@ -710,7 +695,7 @@ class _ClassSubjectMappingScreenState
                       'Theory Marks *',
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -725,15 +710,15 @@ class _ClassSubjectMappingScreenState
                         ],
                         textAlign: TextAlign.end,
                         style: AppTypography.monospace.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                           fontSize: 13,
                         ),
                         decoration: InputDecoration(
                           filled: true,
-                          fillColor: AppColors.surfaceRaised,
+                          fillColor: sem.surfaceCard,
                           hintText: 'e.g. 100',
                           hintStyle: AppTypography.monospace.copyWith(
-                            color: AppColors.textMuted,
+                            color: sem.textMuted,
                             fontSize: 12,
                           ),
                           isDense: true,
@@ -743,15 +728,11 @@ class _ClassSubjectMappingScreenState
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                         ),
                       ),
@@ -772,7 +753,7 @@ class _ClassSubjectMappingScreenState
                       'Practical Marks',
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -787,15 +768,15 @@ class _ClassSubjectMappingScreenState
                         ],
                         textAlign: TextAlign.end,
                         style: AppTypography.monospace.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                           fontSize: 13,
                         ),
                         decoration: InputDecoration(
                           filled: true,
-                          fillColor: AppColors.surfaceRaised,
+                          fillColor: sem.surfaceCard,
                           hintText: '0',
                           hintStyle: AppTypography.monospace.copyWith(
-                            color: AppColors.textMuted,
+                            color: sem.textMuted,
                             fontSize: 12,
                           ),
                           isDense: true,
@@ -805,15 +786,11 @@ class _ClassSubjectMappingScreenState
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderDefault,
-                            ),
+                            borderSide: BorderSide(color: sem.borderSubtle),
                           ),
                         ),
                       ),
@@ -875,9 +852,9 @@ class _ClassSubjectMappingScreenState
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -886,9 +863,9 @@ class _ClassSubjectMappingScreenState
           Container(
             height: 36,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            decoration: const BoxDecoration(
-              color: AppColors.surfaceSubtle,
-              borderRadius: BorderRadius.vertical(
+            decoration: BoxDecoration(
+              color: sem.surfaceSunken,
+              borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(AppRadius.lg - 1),
               ),
             ),
@@ -900,7 +877,7 @@ class _ClassSubjectMappingScreenState
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
                     letterSpacing: 0.5,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
                 const Spacer(),
@@ -910,33 +887,29 @@ class _ClassSubjectMappingScreenState
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.statusInfoBg,
+                    color: sem.info.bg,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
-                    border: Border.all(color: AppColors.borderDefault),
+                    border: Border.all(color: sem.borderSubtle),
                   ),
                   child: Text(
                     'Total Marks: ${state.totalClassMarks}',
                     style: AppTypography.monospace.copyWith(
                       fontWeight: FontWeight.w700,
                       fontSize: 11,
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          const Divider(
-            height: 1,
-            thickness: 1,
-            color: AppColors.borderDefault,
-          ),
+          Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
           // Sticky Column Headers (34px)
           Container(
             height: 34,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            color: AppColors.surface,
+            color: sem.surfaceCanvas,
             child: Row(
               children: [
                 _buildHeaderCell('ID', 60),
@@ -961,11 +934,7 @@ class _ClassSubjectMappingScreenState
               ],
             ),
           ),
-          const Divider(
-            height: 1,
-            thickness: 1,
-            color: AppColors.borderDefault,
-          ),
+          Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
           // Table Rows (Expanded)
           Expanded(
@@ -974,7 +943,7 @@ class _ClassSubjectMappingScreenState
                     child: Text(
                       'No subjects mapped to ${state.selectedClassName}. Assign subjects above.',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                       ),
                     ),
                   )
@@ -987,10 +956,10 @@ class _ClassSubjectMappingScreenState
                       final isEven = index.isEven;
 
                       Color rowBg = isEven
-                          ? AppColors.surface
-                          : AppColors.surfaceRaised;
+                          ? sem.surfaceCanvas
+                          : sem.surfaceCard;
                       if (isEditing) {
-                        rowBg = AppColors.brandPrimary.withValues(alpha: 0.08);
+                        rowBg = sem.brandPrimary.withValues(alpha: 0.08);
                       }
 
                       return InkWell(
@@ -1005,13 +974,11 @@ class _ClassSubjectMappingScreenState
                             color: rowBg,
                             border: Border(
                               bottom: BorderSide(
-                                color: AppColors.borderSubtle.withValues(
-                                  alpha: 0.5,
-                                ),
+                                color: sem.borderSubtle.withValues(alpha: 0.5),
                               ),
                               left: isEditing
-                                  ? const BorderSide(
-                                      color: AppColors.brandPrimary,
+                                  ? BorderSide(
+                                      color: sem.brandPrimary,
                                       width: 3,
                                     )
                                   : BorderSide.none,
@@ -1026,7 +993,7 @@ class _ClassSubjectMappingScreenState
                                   '#${item.subjClsId}',
                                   style: AppTypography.monospace.copyWith(
                                     fontSize: 12,
-                                    color: AppColors.textMuted,
+                                    color: sem.textMuted,
                                   ),
                                 ),
                               ),
@@ -1038,7 +1005,7 @@ class _ClassSubjectMappingScreenState
                                   item.subjName,
                                   style: AppTypography.bodySmall.copyWith(
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary,
+                                    color: sem.textPrimary,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -1050,10 +1017,10 @@ class _ClassSubjectMappingScreenState
                                 child: Row(
                                   children: [
                                     if (item.hasNonTeacher) ...[
-                                      const Icon(
+                                      Icon(
                                         Icons.warning_amber_rounded,
                                         size: 13,
-                                        color: AppColors.statusWarningText,
+                                        color: sem.warning.fg,
                                       ),
                                       const SizedBox(width: 4),
                                     ],
@@ -1064,8 +1031,8 @@ class _ClassSubjectMappingScreenState
                                             : item.teacherName,
                                         style: AppTypography.bodySmall.copyWith(
                                           color: item.hasNonTeacher
-                                              ? AppColors.statusWarningText
-                                              : AppColors.textSecondary,
+                                              ? sem.warning.fg
+                                              : sem.textSecondary,
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -1083,7 +1050,7 @@ class _ClassSubjectMappingScreenState
                                     '${item.totalMarks}',
                                     style: AppTypography.monospace.copyWith(
                                       fontSize: 12,
-                                      color: AppColors.textPrimary,
+                                      color: sem.textPrimary,
                                     ),
                                   ),
                                 ),
@@ -1099,8 +1066,8 @@ class _ClassSubjectMappingScreenState
                                     style: AppTypography.monospace.copyWith(
                                       fontSize: 12,
                                       color: item.totalPracticalMarks > 0
-                                          ? AppColors.textPrimary
-                                          : AppColors.textMuted,
+                                          ? sem.textPrimary
+                                          : sem.textMuted,
                                     ),
                                   ),
                                 ),
@@ -1116,7 +1083,7 @@ class _ClassSubjectMappingScreenState
                                     style: AppTypography.monospace.copyWith(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.textPrimary,
+                                      color: sem.textPrimary,
                                     ),
                                   ),
                                 ),
@@ -1135,7 +1102,7 @@ class _ClassSubjectMappingScreenState
                                       ),
                                       tooltip: 'Edit Mapping',
                                       splashRadius: 14,
-                                      color: AppColors.brandPrimary,
+                                      color: sem.brandPrimary,
                                       onPressed: () => notifier
                                           .selectMappingForEdit(item.subjClsId),
                                     ),
@@ -1146,7 +1113,7 @@ class _ClassSubjectMappingScreenState
                                       ),
                                       tooltip: 'Remove Mapping',
                                       splashRadius: 14,
-                                      color: AppColors.statusErrorText,
+                                      color: sem.danger.fg,
                                       onPressed: () =>
                                           _handleDeleteMapping(item, notifier),
                                     ),
@@ -1178,7 +1145,7 @@ class _ClassSubjectMappingScreenState
         style: AppTypography.bodySmall.copyWith(
           fontWeight: FontWeight.w700,
           fontSize: 11,
-          color: AppColors.textSecondary,
+          color: sem.textSecondary,
         ),
       ),
     );
@@ -1221,7 +1188,7 @@ class _ClassSubjectMappingScreenState
         child: Focus(
           autofocus: true,
           child: Scaffold(
-            backgroundColor: AppColors.surfaceCanvas,
+            backgroundColor: sem.surfaceCanvas,
             body: SafeArea(
               top: false,
               bottom: false,
@@ -1277,8 +1244,8 @@ class _ClassSubjectMappingScreenState
             label: 'MAPPED SUBJECTS',
             value: '${state.mappings.length}',
             icon: Icons.fork_right,
-            accentColor: AppColors.accentExams,
-            accentSoftBg: AppColors.accentExamsSoftBg,
+            accentColor: sem.brandPrimary,
+            accentSoftBg: sem.brandSoft,
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
@@ -1287,8 +1254,8 @@ class _ClassSubjectMappingScreenState
             label: 'AVAILABLE SUBJECTS',
             value: '${state.subjects.length}',
             icon: Icons.menu_book_outlined,
-            accentColor: AppColors.accentExams,
-            accentSoftBg: AppColors.accentExamsSoftBg,
+            accentColor: sem.brandPrimary,
+            accentSoftBg: sem.brandSoft,
           ),
         ),
       ],
@@ -1302,9 +1269,9 @@ class _ClassSubjectMappingScreenState
     ClassSubjectMappingState state,
   ) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       padding: EdgeInsets.fromLTRB(
         AppSpacing.sm,
@@ -1329,8 +1296,8 @@ class _ClassSubjectMappingScreenState
                 overflow: TextOverflow.ellipsis,
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.accentExams,
-                foregroundColor: AppColors.textOnPrimary,
+                backgroundColor: sem.brandPrimary,
+                foregroundColor: sem.onBrand,
               ),
             ),
           ),
@@ -1367,16 +1334,14 @@ class _ClassSubjectMappingScreenState
         ],
         Text(
           'Class Subject Mapping',
-          style: AppTypography.h2.copyWith(color: AppColors.textPrimary),
+          style: AppTypography.h2.copyWith(color: sem.textPrimary),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: 2),
         Text(
           'Configure which subjects are taught in each class, with teacher assignment and marks allocation.',
-          style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
         ),
@@ -1415,9 +1380,9 @@ class _ClassSubjectMappingScreenState
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1476,15 +1441,15 @@ class _ClassSubjectMappingScreenState
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               textAlign: TextAlign.end,
               style: AppTypography.monospace.copyWith(
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
                 fontSize: 13,
               ),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.surfaceRaised,
+                fillColor: sem.surfaceCard,
                 hintText: 'e.g. 100',
                 hintStyle: AppTypography.monospace.copyWith(
-                  color: AppColors.textMuted,
+                  color: sem.textMuted,
                   fontSize: 12,
                 ),
                 isDense: true,
@@ -1494,11 +1459,11 @@ class _ClassSubjectMappingScreenState
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
               ),
             ),
@@ -1515,15 +1480,15 @@ class _ClassSubjectMappingScreenState
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               textAlign: TextAlign.end,
               style: AppTypography.monospace.copyWith(
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
                 fontSize: 13,
               ),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.surfaceRaised,
+                fillColor: sem.surfaceCard,
                 hintText: '0',
                 hintStyle: AppTypography.monospace.copyWith(
-                  color: AppColors.textMuted,
+                  color: sem.textMuted,
                   fontSize: 12,
                 ),
                 isDense: true,
@@ -1533,11 +1498,11 @@ class _ClassSubjectMappingScreenState
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
               ),
             ),
@@ -1551,24 +1516,20 @@ class _ClassSubjectMappingScreenState
     return Container(
       padding: const EdgeInsets.all(AppSpacing.xs),
       decoration: BoxDecoration(
-        color: AppColors.statusWarningBg,
+        color: sem.warning.bg,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.statusWarningBorder),
+        border: Border.all(color: sem.warning.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.warning_amber_rounded,
-            color: AppColors.statusWarningText,
-            size: 16,
-          ),
+          Icon(Icons.warning_amber_rounded, color: sem.warning.fg, size: 16),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
               '${state.nonTeacherCurrent!['TName']} is registered as ${state.nonTeacherCurrent!['TCat']}, not Teacher. Change to a certified Teacher to update this mapping, or leave as-is.',
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusWarningText,
+                color: sem.warning.fg,
                 fontWeight: FontWeight.w600,
               ),
               maxLines: 4,
@@ -1587,34 +1548,26 @@ class _ClassSubjectMappingScreenState
     return Container(
       padding: const EdgeInsets.all(AppSpacing.xs),
       decoration: BoxDecoration(
-        color: AppColors.statusErrorBg,
+        color: sem.danger.bg,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.statusErrorBorder),
+        border: Border.all(color: sem.danger.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.error_outline,
-            color: AppColors.statusErrorText,
-            size: 16,
-          ),
+          Icon(Icons.error_outline, color: sem.danger.fg, size: 16),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
               state.errorMessage!,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusErrorText,
+                color: sem.danger.fg,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           IconButton(
-            icon: const Icon(
-              Icons.close,
-              size: 14,
-              color: AppColors.statusErrorText,
-            ),
+            icon: Icon(Icons.close, size: 14, color: sem.danger.fg),
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             onPressed: notifier.clearErrorMessage,
@@ -1635,9 +1588,9 @@ class _ClassSubjectMappingScreenState
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1648,7 +1601,7 @@ class _ClassSubjectMappingScreenState
               fontWeight: FontWeight.w700,
               fontSize: 11,
               letterSpacing: 0.5,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -1659,16 +1612,16 @@ class _ClassSubjectMappingScreenState
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
               decoration: BoxDecoration(
-                color: AppColors.statusInfoBg,
+                color: sem.info.bg,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
-                border: Border.all(color: AppColors.borderDefault),
+                border: Border.all(color: sem.borderSubtle),
               ),
               child: Text(
                 'Total Marks: ${state.totalClassMarks}',
                 style: AppTypography.monospace.copyWith(
                   fontWeight: FontWeight.w700,
                   fontSize: 11,
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                 ),
               ),
             ),
@@ -1685,9 +1638,7 @@ class _ClassSubjectMappingScreenState
               child: Text(
                 'No subjects mapped to ${state.selectedClassName}. Assign subjects above.',
                 textAlign: TextAlign.center,
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
-                ),
+                style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
               ),
             )
           else
@@ -1721,7 +1672,7 @@ class _ClassSubjectMappingScreenState
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(
-          color: isEditing ? AppColors.accentExams : AppColors.borderDefault,
+          color: isEditing ? sem.brandPrimary : sem.borderSubtle,
           width: isEditing ? 1.4 : 1.0,
         ),
       ),
@@ -1734,9 +1685,7 @@ class _ClassSubjectMappingScreenState
             children: [
               Container(
                 width: 3.5,
-                color: isEditing
-                    ? AppColors.accentExams
-                    : AppColors.borderDefault,
+                color: isEditing ? sem.brandPrimary : sem.borderSubtle,
               ),
               Expanded(
                 child: Padding(
@@ -1752,8 +1701,8 @@ class _ClassSubjectMappingScreenState
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: isEditing
-                                  ? AppColors.accentExams
-                                  : AppColors.textMuted,
+                                  ? sem.brandPrimary
+                                  : sem.textMuted,
                             ),
                           ),
                           const SizedBox(width: AppSpacing.xs),
@@ -1765,8 +1714,8 @@ class _ClassSubjectMappingScreenState
                                     ? FontWeight.w700
                                     : FontWeight.w600,
                                 color: isEditing
-                                    ? AppColors.accentExams
-                                    : AppColors.textPrimary,
+                                    ? sem.brandPrimary
+                                    : sem.textPrimary,
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -1797,8 +1746,8 @@ class _ClassSubjectMappingScreenState
                             : item.teacherName,
                         style: AppTypography.bodySmall.copyWith(
                           color: item.hasNonTeacher
-                              ? AppColors.statusWarningText
-                              : AppColors.textSecondary,
+                              ? sem.warning.fg
+                              : sem.textSecondary,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -1844,16 +1793,16 @@ class _ClassSubjectMappingScreenState
                               child: OutlinedButton.icon(
                                 onPressed: () =>
                                     _handleMobileDeleteMapping(item, notifier),
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.delete_outline,
                                   size: 16,
-                                  color: AppColors.statusErrorText,
+                                  color: sem.danger.fg,
                                 ),
-                                label: const Text(
+                                label: Text(
                                   'Delete',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: AppColors.statusErrorText,
+                                    color: sem.danger.fg,
                                   ),
                                 ),
                               ),
@@ -1876,23 +1825,21 @@ class _ClassSubjectMappingScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.surfaceSubtle,
+        color: sem.surfaceSunken,
         borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             '$label: ',
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
           ),
           Text(
             value,
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1943,7 +1890,7 @@ class _ClassSubjectMappingScreenState
       label,
       style: AppTypography.bodySmall.copyWith(
         fontWeight: FontWeight.w600,
-        color: AppColors.textSecondary,
+        color: sem.textSecondary,
       ),
     );
   }
@@ -1957,7 +1904,7 @@ class _ClassSubjectMappingScreenState
       children: [
         Text(
           label,
-          style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.label.copyWith(color: sem.textSecondary),
         ),
         const SizedBox(height: 4),
         Container(
@@ -1965,9 +1912,9 @@ class _ClassSubjectMappingScreenState
           alignment: AlignmentDirectional.centerStart,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           child: DropdownButtonHideUnderline(child: child),
         ),
@@ -1981,7 +1928,7 @@ class _ClassSubjectMappingScreenState
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: AppTypography.body.copyWith(
-        color: AppColors.textPrimary,
+        color: sem.textPrimary,
         fontSize: 13.5,
         fontWeight: FontWeight.w600,
       ),
@@ -1996,7 +1943,7 @@ class _ClassSubjectMappingScreenState
   }) {
     final effectiveValue = items.any((i) => i.value == value) ? value : null;
     final itemStyle = AppTypography.body.copyWith(
-      color: AppColors.textPrimary,
+      color: sem.textPrimary,
       fontSize: 13.5,
       fontWeight: FontWeight.w600,
     );
@@ -2005,9 +1952,9 @@ class _ClassSubjectMappingScreenState
       isExpanded: true,
       isDense: true,
       menuMaxHeight: 400.0,
-      dropdownColor: AppColors.surfaceRaised,
-      iconEnabledColor: AppColors.textPrimary,
-      iconDisabledColor: AppColors.textMuted,
+      dropdownColor: sem.surfaceCard,
+      iconEnabledColor: sem.textPrimary,
+      iconDisabledColor: sem.textMuted,
       style: itemStyle,
       hint: hint == null
           ? null
@@ -2016,7 +1963,7 @@ class _ClassSubjectMappingScreenState
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.body.copyWith(
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
                 fontSize: 13,
               ),
             ),
@@ -2058,9 +2005,7 @@ class _ClassSubjectMappingScreenState
               children: [
                 Text(
                   'Remove Subject Mapping',
-                  style: AppTypography.h2.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTypography.h2.copyWith(color: sem.textPrimary),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 const Text(
@@ -2072,8 +2017,8 @@ class _ClassSubjectMappingScreenState
                   height: 44,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.statusErrorText,
-                      foregroundColor: Colors.white,
+                      backgroundColor: sem.danger.fg,
+                      foregroundColor: sem.onBrand,
                     ),
                     onPressed: () => Navigator.of(ctx).pop(true),
                     child: const Text('Remove'),
@@ -2100,9 +2045,7 @@ class _ClassSubjectMappingScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(msg),
-          backgroundColor: ok
-              ? AppColors.statusSuccessText
-              : AppColors.statusErrorText,
+          backgroundColor: ok ? sem.success.fg : sem.danger.fg,
         ),
       );
     }

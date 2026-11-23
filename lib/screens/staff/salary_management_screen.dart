@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../core/providers/salary_management_provider.dart';
 import '../../core/providers/session_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../models/salary_slip_row.dart';
@@ -29,10 +30,12 @@ class SalaryManagementScreen extends ConsumerStatefulWidget {
 
 class _SalaryManagementScreenState
     extends ConsumerState<SalaryManagementScreen> {
-  static const List<Color> _avatarPalette = [
-    Color(0xFFE0F2FE), // Soft Sky
-    Color(0xFFFCE7F3), // Soft Pink
-    Color(0xFFEDE9FE), // Soft Lavender
+  AppSemanticColors get sem => context.sem;
+
+  List<Color> get _avatarPalette => [
+    sem.brandSoft,
+    sem.info.bg,
+    sem.warning.bg,
   ];
 
   final TextEditingController _deductionsController = TextEditingController();
@@ -221,7 +224,7 @@ class _SalaryManagementScreenState
       final discard = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: AppColors.surfaceRaised,
+          backgroundColor: sem.surfaceCard,
           title: const Text('Discard Unsaved Changes?'),
           content: Text('Discard unsaved changes to $currentName?'),
           actions: [
@@ -230,9 +233,7 @@ class _SalaryManagementScreenState
               child: const Text('Keep Editing'),
             ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.statusErrorText,
-              ),
+              style: ElevatedButton.styleFrom(backgroundColor: sem.danger.fg),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: const Text('Discard'),
             ),
@@ -261,7 +262,7 @@ class _SalaryManagementScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceRaised,
+        backgroundColor: sem.surfaceCard,
         title: const Text('Confirm Batch Disburse'),
         content: Text(
           'Disburse all pending salary slips for ${state.selectedMonth}? This cannot be undone.',
@@ -272,9 +273,7 @@ class _SalaryManagementScreenState
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandPrimary,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: sem.brandPrimary),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Confirm'),
           ),
@@ -300,7 +299,7 @@ class _SalaryManagementScreenState
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (dialogCtx, setDialogState) => AlertDialog(
-          backgroundColor: AppColors.surfaceRaised,
+          backgroundColor: sem.surfaceCard,
           title: const Text(
             'Add Allowance Head',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -320,15 +319,15 @@ class _SalaryManagementScreenState
                   height: 40,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: sem.surfaceCanvas,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
-                    border: Border.all(color: AppColors.borderDefault),
+                    border: Border.all(color: sem.borderSubtle),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<int>(
                       value: selectedParamId,
                       isExpanded: true,
-                      dropdownColor: AppColors.surfaceRaised,
+                      dropdownColor: sem.surfaceCard,
                       items: state.availableSalParams.map((p) {
                         final id = (p['SalParamID'] as num).toInt();
                         final name = p['SalParam']?.toString() ?? 'Allowance';
@@ -336,8 +335,8 @@ class _SalaryManagementScreenState
                           value: id,
                           child: Text(
                             name,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
+                            style: TextStyle(
+                              color: sem.textPrimary,
                               fontSize: 13,
                             ),
                           ),
@@ -364,22 +363,20 @@ class _SalaryManagementScreenState
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
                       prefixText: 'Rs. ',
-                      prefixStyle: const TextStyle(
+                      prefixStyle: TextStyle(
                         fontFamily: 'JetBrainsMono',
                         fontSize: 13,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                       filled: true,
-                      fillColor: AppColors.surface,
+                      fillColor: sem.surfaceCanvas,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 10,
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.sm),
-                        borderSide: const BorderSide(
-                          color: AppColors.borderDefault,
-                        ),
+                        borderSide: BorderSide(color: sem.borderSubtle),
                       ),
                     ),
                   ),
@@ -394,7 +391,7 @@ class _SalaryManagementScreenState
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.brandPrimary,
+                backgroundColor: sem.brandPrimary,
               ),
               onPressed: () {
                 final amt = double.tryParse(amountController.text) ?? 0.0;
@@ -430,7 +427,7 @@ class _SalaryManagementScreenState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(next.toast!),
-            backgroundColor: AppColors.statusSuccessText,
+            backgroundColor: sem.success.fg,
             duration: const Duration(seconds: 2),
           ),
         );
@@ -461,7 +458,7 @@ class _SalaryManagementScreenState
       child: Focus(
         autofocus: true,
         child: Scaffold(
-          backgroundColor: AppColors.surface,
+          backgroundColor: sem.surfaceCanvas,
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -478,11 +475,7 @@ class _SalaryManagementScreenState
               // c) KPI cards row (~76px)
               _buildKpiStrip(state),
 
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: AppColors.borderDefault,
-              ),
+              Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
               // d) Two-column split (Expanded, 55/45)
               Expanded(
@@ -492,10 +485,10 @@ class _SalaryManagementScreenState
                     // LEFT (payroll register, flex: 11)
                     Expanded(flex: 11, child: _buildLeftRegister(state)),
 
-                    const VerticalDivider(
+                    VerticalDivider(
                       width: 1,
                       thickness: 1,
-                      color: AppColors.borderDefault,
+                      color: sem.borderSubtle,
                     ),
 
                     // RIGHT (single employee slip drawer, flex: 9)
@@ -517,24 +510,20 @@ class _SalaryManagementScreenState
     return Container(
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(bottom: BorderSide(color: sem.borderSubtle)),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.payments_outlined,
-            size: 20,
-            color: AppColors.brandPrimary,
-          ),
+          Icon(Icons.payments_outlined, size: 20, color: sem.brandPrimary),
           const SizedBox(width: 10),
-          const Text(
+          Text(
             'Staff Payroll & Salary Disbursement',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
             ),
           ),
           const Spacer(),
@@ -546,8 +535,8 @@ class _SalaryManagementScreenState
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandPrimary,
-              foregroundColor: AppColors.textOnPrimary,
+              backgroundColor: sem.brandPrimary,
+              foregroundColor: sem.onBrand,
               minimumSize: const Size(0, 34),
               padding: const EdgeInsets.symmetric(horizontal: 12),
             ),
@@ -561,32 +550,24 @@ class _SalaryManagementScreenState
     return Container(
       height: 34,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      color: AppColors.statusErrorBg,
+      color: sem.danger.bg,
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline,
-            size: 16,
-            color: AppColors.statusErrorText,
-          ),
+          Icon(Icons.error_outline, size: 16, color: sem.danger.fg),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AppColors.statusErrorText,
+                color: sem.danger.fg,
                 fontWeight: FontWeight.w500,
               ),
               overflow: TextOverflow.ellipsis,
             ),
           ),
           IconButton(
-            icon: const Icon(
-              Icons.close,
-              size: 14,
-              color: AppColors.statusErrorText,
-            ),
+            icon: Icon(Icons.close, size: 14, color: sem.danger.fg),
             onPressed: notifier.clearErrorMessage,
             tooltip: 'Dismiss error',
             padding: EdgeInsets.zero,
@@ -608,19 +589,19 @@ class _SalaryManagementScreenState
     return Container(
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(bottom: BorderSide(color: sem.borderSubtle)),
       ),
       child: Row(
         children: [
           // Month dropdown
-          const Text(
+          Text(
             'Month:',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
           ),
           const SizedBox(width: 8),
@@ -628,9 +609,9 @@ class _SalaryManagementScreenState
             height: 36,
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: sem.surfaceCanvas,
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(color: AppColors.borderDefault),
+              border: Border.all(color: sem.borderSubtle),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
@@ -640,16 +621,13 @@ class _SalaryManagementScreenState
                 hint: Text(state.selectedMonth),
                 isDense: true,
                 menuMaxHeight: 400,
-                dropdownColor: AppColors.surfaceRaised,
+                dropdownColor: sem.surfaceCard,
                 items: state.availableMonths.map((m) {
                   return DropdownMenuItem<String>(
                     value: m,
                     child: Text(
                       m,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: TextStyle(fontSize: 12, color: sem.textPrimary),
                     ),
                   );
                 }).toList(),
@@ -663,12 +641,12 @@ class _SalaryManagementScreenState
           const SizedBox(width: 16),
 
           // Disburse Date
-          const Text(
+          Text(
             'Disburse Date:',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
           ),
           const SizedBox(width: 8),
@@ -688,24 +666,24 @@ class _SalaryManagementScreenState
               height: 36,
               padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: sem.surfaceCanvas,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
-                border: Border.all(color: AppColors.borderDefault),
+                border: Border.all(color: sem.borderSubtle),
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.calendar_today,
                     size: 13,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                   const SizedBox(width: 6),
                   Text(
                     dateDisplay,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontFamily: 'JetBrainsMono',
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                   ),
                 ],
@@ -716,12 +694,12 @@ class _SalaryManagementScreenState
           const SizedBox(width: 16),
 
           // Category dropdown
-          const Text(
+          Text(
             'Category:',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
           ),
           const SizedBox(width: 8),
@@ -729,16 +707,16 @@ class _SalaryManagementScreenState
             height: 36,
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: sem.surfaceCanvas,
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(color: AppColors.borderDefault),
+              border: Border.all(color: sem.borderSubtle),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: state.categoryFilter,
                 isDense: true,
                 menuMaxHeight: 400,
-                dropdownColor: AppColors.surfaceRaised,
+                dropdownColor: sem.surfaceCard,
                 items: const [
                   DropdownMenuItem(value: 'All', child: Text('All')),
                   DropdownMenuItem(value: 'Teacher', child: Text('Teacher')),
@@ -766,7 +744,7 @@ class _SalaryManagementScreenState
     return Container(
       height: 76,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: AppColors.surface,
+      color: sem.surfaceCanvas,
       child: Row(
         children: [
           _buildKpiCard(
@@ -774,7 +752,7 @@ class _SalaryManagementScreenState
             value: '${state.totalEligibleStaff}',
             subtitle: 'Active roster members',
             icon: Icons.people_outline,
-            accentColor: AppColors.brandPrimary,
+            accentColor: sem.brandPrimary,
           ),
           const SizedBox(width: 12),
           _buildKpiCard(
@@ -782,7 +760,7 @@ class _SalaryManagementScreenState
             value: 'Rs. ${currencyFormat.format(state.grossPayroll)}',
             subtitle: 'Base + allowances',
             icon: Icons.account_balance_wallet_outlined,
-            accentColor: AppColors.statusInfoText,
+            accentColor: sem.info.fg,
           ),
           const SizedBox(width: 12),
           _buildKpiCard(
@@ -790,7 +768,7 @@ class _SalaryManagementScreenState
             value: 'Rs. ${currencyFormat.format(state.totalDeductions)}',
             subtitle: 'Fines, leaves, loans',
             icon: Icons.remove_circle_outline,
-            accentColor: AppColors.statusWarningText,
+            accentColor: sem.warning.fg,
           ),
           const SizedBox(width: 12),
           _buildKpiCard(
@@ -798,7 +776,7 @@ class _SalaryManagementScreenState
             value: 'Rs. ${currencyFormat.format(state.netDisbursed)}',
             subtitle: 'Total settled pay',
             icon: Icons.check_circle_outline,
-            accentColor: AppColors.statusSuccessText,
+            accentColor: sem.success.fg,
           ),
         ],
       ),
@@ -816,9 +794,9 @@ class _SalaryManagementScreenState
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           borderRadius: BorderRadius.circular(AppRadius.sm),
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
         ),
         child: Row(
           children: [
@@ -839,21 +817,21 @@ class _SalaryManagementScreenState
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
                   Text(
                     value,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                       fontFamily: 'JetBrainsMono',
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -876,20 +854,20 @@ class _SalaryManagementScreenState
         Container(
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceRaised,
-            border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
+          decoration: BoxDecoration(
+            color: sem.surfaceCard,
+            border: Border(bottom: BorderSide(color: sem.borderSubtle)),
           ),
           child: Row(
             children: [
               Expanded(
                 child: Text(
                   'PAYROLL REGISTER: ${state.selectedMonth}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.5,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -930,8 +908,8 @@ class _SalaryManagementScreenState
         Container(
           height: 32,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          color: AppColors.surfaceSubtle,
-          child: const Row(
+          color: sem.surfaceSunken,
+          child: Row(
             children: [
               SizedBox(
                 width: 80,
@@ -940,7 +918,7 @@ class _SalaryManagementScreenState
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
               ),
@@ -951,7 +929,7 @@ class _SalaryManagementScreenState
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
               ),
@@ -962,7 +940,7 @@ class _SalaryManagementScreenState
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
               ),
@@ -974,7 +952,7 @@ class _SalaryManagementScreenState
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
               ),
@@ -986,7 +964,7 @@ class _SalaryManagementScreenState
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
               ),
@@ -998,7 +976,7 @@ class _SalaryManagementScreenState
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
               ),
@@ -1010,11 +988,11 @@ class _SalaryManagementScreenState
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
               ),
-              SizedBox(width: 40),
+              const SizedBox(width: 40),
             ],
           ),
         ),
@@ -1022,13 +1000,10 @@ class _SalaryManagementScreenState
         // Table Rows
         Expanded(
           child: state.roster.isEmpty
-              ? const Center(
+              ? Center(
                   child: Text(
                     'Select month + category, then click [Load Payroll Cohort]',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                    ),
+                    style: TextStyle(fontSize: 13, color: sem.textSecondary),
                   ),
                 )
               : Scrollbar(
@@ -1054,20 +1029,20 @@ class _SalaryManagementScreenState
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? AppColors.brandPrimary.withValues(alpha: 0.08)
+                                ? sem.brandPrimary.withValues(alpha: 0.08)
                                 : (index.isEven
-                                      ? AppColors.surface
-                                      : AppColors.surfaceSubtle.withValues(
+                                      ? sem.surfaceCanvas
+                                      : sem.surfaceSunken.withValues(
                                           alpha: 0.5,
                                         )),
                             border: Border(
-                              bottom: const BorderSide(
-                                color: AppColors.borderDefault,
+                              bottom: BorderSide(
+                                color: sem.borderSubtle,
                                 width: 0.5,
                               ),
                               left: isSelected
-                                  ? const BorderSide(
-                                      color: AppColors.brandPrimary,
+                                  ? BorderSide(
+                                      color: sem.brandPrimary,
                                       width: 3,
                                     )
                                   : BorderSide.none,
@@ -1079,10 +1054,10 @@ class _SalaryManagementScreenState
                                 width: 80,
                                 child: Text(
                                   row.tSalMasId ?? '—',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     fontFamily: 'JetBrainsMono',
-                                    color: AppColors.textSecondary,
+                                    color: sem.textSecondary,
                                   ),
                                 ),
                               ),
@@ -1095,7 +1070,7 @@ class _SalaryManagementScreenState
                                     fontWeight: isSelected
                                         ? FontWeight.bold
                                         : FontWeight.w500,
-                                    color: AppColors.textPrimary,
+                                    color: sem.textPrimary,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -1124,10 +1099,10 @@ class _SalaryManagementScreenState
                                       ? 'Rs. ${currency.format(deductions)}'
                                       : '—',
                                   textAlign: TextAlign.right,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     fontFamily: 'JetBrainsMono',
-                                    color: AppColors.textSecondary,
+                                    color: sem.textSecondary,
                                   ),
                                 ),
                               ),
@@ -1143,8 +1118,8 @@ class _SalaryManagementScreenState
                                     fontFamily: 'JetBrainsMono',
                                     fontWeight: FontWeight.bold,
                                     color: row.isPaid == 'Y'
-                                        ? AppColors.textPrimary
-                                        : AppColors.textSecondary,
+                                        ? sem.textPrimary
+                                        : sem.textSecondary,
                                   ),
                                 ),
                               ),
@@ -1181,19 +1156,19 @@ class _SalaryManagementScreenState
     SalaryManagementNotifier notifier,
   ) {
     if (state.selectedTeacherId == null) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               Icons.receipt_long_outlined,
               size: 40,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             Text(
               'Select an employee to review or disburse salary',
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 13, color: sem.textSecondary),
             ),
           ],
         ),
@@ -1223,21 +1198,18 @@ class _SalaryManagementScreenState
               children: [
                 Row(
                   children: [
-                    const Text(
+                    Text(
                       'Allowance Heads',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                     ),
                     const Spacer(),
                     Text(
                       '${state.draftAllowances.length} items',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: TextStyle(fontSize: 11, color: sem.textSecondary),
                     ),
                   ],
                 ),
@@ -1245,8 +1217,8 @@ class _SalaryManagementScreenState
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      border: Border.all(color: AppColors.borderDefault),
+                      color: sem.surfaceCanvas,
+                      border: Border.all(color: sem.borderSubtle),
                       borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     clipBehavior: Clip.antiAlias,
@@ -1255,8 +1227,8 @@ class _SalaryManagementScreenState
                         Container(
                           height: 32,
                           padding: const EdgeInsets.symmetric(horizontal: 12),
-                          color: AppColors.surfaceSubtle,
-                          child: const Row(
+                          color: sem.surfaceSunken,
+                          child: Row(
                             children: [
                               SizedBox(
                                 width: 30,
@@ -1265,7 +1237,7 @@ class _SalaryManagementScreenState
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.textSecondary,
+                                    color: sem.textSecondary,
                                   ),
                                 ),
                               ),
@@ -1276,7 +1248,7 @@ class _SalaryManagementScreenState
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.textSecondary,
+                                    color: sem.textSecondary,
                                   ),
                                 ),
                               ),
@@ -1288,18 +1260,18 @@ class _SalaryManagementScreenState
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.textSecondary,
+                                    color: sem.textSecondary,
                                   ),
                                 ),
                               ),
-                              SizedBox(width: 40),
+                              const SizedBox(width: 40),
                             ],
                           ),
                         ),
-                        const Divider(
+                        Divider(
                           height: 1,
                           thickness: 1,
-                          color: AppColors.borderDefault,
+                          color: sem.borderSubtle,
                         ),
                         Expanded(
                           child: Scrollbar(
@@ -1317,13 +1289,13 @@ class _SalaryManagementScreenState
                                   ),
                                   decoration: BoxDecoration(
                                     color: index.isEven
-                                        ? AppColors.surface
-                                        : AppColors.surfaceSubtle.withValues(
+                                        ? sem.surfaceCanvas
+                                        : sem.surfaceSunken.withValues(
                                             alpha: 0.4,
                                           ),
-                                    border: const Border(
+                                    border: Border(
                                       bottom: BorderSide(
-                                        color: AppColors.borderDefault,
+                                        color: sem.borderSubtle,
                                         width: 0.5,
                                       ),
                                     ),
@@ -1334,10 +1306,10 @@ class _SalaryManagementScreenState
                                         width: 30,
                                         child: Text(
                                           '${item.ser}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 11,
                                             fontFamily: 'JetBrainsMono',
-                                            color: AppColors.textSecondary,
+                                            color: sem.textSecondary,
                                           ),
                                         ),
                                       ),
@@ -1367,10 +1339,10 @@ class _SalaryManagementScreenState
                                       SizedBox(
                                         width: 40,
                                         child: IconButton(
-                                          icon: const Icon(
+                                          icon: Icon(
                                             Icons.delete_outline,
                                             size: 15,
-                                            color: AppColors.statusErrorText,
+                                            color: sem.danger.fg,
                                           ),
                                           tooltip: 'Remove allowance',
                                           onPressed: () => notifier
@@ -1435,8 +1407,8 @@ class _SalaryManagementScreenState
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border.all(color: AppColors.borderDefault),
+        color: sem.surfaceCard,
+        border: Border.all(color: sem.borderSubtle),
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
@@ -1447,15 +1419,15 @@ class _SalaryManagementScreenState
             decoration: BoxDecoration(
               color: avatarColor,
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.borderDefault),
+              border: Border.all(color: sem.borderSubtle),
             ),
             child: Center(
               child: Text(
                 _computeInitials(teacher?.teacherName ?? 'T'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                 ),
               ),
             ),
@@ -1471,10 +1443,10 @@ class _SalaryManagementScreenState
                     Expanded(
                       child: Text(
                         teacher?.teacherName ?? 'Staff Member',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1485,19 +1457,16 @@ class _SalaryManagementScreenState
                 const SizedBox(height: 3),
                 Text(
                   'S/O ${teacher?.fatherName ?? '—'} | ID #${teacher?.teacherId} | CNIC: ${teacher?.teacherCnic ?? '—'}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 11, color: sem.textSecondary),
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
                 Text(
                   'Slip: ${state.selectedSlipId ?? "Pending (New)"}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontFamily: 'JetBrainsMono',
-                    color: AppColors.brandPrimary,
+                    color: sem.brandPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1516,8 +1485,8 @@ class _SalaryManagementScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border.all(color: AppColors.borderDefault),
+        color: sem.surfaceCard,
+        border: Border.all(color: sem.borderSubtle),
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Column(
@@ -1526,21 +1495,21 @@ class _SalaryManagementScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Gross Earnings:',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
               Text(
                 'Rs. ${currency.format(state.grossEarnings)}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontFamily: 'JetBrainsMono',
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                 ),
               ),
             ],
@@ -1549,12 +1518,12 @@ class _SalaryManagementScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Deductions:',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
               SizedBox(
@@ -1570,23 +1539,21 @@ class _SalaryManagementScreenState
                   ),
                   decoration: InputDecoration(
                     prefixText: 'Rs. ',
-                    prefixStyle: const TextStyle(
+                    prefixStyle: TextStyle(
                       fontSize: 11,
                       fontFamily: 'JetBrainsMono',
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                     isDense: true,
                     filled: true,
-                    fillColor: AppColors.surface,
+                    fillColor: sem.surfaceCanvas,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 8,
                       vertical: 6,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.sm),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                   ),
                 ),
@@ -1597,21 +1564,21 @@ class _SalaryManagementScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'NET PAYABLE:',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                 ),
               ),
               Text(
                 'Rs. ${currency.format(state.netPayable)}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontFamily: 'JetBrainsMono',
                   fontWeight: FontWeight.bold,
-                  color: AppColors.brandPrimary,
+                  color: sem.brandPrimary,
                 ),
               ),
             ],
@@ -1625,20 +1592,17 @@ class _SalaryManagementScreenState
               style: const TextStyle(fontSize: 11),
               decoration: InputDecoration(
                 hintText: 'Disbursement remarks & notes...',
-                hintStyle: const TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textSecondary,
-                ),
+                hintStyle: TextStyle(fontSize: 11, color: sem.textSecondary),
                 isDense: true,
                 filled: true,
-                fillColor: AppColors.surface,
+                fillColor: sem.surfaceCanvas,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 8,
                   vertical: 6,
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
               ),
             ),
@@ -1653,8 +1617,8 @@ class _SalaryManagementScreenState
       height: 48,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border.all(color: AppColors.borderDefault),
+        color: sem.surfaceCard,
+        border: Border.all(color: sem.borderSubtle),
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: SingleChildScrollView(
@@ -1669,8 +1633,8 @@ class _SalaryManagementScreenState
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.brandPrimary,
-                foregroundColor: AppColors.textOnPrimary,
+                backgroundColor: sem.brandPrimary,
+                foregroundColor: sem.onBrand,
                 minimumSize: const Size(0, 32),
                 padding: const EdgeInsets.symmetric(horizontal: 10),
               ),
@@ -1709,17 +1673,17 @@ class _SalaryManagementScreenState
 
     switch (category?.trim()) {
       case 'Principal':
-        bg = AppColors.brandPrimary.withValues(alpha: 0.20);
-        text = AppColors.brandPrimary;
+        bg = sem.brandPrimary.withValues(alpha: 0.20);
+        text = sem.brandPrimary;
         break;
       case 'Teacher':
-        bg = AppColors.statusSuccessBg;
-        text = AppColors.statusSuccessText;
+        bg = sem.success.bg;
+        text = sem.success.fg;
         break;
       case 'Staff':
       default:
-        bg = AppColors.surfaceSubtle;
-        text = AppColors.textSecondary;
+        bg = sem.surfaceSunken;
+        text = sem.textSecondary;
         break;
     }
 
@@ -1743,10 +1707,8 @@ class _SalaryManagementScreenState
   }
 
   Widget _buildStatusBadge(bool isPaid) {
-    final bg = isPaid ? AppColors.statusSuccessBg : AppColors.statusWarningBg;
-    final text = isPaid
-        ? AppColors.statusSuccessText
-        : AppColors.statusWarningText;
+    final bg = isPaid ? sem.success.bg : sem.warning.bg;
+    final text = isPaid ? sem.success.fg : sem.warning.fg;
     final label = isPaid ? 'Paid' : 'Pending';
 
     return Container(
@@ -1800,7 +1762,7 @@ class _SalaryManagementScreenState
       child: Focus(
         autofocus: true,
         child: Scaffold(
-          backgroundColor: AppColors.surfaceCanvas,
+          backgroundColor: sem.surfaceCanvas,
           body: SafeArea(
             top: false,
             bottom: false,
@@ -1855,9 +1817,9 @@ class _SalaryManagementScreenState
         horizontal: AppSpacing.md,
         vertical: 8,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: SizedBox(
         width: double.infinity,
@@ -1873,8 +1835,8 @@ class _SalaryManagementScreenState
                 : 'Generate Payslip',
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.accentStaff,
-            foregroundColor: Colors.white,
+            backgroundColor: sem.brandPrimary,
+            foregroundColor: sem.onBrand,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
@@ -1893,16 +1855,12 @@ class _SalaryManagementScreenState
       children: [
         Row(
           children: [
-            const Icon(
-              Icons.payments_outlined,
-              size: 20,
-              color: AppColors.brandPrimary,
-            ),
+            Icon(Icons.payments_outlined, size: 20, color: sem.brandPrimary),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'Staff Payroll & Salary Disbursement',
-                style: AppTypography.h2.copyWith(color: AppColors.textPrimary),
+                style: AppTypography.h2.copyWith(color: sem.textPrimary),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1923,8 +1881,8 @@ class _SalaryManagementScreenState
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandPrimary,
-              foregroundColor: AppColors.textOnPrimary,
+              backgroundColor: sem.brandPrimary,
+              foregroundColor: sem.onBrand,
             ),
           ),
         ),
@@ -1939,34 +1897,26 @@ class _SalaryManagementScreenState
     return Container(
       padding: const EdgeInsets.all(AppSpacing.xs),
       decoration: BoxDecoration(
-        color: AppColors.statusErrorBg,
+        color: sem.danger.bg,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.statusErrorBorder),
+        border: Border.all(color: sem.danger.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.error_outline,
-            color: AppColors.statusErrorText,
-            size: 16,
-          ),
+          Icon(Icons.error_outline, color: sem.danger.fg, size: 16),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
               message,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusErrorText,
+                color: sem.danger.fg,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           IconButton(
-            icon: const Icon(
-              Icons.close,
-              size: 14,
-              color: AppColors.statusErrorText,
-            ),
+            icon: Icon(Icons.close, size: 14, color: sem.danger.fg),
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             onPressed: notifier.clearErrorMessage,
@@ -1985,9 +1935,9 @@ class _SalaryManagementScreenState
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2033,23 +1983,23 @@ class _SalaryManagementScreenState
               alignment: AlignmentDirectional.centerStart,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: AppColors.surfaceRaised,
+                color: sem.surfaceCard,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.borderDefault),
+                border: Border.all(color: sem.borderSubtle),
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.calendar_today,
                     size: 14,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                   const SizedBox(width: 8),
                   Text(
                     dateDisplay,
                     style: AppTypography.monospace.copyWith(
                       fontSize: 13,
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                   ),
                 ],
@@ -2090,8 +2040,8 @@ class _SalaryManagementScreenState
                 label: 'GROSS PAYROLL',
                 value: 'Rs. ${currencyFormat.format(state.grossPayroll)}',
                 icon: Icons.account_balance_wallet_outlined,
-                accentColor: AppColors.accentStaff,
-                accentSoftBg: AppColors.accentStaffSoftBg,
+                accentColor: sem.brandPrimary,
+                accentSoftBg: sem.brandSoft,
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -2100,8 +2050,8 @@ class _SalaryManagementScreenState
                 label: 'NET DISBURSED',
                 value: 'Rs. ${currencyFormat.format(state.netDisbursed)}',
                 icon: Icons.check_circle_outline,
-                accentColor: AppColors.accentStaff,
-                accentSoftBg: AppColors.accentStaffSoftBg,
+                accentColor: sem.brandPrimary,
+                accentSoftBg: sem.brandSoft,
               ),
             ),
           ],
@@ -2114,8 +2064,8 @@ class _SalaryManagementScreenState
                 label: 'ELIGIBLE STAFF',
                 value: '${state.totalEligibleStaff}',
                 icon: Icons.people_outline,
-                accentColor: AppColors.accentStaff,
-                accentSoftBg: AppColors.accentStaffSoftBg,
+                accentColor: sem.brandPrimary,
+                accentSoftBg: sem.brandSoft,
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -2124,8 +2074,8 @@ class _SalaryManagementScreenState
                 label: 'TOTAL DEDUCTIONS',
                 value: 'Rs. ${currencyFormat.format(state.totalDeductions)}',
                 icon: Icons.remove_circle_outline,
-                accentColor: AppColors.statusErrorText,
-                accentSoftBg: AppColors.statusErrorBg,
+                accentColor: sem.danger.fg,
+                accentSoftBg: sem.danger.bg,
               ),
             ),
           ],
@@ -2142,9 +2092,9 @@ class _SalaryManagementScreenState
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2154,7 +2104,7 @@ class _SalaryManagementScreenState
             style: AppTypography.bodySmall.copyWith(
               fontWeight: FontWeight.bold,
               letterSpacing: 0.5,
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
             ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -2200,7 +2150,7 @@ class _SalaryManagementScreenState
                 'Select month + category, then click [Load Payroll Cohort]',
                 textAlign: TextAlign.center,
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
             )
@@ -2243,19 +2193,16 @@ class _SalaryManagementScreenState
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(
-          color: isSelected ? AppColors.accentStaff : AppColors.borderDefault,
+          color: isSelected ? sem.brandPrimary : sem.borderSubtle,
         ),
       ),
       elevation: 0,
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              width: 3.5,
-              color: AppColors.accentStaff,
-            ),
+            Container(width: 3.5, color: sem.brandPrimary),
             Expanded(
               child: InkWell(
                 borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -2275,8 +2222,8 @@ class _SalaryManagementScreenState
                                     ? FontWeight.bold
                                     : FontWeight.w600,
                                 color: isSelected
-                                    ? AppColors.accentStaff
-                                    : AppColors.textPrimary,
+                                    ? sem.brandPrimary
+                                    : sem.textPrimary,
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -2298,7 +2245,7 @@ class _SalaryManagementScreenState
                             row.tSalMasId ?? '—',
                             style: AppTypography.monospace.copyWith(
                               fontSize: 11,
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                           ),
                           const SizedBox(width: AppSpacing.xs),
@@ -2311,13 +2258,17 @@ class _SalaryManagementScreenState
                         runSpacing: AppSpacing.xs,
                         children: [
                           _buildMobileAmountPill(
-                              'Gross', 'Rs. ${currency.format(gross)}'),
+                            'Gross',
+                            'Rs. ${currency.format(gross)}',
+                          ),
                           _buildMobileAmountPill(
                             'Deductions',
                             'Rs. ${currency.format(deductions)}',
                           ),
                           _buildMobileAmountPill(
-                              'Net', 'Rs. ${currency.format(net)}'),
+                            'Net',
+                            'Rs. ${currency.format(net)}',
+                          ),
                         ],
                       ),
                       const SizedBox(height: AppSpacing.xs),
@@ -2328,8 +2279,10 @@ class _SalaryManagementScreenState
                               height: 44,
                               child: OutlinedButton.icon(
                                 onPressed: () => _handleMobileRowTap(row),
-                                icon: const Icon(Icons.receipt_outlined,
-                                    size: 16),
+                                icon: const Icon(
+                                  Icons.receipt_outlined,
+                                  size: 16,
+                                ),
                                 label: const Text(
                                   'View Slip',
                                   style: TextStyle(fontSize: 12),
@@ -2343,8 +2296,10 @@ class _SalaryManagementScreenState
                               height: 44,
                               child: OutlinedButton.icon(
                                 onPressed: _handlePrint,
-                                icon:
-                                    const Icon(Icons.print_outlined, size: 16),
+                                icon: const Icon(
+                                  Icons.print_outlined,
+                                  size: 16,
+                                ),
                                 label: const Text(
                                   'Print',
                                   style: TextStyle(fontSize: 12),
@@ -2369,9 +2324,9 @@ class _SalaryManagementScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.surfaceSubtle,
+        color: sem.surfaceSunken,
         borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -2380,7 +2335,7 @@ class _SalaryManagementScreenState
             '$label: ',
             style: AppTypography.bodySmall.copyWith(
               fontSize: 10,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
           ),
           Text(
@@ -2388,7 +2343,7 @@ class _SalaryManagementScreenState
             style: AppTypography.monospace.copyWith(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
             ),
           ),
         ],
@@ -2405,24 +2360,22 @@ class _SalaryManagementScreenState
       return Container(
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
         ),
         child: Column(
           children: [
-            const Icon(
+            Icon(
               Icons.receipt_long_outlined,
               size: 40,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
             const SizedBox(height: 12),
             Text(
               'Select an employee to review or disburse salary',
               textAlign: TextAlign.center,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
             ),
           ],
         ),
@@ -2437,9 +2390,9 @@ class _SalaryManagementScreenState
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2452,7 +2405,7 @@ class _SalaryManagementScreenState
                 decoration: BoxDecoration(
                   color: avatarColor,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Center(
                   child: Text(
@@ -2460,7 +2413,7 @@ class _SalaryManagementScreenState
                     style: AppTypography.body.copyWith(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                   ),
                 ),
@@ -2476,7 +2429,7 @@ class _SalaryManagementScreenState
                       style: AppTypography.body.copyWith(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -2485,7 +2438,7 @@ class _SalaryManagementScreenState
                     Text(
                       'ID #${teacher?.teacherId} | ${teacher?.teacherCat ?? 'Staff'}',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -2494,7 +2447,7 @@ class _SalaryManagementScreenState
                       'Slip: ${state.selectedSlipId ?? "Pending (New)"}',
                       style: AppTypography.monospace.copyWith(
                         fontSize: 11,
-                        color: AppColors.brandPrimary,
+                        color: sem.brandPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                       maxLines: 1,
@@ -2514,7 +2467,7 @@ class _SalaryManagementScreenState
                   style: AppTypography.body.copyWith(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
               ),
@@ -2522,7 +2475,7 @@ class _SalaryManagementScreenState
                 '${state.draftAllowances.length} items',
                 style: AppTypography.bodySmall.copyWith(
                   fontSize: 11,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
             ],
@@ -2534,9 +2487,7 @@ class _SalaryManagementScreenState
               child: Text(
                 'No allowance heads added yet.',
                 textAlign: TextAlign.center,
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
-                ),
+                style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
               ),
             )
           else
@@ -2550,7 +2501,7 @@ class _SalaryManagementScreenState
                   margin: const EdgeInsets.only(bottom: 6),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    side: const BorderSide(color: AppColors.borderDefault),
+                    side: BorderSide(color: sem.borderSubtle),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -2563,7 +2514,7 @@ class _SalaryManagementScreenState
                           '${item.ser}. ',
                           style: AppTypography.monospace.copyWith(
                             fontSize: 11,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                         ),
                         Expanded(
@@ -2572,7 +2523,7 @@ class _SalaryManagementScreenState
                             style: AppTypography.bodySmall.copyWith(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -2584,14 +2535,14 @@ class _SalaryManagementScreenState
                           style: AppTypography.monospace.copyWith(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: sem.textPrimary,
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.delete_outline,
                             size: 16,
-                            color: AppColors.statusErrorText,
+                            color: sem.danger.fg,
                           ),
                           tooltip: 'Remove allowance',
                           padding: EdgeInsets.zero,
@@ -2632,8 +2583,8 @@ class _SalaryManagementScreenState
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.borderDefault),
+        color: sem.surfaceCanvas,
+        border: Border.all(color: sem.borderSubtle),
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Column(
@@ -2654,28 +2605,28 @@ class _SalaryManagementScreenState
               textAlign: TextAlign.right,
               style: AppTypography.monospace.copyWith(
                 fontSize: 13,
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
               ),
               decoration: InputDecoration(
                 prefixText: 'Rs. ',
                 prefixStyle: AppTypography.monospace.copyWith(
                   fontSize: 11,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
                 isDense: true,
                 filled: true,
-                fillColor: AppColors.surfaceRaised,
+                fillColor: sem.surfaceCard,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 8,
                   vertical: 10,
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
               ),
             ),
@@ -2696,28 +2647,28 @@ class _SalaryManagementScreenState
               maxLines: 1,
               style: AppTypography.bodySmall.copyWith(
                 fontSize: 12,
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
               ),
               decoration: InputDecoration(
                 hintText: 'Disbursement remarks & notes...',
                 hintStyle: AppTypography.bodySmall.copyWith(
                   fontSize: 11,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
                 isDense: true,
                 filled: true,
-                fillColor: AppColors.surfaceRaised,
+                fillColor: sem.surfaceCard,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 8,
                   vertical: 10,
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
               ),
             ),
@@ -2740,9 +2691,7 @@ class _SalaryManagementScreenState
             style: AppTypography.bodySmall.copyWith(
               fontSize: emphasize ? 13 : 12,
               fontWeight: emphasize ? FontWeight.bold : FontWeight.w600,
-              color: emphasize
-                  ? AppColors.textPrimary
-                  : AppColors.textSecondary,
+              color: emphasize ? sem.textPrimary : sem.textSecondary,
             ),
           ),
         ),
@@ -2752,17 +2701,14 @@ class _SalaryManagementScreenState
           style: AppTypography.monospace.copyWith(
             fontSize: emphasize ? 15 : 13,
             fontWeight: FontWeight.bold,
-            color: emphasize ? AppColors.brandPrimary : AppColors.textPrimary,
+            color: emphasize ? sem.brandPrimary : sem.textPrimary,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildMobileFooter(
-    BuildContext context,
-    SalaryManagementState state,
-  ) {
+  Widget _buildMobileFooter(BuildContext context, SalaryManagementState state) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -2779,8 +2725,8 @@ class _SalaryManagementScreenState
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandPrimary,
-              foregroundColor: AppColors.textOnPrimary,
+              backgroundColor: sem.brandPrimary,
+              foregroundColor: sem.onBrand,
             ),
           ),
         ),
@@ -2822,7 +2768,7 @@ class _SalaryManagementScreenState
       label,
       style: AppTypography.bodySmall.copyWith(
         fontWeight: FontWeight.w600,
-        color: AppColors.textSecondary,
+        color: sem.textSecondary,
       ),
     );
   }
@@ -2841,9 +2787,9 @@ class _SalaryManagementScreenState
           alignment: AlignmentDirectional.centerStart,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           child: DropdownButtonHideUnderline(child: child),
         ),
@@ -2857,7 +2803,7 @@ class _SalaryManagementScreenState
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: AppTypography.body.copyWith(
-        color: AppColors.textPrimary,
+        color: sem.textPrimary,
         fontSize: 13.5,
         fontWeight: FontWeight.w600,
       ),
@@ -2872,7 +2818,7 @@ class _SalaryManagementScreenState
   }) {
     final effectiveValue = items.any((i) => i.value == value) ? value : null;
     final itemStyle = AppTypography.body.copyWith(
-      color: AppColors.textPrimary,
+      color: sem.textPrimary,
       fontSize: 13.5,
       fontWeight: FontWeight.w600,
     );
@@ -2881,9 +2827,9 @@ class _SalaryManagementScreenState
       isExpanded: true,
       isDense: true,
       menuMaxHeight: 400.0,
-      dropdownColor: AppColors.surfaceRaised,
-      iconEnabledColor: AppColors.textPrimary,
-      iconDisabledColor: AppColors.textMuted,
+      dropdownColor: sem.surfaceCard,
+      iconEnabledColor: sem.textPrimary,
+      iconDisabledColor: sem.textMuted,
       style: itemStyle,
       hint: hint == null
           ? null
@@ -2892,7 +2838,7 @@ class _SalaryManagementScreenState
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.body.copyWith(
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
                 fontSize: 13,
               ),
             ),
@@ -2953,9 +2899,7 @@ class _SalaryManagementScreenState
               children: [
                 Text(
                   'Discard Unsaved Changes?',
-                  style: AppTypography.h2.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTypography.h2.copyWith(color: sem.textPrimary),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -2969,8 +2913,8 @@ class _SalaryManagementScreenState
                   height: 44,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.statusErrorText,
-                      foregroundColor: Colors.white,
+                      backgroundColor: sem.danger.fg,
+                      foregroundColor: sem.onBrand,
                     ),
                     onPressed: () => Navigator.of(ctx).pop(true),
                     child: const Text('Discard'),
@@ -3014,9 +2958,7 @@ class _SalaryManagementScreenState
               children: [
                 Text(
                   'Confirm Batch Disburse',
-                  style: AppTypography.h2.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTypography.h2.copyWith(color: sem.textPrimary),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -3030,8 +2972,8 @@ class _SalaryManagementScreenState
                   height: 44,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandPrimary,
-                      foregroundColor: AppColors.textOnPrimary,
+                      backgroundColor: sem.brandPrimary,
+                      foregroundColor: sem.onBrand,
                     ),
                     onPressed: () => Navigator.of(ctx).pop(true),
                     child: const Text('Confirm'),
@@ -3083,9 +3025,7 @@ class _SalaryManagementScreenState
                 children: [
                   Text(
                     'Add Allowance Head',
-                    style: AppTypography.h2.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
+                    style: AppTypography.h2.copyWith(color: sem.textPrimary),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -3119,16 +3059,16 @@ class _SalaryManagementScreenState
                       keyboardType: TextInputType.number,
                       style: AppTypography.monospace.copyWith(
                         fontSize: 13,
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                       decoration: InputDecoration(
                         prefixText: 'Rs. ',
                         prefixStyle: AppTypography.monospace.copyWith(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                         filled: true,
-                        fillColor: AppColors.surfaceRaised,
+                        fillColor: sem.surfaceCard,
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -3136,15 +3076,11 @@ class _SalaryManagementScreenState
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                       ),
                     ),
@@ -3154,8 +3090,8 @@ class _SalaryManagementScreenState
                     height: 44,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.brandPrimary,
-                        foregroundColor: AppColors.textOnPrimary,
+                        backgroundColor: sem.brandPrimary,
+                        foregroundColor: sem.onBrand,
                       ),
                       onPressed: () {
                         final amt =

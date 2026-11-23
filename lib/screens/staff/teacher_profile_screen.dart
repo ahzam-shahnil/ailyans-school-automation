@@ -9,6 +9,7 @@ import '../../core/providers/session_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
 import '../../core/providers/teacher_profile_provider.dart';
 import '../../core/providers/teacher_list_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../widgets/mobile/mobile_status_pill.dart';
@@ -30,14 +31,23 @@ class TeacherProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
+  AppSemanticColors get sem => context.sem;
+
+  TextStyle get _tblHeaderStyle => TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    color: sem.textSecondary,
+    letterSpacing: 0.5,
+  );
+
   // 6 pastel backgrounds for initials avatar variety
-  static const List<Color> _avatarPalette = [
-    Color(0xFFE0F2FE), // Soft Sky
-    Color(0xFFFCE7F3), // Soft Pink
-    Color(0xFFEDE9FE), // Soft Lavender
-    Color(0xFFFEF3C7), // Soft Amber
-    Color(0xFFDCFCE7), // Soft Emerald
-    Color(0xFFFFEDD5), // Soft Peach
+  List<Color> get _avatarPalette => [
+    sem.brandSoft,
+    sem.info.bg,
+    sem.warning.bg,
+    sem.success.bg,
+    sem.surfaceSunken,
+    sem.brandSoft,
   ];
 
   static const List<String> _employmentCategories = [
@@ -188,9 +198,9 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
     if (_resolvedId == null) {
       if (userLvl == 3) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("You don't have enough rights for purpose"),
-            backgroundColor: AppColors.statusErrorText,
+          SnackBar(
+            content: const Text("You don't have enough rights for purpose"),
+            backgroundColor: sem.danger.fg,
           ),
         );
         context.go('/staff/teachers');
@@ -219,7 +229,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
   }
 
   Color _getAvatarBg(int? teacherId) {
-    if (teacherId == null) return AppColors.surfaceSubtle;
+    if (teacherId == null) return sem.surfaceSunken;
     return _avatarPalette[teacherId.abs() % _avatarPalette.length];
   }
 
@@ -247,8 +257,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.statusErrorText,
-                foregroundColor: Colors.white,
+                backgroundColor: sem.danger.fg,
+                foregroundColor: sem.onBrand,
               ),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: const Text('Discard Changes'),
@@ -303,8 +313,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.statusErrorText,
-                foregroundColor: Colors.white,
+                backgroundColor: sem.danger.fg,
+                foregroundColor: sem.onBrand,
               ),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: const Text('Delete'),
@@ -320,9 +330,9 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
         ref.read(teacherListProvider.notifier).loadInitialData();
         context.go('/staff/teachers');
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Staff member deleted successfully'),
-            backgroundColor: AppColors.statusSuccessBg,
+          SnackBar(
+            content: const Text('Staff member deleted successfully'),
+            backgroundColor: sem.success.bg,
           ),
         );
       }
@@ -353,10 +363,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
         final toast = ref.read(teacherProfileProvider(_resolvedId)).toast;
         if (toast != null) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(toast),
-              backgroundColor: AppColors.statusSuccessBg,
-            ),
+            SnackBar(content: Text(toast), backgroundColor: sem.success.bg),
           );
         }
         if (state.isNew) {
@@ -447,10 +454,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
       (prev, next) {
         if (next != null) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(next),
-              backgroundColor: AppColors.brandPrimary,
-            ),
+            SnackBar(content: Text(next), backgroundColor: sem.brandPrimary),
           );
           notifier.clearToast();
         }
@@ -463,10 +467,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
       (prev, next) {
         if (next != null) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(next),
-              backgroundColor: AppColors.statusErrorText,
-            ),
+            SnackBar(content: Text(next), backgroundColor: sem.danger.fg),
           );
         }
       },
@@ -505,7 +506,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
       child: Focus(
         autofocus: true,
         child: Container(
-          color: AppColors.surface,
+          color: sem.surfaceCanvas,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -519,20 +520,16 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
                   ),
-                  color: AppColors.statusErrorBg,
+                  color: sem.danger.bg,
                   child: Row(
                     children: [
-                      const Icon(
-                        Icons.error_outline,
-                        color: AppColors.statusErrorText,
-                        size: 16,
-                      ),
+                      Icon(Icons.error_outline, color: sem.danger.fg, size: 16),
                       const SizedBox(width: AppSpacing.xs),
                       Expanded(
                         child: Text(
                           state.errorMessage!,
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.statusErrorText,
+                            color: sem.danger.fg,
                             fontWeight: FontWeight.w600,
                           ),
                           maxLines: 1,
@@ -540,11 +537,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(
-                          Icons.close,
-                          size: 14,
-                          color: AppColors.statusErrorText,
-                        ),
+                        icon: Icon(Icons.close, size: 14, color: sem.danger.fg),
                         splashRadius: 12,
                         onPressed: notifier.clearErrorMessage,
                       ),
@@ -620,9 +613,9 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.sm,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(bottom: BorderSide(color: sem.borderSubtle)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -644,21 +637,17 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: isNew ? AppColors.surfaceSubtle : avatarBg,
+                  color: isNew ? sem.surfaceSunken : avatarBg,
                   borderRadius: BorderRadius.circular(AppRadius.lg),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Center(
                   child: isNew
-                      ? const Icon(
-                          Icons.add,
-                          size: 32,
-                          color: AppColors.textMuted,
-                        )
+                      ? Icon(Icons.add, size: 32, color: sem.textMuted)
                       : Text(
                           current?.initials ?? '?',
                           style: AppTypography.h2.copyWith(
-                            color: AppColors.brandPrimary,
+                            color: sem.brandPrimary,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -683,7 +672,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                                     ? 'Unnamed Teacher'
                                     : current!.tName),
                           style: AppTypography.h2.copyWith(
-                            color: AppColors.textPrimary,
+                            color: sem.textPrimary,
                             fontWeight: FontWeight.w700,
                           ),
                           maxLines: 1,
@@ -701,18 +690,16 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.statusWarningBg,
+                              color: sem.warning.bg,
                               borderRadius: BorderRadius.circular(AppRadius.sm),
                               border: Border.all(
-                                color: AppColors.statusWarningText.withValues(
-                                  alpha: 0.3,
-                                ),
+                                color: sem.warning.fg.withValues(alpha: 0.3),
                               ),
                             ),
                             child: Text(
                               'Unsaved Changes',
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.statusWarningText,
+                                color: sem.warning.fg,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -728,10 +715,10 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                       row2Text,
                       style: isNew
                           ? AppTypography.bodySmall.copyWith(
-                              color: AppColors.textMuted,
+                              color: sem.textMuted,
                             )
                           : AppTypography.monospace.copyWith(
-                              color: AppColors.textMuted,
+                              color: sem.textMuted,
                               fontSize: 11,
                             ),
                       maxLines: 1,
@@ -744,7 +731,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                       Text(
                         row3Text,
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                           fontSize: 11,
                         ),
                         maxLines: 1,
@@ -827,19 +814,12 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
             onPressed: isReadOnlyUser
                 ? null
                 : () => _handleDeleteTeacher(state, notifier),
-            icon: const Icon(
-              Icons.delete_outline,
-              size: 14,
-              color: AppColors.statusErrorText,
-            ),
-            label: const Text(
-              'Delete Staff',
-              style: TextStyle(color: AppColors.statusErrorText),
-            ),
+            icon: Icon(Icons.delete_outline, size: 14, color: sem.danger.fg),
+            label: Text('Delete Staff', style: TextStyle(color: sem.danger.fg)),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               minimumSize: const Size(0, 36),
-              side: const BorderSide(color: AppColors.statusErrorBorder),
+              side: BorderSide(color: sem.danger.border),
             ),
           ),
         ],
@@ -923,11 +903,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                 titleOverride: 'Teacher Biodata - ${teacher.tName}',
                 extraParams: {
                   'teacherData': teacherData,
-                  'branchName':
-                      meta?.branchName ??
-                      '-',
-                  'branchAddress':
-                      meta?.branchAddress ?? '-',
+                  'branchName': meta?.branchName ?? '-',
+                  'branchAddress': meta?.branchAddress ?? '-',
                 },
               ),
             );
@@ -944,19 +921,12 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
           onPressed: isReadOnlyUser
               ? null
               : () => _handleDeleteTeacher(state, notifier),
-          icon: const Icon(
-            Icons.delete_outline,
-            size: 14,
-            color: AppColors.statusErrorText,
-          ),
-          label: const Text(
-            'Delete Staff',
-            style: TextStyle(color: AppColors.statusErrorText),
-          ),
+          icon: Icon(Icons.delete_outline, size: 14, color: sem.danger.fg),
+          label: Text('Delete Staff', style: TextStyle(color: sem.danger.fg)),
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             minimumSize: const Size(0, 36),
-            side: const BorderSide(color: AppColors.statusErrorBorder),
+            side: BorderSide(color: sem.danger.border),
           ),
         ),
       ],
@@ -970,22 +940,22 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
 
     switch (category.trim()) {
       case 'Principal':
-        bg = AppColors.brandPrimary.withValues(alpha: 0.20);
-        text = AppColors.brandPrimary;
+        bg = sem.brandPrimary.withValues(alpha: 0.20);
+        text = sem.brandPrimary;
         weight = FontWeight.w700;
         break;
       case 'V-P':
-        bg = AppColors.statusInfoBg;
-        text = AppColors.statusInfoText;
+        bg = sem.info.bg;
+        text = sem.info.fg;
         break;
       case 'Teacher':
-        bg = AppColors.statusSuccessBg;
-        text = AppColors.statusSuccessText;
+        bg = sem.success.bg;
+        text = sem.success.fg;
         break;
       case 'Staff':
       default:
-        bg = AppColors.surfaceSubtle;
-        text = AppColors.textSecondary;
+        bg = sem.surfaceSunken;
+        text = sem.textSecondary;
         break;
     }
 
@@ -1007,10 +977,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
   }
 
   Widget _buildStatusBadge(bool isActive) {
-    final bg = isActive ? AppColors.statusSuccessBg : AppColors.statusErrorBg;
-    final text = isActive
-        ? AppColors.statusSuccessText
-        : AppColors.statusErrorText;
+    final bg = isActive ? sem.success.bg : sem.danger.bg;
+    final text = isActive ? sem.success.fg : sem.danger.fg;
     final label = isActive ? 'Active' : 'Relieved';
 
     return Container(
@@ -1050,9 +1018,9 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
 
     return Container(
       height: 40,
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(bottom: BorderSide(color: sem.borderSubtle)),
       ),
       child: Row(
         children: List.generate(tabs.length, (idx) {
@@ -1067,9 +1035,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
               decoration: BoxDecoration(
                 border: Border(
                   bottom: BorderSide(
-                    color: isSelected
-                        ? AppColors.brandPrimary
-                        : Colors.transparent,
+                    color: isSelected ? sem.brandPrimary : Colors.transparent,
                     width: 2.5,
                   ),
                 ),
@@ -1078,10 +1044,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                 tabs[idx],
                 style: AppTypography.label.copyWith(
                   color: isDisabled
-                      ? AppColors.textMuted
-                      : (isSelected
-                            ? AppColors.brandPrimary
-                            : AppColors.textSecondary),
+                      ? sem.textMuted
+                      : (isSelected ? sem.brandPrimary : sem.textSecondary),
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   fontSize: 12,
                 ),
@@ -1145,9 +1109,9 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                   vertical: AppSpacing.xs,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceRaised,
+                  color: sem.surfaceCard,
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Row(
                   children: [
@@ -1156,9 +1120,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                           ? Icons.check_circle_outline
                           : Icons.pause_circle_outline,
                       size: 18,
-                      color: current.isActive
-                          ? AppColors.statusSuccessText
-                          : AppColors.statusErrorText,
+                      color: current.isActive ? sem.success.fg : sem.danger.fg,
                     ),
                     const SizedBox(width: AppSpacing.xs),
                     Text(
@@ -1166,22 +1128,22 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
                         color: current.isActive
-                            ? AppColors.statusSuccessText
-                            : AppColors.statusErrorText,
+                            ? sem.success.fg
+                            : sem.danger.fg,
                       ),
                     ),
                     const Spacer(),
                     Text(
                       'Active',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Switch(
                       value: current.isActive,
-                      activeThumbColor: AppColors.brandPrimary,
+                      activeThumbColor: sem.brandPrimary,
                       onChanged: isReadOnlyUser
                           ? null
                           : (active) async {
@@ -1419,7 +1381,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                       Text(
                         'Active Employment Status',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                           fontWeight: FontWeight.w600,
                           fontSize: 11,
                         ),
@@ -1429,11 +1391,9 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                         height: 38,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
-                          color: isEdit
-                              ? AppColors.surfaceRaised
-                              : AppColors.surfaceSubtle,
+                          color: isEdit ? sem.surfaceCard : sem.surfaceSunken,
                           borderRadius: BorderRadius.circular(AppRadius.md),
-                          border: Border.all(color: AppColors.borderDefault),
+                          border: Border.all(color: sem.borderSubtle),
                         ),
                         child: Row(
                           children: [
@@ -1441,8 +1401,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                               current?.isActive == true ? 'Active' : 'Relieved',
                               style: AppTypography.body.copyWith(
                                 color: current?.isActive == true
-                                    ? AppColors.statusSuccessText
-                                    : AppColors.statusErrorText,
+                                    ? sem.success.fg
+                                    : sem.danger.fg,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 13,
                               ),
@@ -1450,7 +1410,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                             const Spacer(),
                             Switch(
                               value: current?.isActive ?? true,
-                              activeThumbColor: AppColors.brandPrimary,
+                              activeThumbColor: sem.brandPrimary,
                               onChanged: isReadOnlyUser
                                   ? null
                                   : (active) async {
@@ -1554,7 +1514,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
           Container(
             height: 36,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            color: AppColors.surfaceSubtle,
+            color: sem.surfaceSunken,
             child: Row(
               children: [
                 Text(
@@ -1563,7 +1523,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
                     letterSpacing: 0.5,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
                 const Spacer(),
@@ -1595,11 +1555,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
               ],
             ),
           ),
-          const Divider(
-            height: 1,
-            thickness: 1,
-            color: AppColors.borderDefault,
-          ),
+          Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
           // Table or Empty State
           Expanded(
@@ -1608,16 +1564,16 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.menu_book_outlined,
                           size: 40,
-                          color: AppColors.textMuted,
+                          color: sem.textMuted,
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         Text(
                           'This teacher is not assigned to any class subjects yet.',
                           style: AppTypography.body.copyWith(
-                            color: AppColors.textMuted,
+                            color: sem.textMuted,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.md),
@@ -1646,8 +1602,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                   )
                 : Container(
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceRaised,
-                      border: Border.all(color: AppColors.borderDefault),
+                      color: sem.surfaceCard,
+                      border: Border.all(color: sem.borderSubtle),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1658,8 +1614,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.md,
                           ),
-                          color: AppColors.surfaceSubtle,
-                          child: const Row(
+                          color: sem.surfaceSunken,
+                          child: Row(
                             children: [
                               SizedBox(
                                 width: 60,
@@ -1706,10 +1662,10 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                             ],
                           ),
                         ),
-                        const Divider(
+                        Divider(
                           height: 1,
                           thickness: 1,
-                          color: AppColors.borderDefault,
+                          color: sem.borderSubtle,
                         ),
 
                         // Rows
@@ -1720,8 +1676,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                               final row = assignments[idx];
                               final isEven = idx.isEven;
                               final bg = isEven
-                                  ? AppColors.surfaceRaised
-                                  : AppColors.surfaceSubtle;
+                                  ? sem.surfaceCard
+                                  : sem.surfaceSunken;
 
                               return Container(
                                 height: 40,
@@ -1730,9 +1686,9 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                                 ),
                                 decoration: BoxDecoration(
                                   color: bg,
-                                  border: const Border(
+                                  border: Border(
                                     bottom: BorderSide(
-                                      color: AppColors.borderSubtle,
+                                      color: sem.borderSubtle,
                                       width: 0.5,
                                     ),
                                   ),
@@ -1745,7 +1701,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                                         '#${row.subjClsId}',
                                         style: AppTypography.monospace.copyWith(
                                           fontSize: 12,
-                                          color: AppColors.textMuted,
+                                          color: sem.textMuted,
                                         ),
                                       ),
                                     ),
@@ -1798,7 +1754,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                                         style: AppTypography.monospace.copyWith(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
-                                          color: AppColors.brandPrimary,
+                                          color: sem.brandPrimary,
                                         ),
                                       ),
                                     ),
@@ -1839,7 +1795,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
           Container(
             height: 36,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            color: AppColors.surfaceSubtle,
+            color: sem.surfaceSunken,
             child: Row(
               children: [
                 Text(
@@ -1848,7 +1804,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
                     letterSpacing: 0.5,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
                 const Spacer(),
@@ -1879,11 +1835,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
               ],
             ),
           ),
-          const Divider(
-            height: 1,
-            thickness: 1,
-            color: AppColors.borderDefault,
-          ),
+          Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
           // Table or Empty State
           Expanded(
@@ -1892,16 +1844,16 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.receipt_long_outlined,
                           size: 40,
-                          color: AppColors.textMuted,
+                          color: sem.textMuted,
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         Text(
                           'No salary slips recorded for this employee yet.',
                           style: AppTypography.body.copyWith(
-                            color: AppColors.textMuted,
+                            color: sem.textMuted,
                           ),
                         ),
                       ],
@@ -1909,8 +1861,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                   )
                 : Container(
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceRaised,
-                      border: Border.all(color: AppColors.borderDefault),
+                      color: sem.surfaceCard,
+                      border: Border.all(color: sem.borderSubtle),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1921,8 +1873,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.md,
                           ),
-                          color: AppColors.surfaceSubtle,
-                          child: const Row(
+                          color: sem.surfaceSunken,
+                          child: Row(
                             children: [
                               SizedBox(
                                 width: 80,
@@ -1974,10 +1926,10 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                             ],
                           ),
                         ),
-                        const Divider(
+                        Divider(
                           height: 1,
                           thickness: 1,
-                          color: AppColors.borderDefault,
+                          color: sem.borderSubtle,
                         ),
 
                         // Rows
@@ -1988,8 +1940,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                               final slip = slips[idx];
                               final isEven = idx.isEven;
                               final bg = isEven
-                                  ? AppColors.surfaceRaised
-                                  : AppColors.surfaceSubtle;
+                                  ? sem.surfaceCard
+                                  : sem.surfaceSunken;
                               final isPaid = slip.isPaid == 'Y';
 
                               return Container(
@@ -1999,9 +1951,9 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                                 ),
                                 decoration: BoxDecoration(
                                   color: bg,
-                                  border: const Border(
+                                  border: Border(
                                     bottom: BorderSide(
-                                      color: AppColors.borderSubtle,
+                                      color: sem.borderSubtle,
                                       width: 0.5,
                                     ),
                                   ),
@@ -2014,7 +1966,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                                         slip.tSalMasId,
                                         style: AppTypography.monospace.copyWith(
                                           fontSize: 12,
-                                          color: AppColors.textMuted,
+                                          color: sem.textMuted,
                                         ),
                                       ),
                                     ),
@@ -2046,8 +1998,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                                         style: AppTypography.monospace.copyWith(
                                           fontSize: 12,
                                           color: slip.tDeductions > 0
-                                              ? AppColors.statusErrorText
-                                              : AppColors.textMuted,
+                                              ? sem.danger.fg
+                                              : sem.textMuted,
                                         ),
                                       ),
                                     ),
@@ -2059,7 +2011,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                                         style: AppTypography.monospace.copyWith(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
-                                          color: AppColors.brandPrimary,
+                                          color: sem.brandPrimary,
                                         ),
                                       ),
                                     ),
@@ -2073,8 +2025,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                                           ),
                                           decoration: BoxDecoration(
                                             color: isPaid
-                                                ? AppColors.statusSuccessBg
-                                                : AppColors.statusWarningBg,
+                                                ? sem.success.bg
+                                                : sem.warning.bg,
                                             borderRadius: BorderRadius.circular(
                                               AppRadius.sm,
                                             ),
@@ -2086,10 +2038,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                                                   fontSize: 10,
                                                   fontWeight: FontWeight.w700,
                                                   color: isPaid
-                                                      ? AppColors
-                                                            .statusSuccessText
-                                                      : AppColors
-                                                            .statusWarningText,
+                                                      ? sem.success.fg
+                                                      : sem.warning.fg,
                                                 ),
                                           ),
                                         ),
@@ -2101,7 +2051,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                                         textAlign: TextAlign.right,
                                         style: AppTypography.monospace.copyWith(
                                           fontSize: 12,
-                                          color: AppColors.textMuted,
+                                          color: sem.textMuted,
                                         ),
                                       ),
                                     ),
@@ -2238,14 +2188,14 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
     return Container(
       height: 32,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      color: AppColors.surfaceSubtle,
+      color: sem.surfaceSunken,
       alignment: Alignment.centerLeft,
       child: Text(
         title.toUpperCase(),
         style: AppTypography.label.copyWith(
           fontSize: 11,
           fontWeight: FontWeight.w700,
-          color: AppColors.textSecondary,
+          color: sem.textSecondary,
           letterSpacing: 0.5,
         ),
       ),
@@ -2278,9 +2228,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
         Text(
           label,
           style: AppTypography.bodySmall.copyWith(
-            color: hasError
-                ? AppColors.statusErrorText
-                : AppColors.textSecondary,
+            color: hasError ? sem.danger.fg : sem.textSecondary,
             fontWeight: FontWeight.w600,
             fontSize: 11,
           ),
@@ -2293,18 +2241,18 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
           maxLines: maxLines,
           keyboardType: keyboardType,
           style: AppTypography.body.copyWith(
-            color: AppColors.textPrimary,
+            color: sem.textPrimary,
             fontSize: 13,
           ),
           onChanged: onChanged,
           decoration: InputDecoration(
             hintText: placeholder,
             hintStyle: AppTypography.body.copyWith(
-              color: AppColors.textMuted,
+              color: sem.textMuted,
               fontSize: 13,
             ),
             filled: true,
-            fillColor: AppColors.surfaceRaised,
+            fillColor: sem.surfaceCard,
             contentPadding: EdgeInsets.symmetric(
               horizontal: 12,
               vertical: maxLines > 1 ? 10 : 8,
@@ -2312,25 +2260,19 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.md),
               borderSide: BorderSide(
-                color: hasError
-                    ? AppColors.statusErrorText
-                    : AppColors.borderDefault,
+                color: hasError ? sem.danger.fg : sem.borderSubtle,
               ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.md),
               borderSide: BorderSide(
-                color: hasError
-                    ? AppColors.statusErrorText
-                    : AppColors.borderDefault,
+                color: hasError ? sem.danger.fg : sem.borderSubtle,
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.md),
               borderSide: BorderSide(
-                color: hasError
-                    ? AppColors.statusErrorText
-                    : AppColors.brandPrimary,
+                color: hasError ? sem.danger.fg : sem.brandPrimary,
                 width: 1.5,
               ),
             ),
@@ -2341,7 +2283,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
           Text(
             errorText,
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.statusErrorText,
+              color: sem.danger.fg,
               fontSize: 10,
               fontWeight: FontWeight.w600,
             ),
@@ -2365,7 +2307,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
         Text(
           label,
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
             fontWeight: FontWeight.w600,
             fontSize: 11,
           ),
@@ -2379,15 +2321,15 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
               : null,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
+            color: sem.surfaceSunken,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderSubtle),
+            border: Border.all(color: sem.borderSubtle),
           ),
           alignment: Alignment.centerLeft,
           child: Text(
             isBlank ? 'Not recorded' : clean,
             style: AppTypography.body.copyWith(
-              color: isBlank ? AppColors.textMuted : AppColors.textPrimary,
+              color: isBlank ? sem.textMuted : sem.textPrimary,
               fontSize: 13,
               fontStyle: isBlank ? FontStyle.italic : FontStyle.normal,
             ),
@@ -2415,7 +2357,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
         Text(
           label,
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
             fontWeight: FontWeight.w600,
             fontSize: 11,
           ),
@@ -2445,9 +2387,9 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
             height: 38,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: AppColors.surfaceRaised,
+              color: sem.surfaceCard,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.borderDefault),
+              border: Border.all(color: sem.borderSubtle),
             ),
             child: Row(
               children: [
@@ -2458,16 +2400,16 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                         : 'Select date...',
                     style: AppTypography.body.copyWith(
                       color: (value != null && value.isNotEmpty)
-                          ? AppColors.textPrimary
-                          : AppColors.textMuted,
+                          ? sem.textPrimary
+                          : sem.textMuted,
                       fontSize: 13,
                     ),
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.calendar_today_outlined,
                   size: 15,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ],
             ),
@@ -2489,7 +2431,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
         Text(
           label,
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
             fontWeight: FontWeight.w600,
             fontSize: 11,
           ),
@@ -2501,25 +2443,25 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
             initialValue: items.contains(value) ? value : items.first,
             isDense: true,
             isExpanded: true,
-            dropdownColor: AppColors.surfaceRaised,
+            dropdownColor: sem.surfaceCard,
             style: AppTypography.body.copyWith(
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
               fontSize: 13,
             ),
             decoration: InputDecoration(
               filled: true,
-              fillColor: AppColors.surfaceRaised,
+              fillColor: sem.surfaceCard,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 8,
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(color: AppColors.borderDefault),
+                borderSide: BorderSide(color: sem.borderSubtle),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(color: AppColors.borderDefault),
+                borderSide: BorderSide(color: sem.borderSubtle),
               ),
             ),
             items: items.map((cat) {
@@ -2528,7 +2470,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                 child: Text(
                   cat,
                   style: AppTypography.body.copyWith(
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                     fontSize: 13,
                   ),
                 ),
@@ -2552,7 +2494,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
     bool isReadOnlyUser,
   ) {
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      backgroundColor: sem.surfaceCanvas,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -2583,7 +2525,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                             state.isNew ? 'New Teacher' : 'Teacher Profile',
                             style: AppTypography.h2.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -2606,16 +2548,15 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.statusErrorBg,
+                          color: sem.danger.bg,
                           borderRadius: BorderRadius.circular(AppRadius.md),
-                          border:
-                              Border.all(color: AppColors.statusErrorBorder),
+                          border: Border.all(color: sem.danger.border),
                         ),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.error_outline,
-                              color: AppColors.statusErrorText,
+                              color: sem.danger.fg,
                               size: 16,
                             ),
                             const SizedBox(width: AppSpacing.xs),
@@ -2623,7 +2564,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                               child: Text(
                                 state.errorMessage!,
                                 style: AppTypography.bodySmall.copyWith(
-                                  color: AppColors.statusErrorText,
+                                  color: sem.danger.fg,
                                   fontWeight: FontWeight.w600,
                                 ),
                                 maxLines: 2,
@@ -2631,10 +2572,10 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.close,
                                 size: 14,
-                                color: AppColors.statusErrorText,
+                                color: sem.danger.fg,
                               ),
                               splashRadius: 12,
                               onPressed: notifier.clearErrorMessage,
@@ -2657,12 +2598,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                 ),
               ),
             ),
-            _buildMobileStickyActions(
-              context,
-              state,
-              notifier,
-              isReadOnlyUser,
-            ),
+            _buildMobileStickyActions(context, state, notifier, isReadOnlyUser),
           ],
         ),
       ),
@@ -2680,30 +2616,29 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
     final teacherName = isNew
         ? 'New Employee'
         : (current?.tName.isNotEmpty == true
-            ? current!.tName
-            : 'Teacher Profile');
-    final designation =
-        current?.tCat.isNotEmpty == true ? current!.tCat : 'Teacher';
-    final subject =
-        current?.tSubject?.isNotEmpty == true ? current!.tSubject! : 'General';
+              ? current!.tName
+              : 'Teacher Profile');
+    final designation = current?.tCat.isNotEmpty == true
+        ? current!.tCat
+        : 'Teacher';
+    final subject = current?.tSubject?.isNotEmpty == true
+        ? current!.tSubject!
+        : 'General';
     final isActive = current?.isActive ?? true;
 
     return Card(
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: const BorderSide(color: AppColors.borderDefault),
+        side: BorderSide(color: sem.borderSubtle),
       ),
       elevation: 0,
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              width: 3.5,
-              color: AppColors.accentStaff,
-            ),
+            Container(width: 3.5, color: sem.brandPrimary),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.md),
@@ -2718,7 +2653,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                         style: AppTypography.monospace.copyWith(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                         ),
                       ),
                     ),
@@ -2735,7 +2670,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                                   teacherName,
                                   style: AppTypography.h3.copyWith(
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
+                                    color: sem.textPrimary,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -2754,7 +2689,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                           Text(
                             '$designation • $subject',
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -2765,7 +2700,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                               current.tCnic,
                               style: AppTypography.monospace.copyWith(
                                 fontSize: 11,
-                                color: AppColors.textMuted,
+                                color: sem.textMuted,
                               ),
                             ),
                           ],
@@ -2799,9 +2734,9 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
 
     return Container(
       height: 40,
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(bottom: BorderSide(color: sem.borderSubtle)),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -2818,9 +2753,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                 decoration: BoxDecoration(
                   border: Border(
                     bottom: BorderSide(
-                      color: isSelected
-                          ? AppColors.accentStaff
-                          : Colors.transparent,
+                      color: isSelected ? sem.brandPrimary : Colors.transparent,
                       width: 2.5,
                     ),
                   ),
@@ -2829,10 +2762,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                   tabs[idx],
                   style: AppTypography.label.copyWith(
                     color: isDisabled
-                        ? AppColors.textMuted
-                        : (isSelected
-                            ? AppColors.accentStaff
-                            : AppColors.textSecondary),
+                        ? sem.textMuted
+                        : (isSelected ? sem.brandPrimary : sem.textSecondary),
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     fontSize: 12,
                   ),
@@ -2884,9 +2815,9 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
               vertical: AppSpacing.xs,
             ),
             decoration: BoxDecoration(
-              color: AppColors.surfaceRaised,
+              color: sem.surfaceCard,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.borderDefault),
+              border: Border.all(color: sem.borderSubtle),
             ),
             child: Row(
               children: [
@@ -2895,9 +2826,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                       ? Icons.check_circle_outline
                       : Icons.pause_circle_outline,
                   size: 18,
-                  color: current.isActive
-                      ? AppColors.statusSuccessText
-                      : AppColors.statusErrorText,
+                  color: current.isActive ? sem.success.fg : sem.danger.fg,
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
@@ -2905,9 +2834,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                     'Status: ${current.isActive ? "Active Faculty" : "Relieved"}',
                     style: AppTypography.bodySmall.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: current.isActive
-                          ? AppColors.statusSuccessText
-                          : AppColors.statusErrorText,
+                      color: current.isActive ? sem.success.fg : sem.danger.fg,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -2915,7 +2842,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                 ),
                 Switch(
                   value: current.isActive,
-                  activeThumbColor: AppColors.brandPrimary,
+                  activeThumbColor: sem.brandPrimary,
                   onChanged: isReadOnlyUser
                       ? null
                       : (active) async {
@@ -3077,8 +3004,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
           fieldKey: 'TEmergencyContactNo',
           isEdit: isEdit,
           placeholder: 'e.g. 0300-7654321',
-          onChanged: (val) =>
-              notifier.updateField('TEmergencyContactNo', val),
+          onChanged: (val) => notifier.updateField('TEmergencyContactNo', val),
         ),
       ],
     );
@@ -3097,18 +3023,12 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.menu_book_outlined,
-                size: 40,
-                color: AppColors.textMuted,
-              ),
+              Icon(Icons.menu_book_outlined, size: 40, color: sem.textMuted),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'This teacher is not assigned to any class subjects yet.',
                 textAlign: TextAlign.center,
-                style: AppTypography.body.copyWith(
-                  color: AppColors.textMuted,
-                ),
+                style: AppTypography.body.copyWith(color: sem.textMuted),
               ),
             ],
           ),
@@ -3127,18 +3047,15 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md),
-            side: const BorderSide(color: AppColors.borderDefault),
+            side: BorderSide(color: sem.borderSubtle),
           ),
           elevation: 0,
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 3.5,
-                  color: AppColors.accentStaff,
-                ),
+                Container(width: 3.5, color: sem.brandPrimary),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpacing.sm),
@@ -3152,7 +3069,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                                 a.className,
                                 style: AppTypography.body.copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
+                                  color: sem.textPrimary,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -3163,7 +3080,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                               'ID: ${a.subjId}',
                               style: AppTypography.monospace.copyWith(
                                 fontSize: 11,
-                                color: AppColors.textMuted,
+                                color: sem.textMuted,
                               ),
                             ),
                           ],
@@ -3172,7 +3089,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                         Text(
                           a.subjName,
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                             fontWeight: FontWeight.w500,
                           ),
                           maxLines: 1,
@@ -3188,14 +3105,14 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                             Text(
                               'Theory: ${a.totalMarks.toStringAsFixed(0)}',
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textSecondary,
+                                color: sem.textSecondary,
                                 fontSize: 11,
                               ),
                             ),
                             Text(
                               'Practical: ${a.totalPracticalMarks.toStringAsFixed(0)}',
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textSecondary,
+                                color: sem.textSecondary,
                                 fontSize: 11,
                               ),
                             ),
@@ -3203,7 +3120,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                               'Total: ${a.combinedMarks.toStringAsFixed(0)}',
                               style: AppTypography.label.copyWith(
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.accentStaff,
+                                color: sem.brandPrimary,
                                 fontSize: 12,
                               ),
                             ),
@@ -3234,18 +3151,12 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.receipt_long_outlined,
-                size: 40,
-                color: AppColors.textMuted,
-              ),
+              Icon(Icons.receipt_long_outlined, size: 40, color: sem.textMuted),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'No salary slips recorded for this employee yet.',
                 textAlign: TextAlign.center,
-                style: AppTypography.body.copyWith(
-                  color: AppColors.textMuted,
-                ),
+                style: AppTypography.body.copyWith(color: sem.textMuted),
               ),
             ],
           ),
@@ -3266,18 +3177,15 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md),
-            side: const BorderSide(color: AppColors.borderDefault),
+            side: BorderSide(color: sem.borderSubtle),
           ),
           elevation: 0,
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 3.5,
-                  color: AppColors.accentStaff,
-                ),
+                Container(width: 3.5, color: sem.brandPrimary),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpacing.sm),
@@ -3291,7 +3199,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                                 slip.salMonth,
                                 style: AppTypography.body.copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
+                                  color: sem.textPrimary,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -3311,7 +3219,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                           'Slip #${slip.tSalMasId}',
                           style: AppTypography.monospace.copyWith(
                             fontSize: 11,
-                            color: AppColors.textMuted,
+                            color: sem.textMuted,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -3324,7 +3232,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                             Text(
                               'Gross: Rs. ${currency.format(slip.grossAmount)}',
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textSecondary,
+                                color: sem.textSecondary,
                                 fontSize: 11,
                               ),
                             ),
@@ -3332,8 +3240,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                               'Deduct: Rs. ${currency.format(slip.tDeductions)}',
                               style: AppTypography.bodySmall.copyWith(
                                 color: slip.tDeductions > 0
-                                    ? AppColors.statusErrorText
-                                    : AppColors.textMuted,
+                                    ? sem.danger.fg
+                                    : sem.textMuted,
                                 fontSize: 11,
                               ),
                             ),
@@ -3341,7 +3249,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                               'Net: Rs. ${currency.format(slip.netAmount)}',
                               style: AppTypography.label.copyWith(
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.accentStaff,
+                                color: sem.brandPrimary,
                                 fontSize: 12,
                               ),
                             ),
@@ -3461,9 +3369,9 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
         horizontal: AppSpacing.md,
         vertical: 8,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: isNew
           ? Row(
@@ -3478,8 +3386,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                       icon: const Icon(Icons.check, size: 16),
                       label: const Text('Create Employee'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.accentStaff,
-                        foregroundColor: Colors.white,
+                        backgroundColor: sem.brandPrimary,
+                        foregroundColor: sem.onBrand,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
@@ -3498,71 +3406,62 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
               ],
             )
           : isEdit
-              ? Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 48,
-                        child: ElevatedButton.icon(
-                          onPressed: state.canSave
-                              ? () => _handleSave(state, notifier)
-                              : null,
-                          icon: const Icon(Icons.save_outlined, size: 16),
-                          label: const Text('Save Teacher'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.accentStaff,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppRadius.md),
-                            ),
-                          ),
+          ? Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      onPressed: state.canSave
+                          ? () => _handleSave(state, notifier)
+                          : null,
+                      icon: const Icon(Icons.save_outlined, size: 16),
+                      label: const Text('Save Teacher'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: sem.brandPrimary,
+                        foregroundColor: sem.onBrand,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    SizedBox(
-                      height: 48,
-                      child: OutlinedButton(
-                        onPressed: () => _handleCancelEdits(state, notifier),
-                        child: const Text('Cancel'),
-                      ),
-                    ),
-                  ],
-                )
-              : Row(
-                  children: [
-                    if (!isReadOnlyUser) ...[
-                      Expanded(
-                        child: SizedBox(
-                          height: 48,
-                          child: ElevatedButton.icon(
-                            onPressed: () => notifier.enterEditMode(
-                              userLvl:
-                                  ref.read(sessionProvider)?.user.userLevel,
-                            ),
-                            icon: const Icon(Icons.edit_outlined, size: 16),
-                            label: const Text('Edit Profile'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.accentStaff,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.md),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
+                const SizedBox(width: AppSpacing.sm),
+                SizedBox(
+                  height: 48,
+                  child: OutlinedButton(
+                    onPressed: () => _handleCancelEdits(state, notifier),
+                    child: const Text('Cancel'),
+                  ),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                if (!isReadOnlyUser) ...[
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        onPressed: () => notifier.enterEditMode(
+                          userLvl: ref.read(sessionProvider)?.user.userLevel,
+                        ),
+                        icon: const Icon(Icons.edit_outlined, size: 16),
+                        label: const Text('Edit Profile'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: sem.brandPrimary,
+                          foregroundColor: sem.onBrand,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
     );
   }
 }
-
-const TextStyle _tblHeaderStyle = TextStyle(
-  fontSize: 11,
-  fontWeight: FontWeight.w700,
-  color: AppColors.textSecondary,
-  letterSpacing: 0.5,
-);
