@@ -369,9 +369,11 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
   }
 
   Future<void> _loadInitialDataInternal() async {
+    if (!mounted) return;
     state = state.copyWith(isLoading: true, errorMessage: () => null);
     try {
       final db = await DatabaseService.instance.database;
+      if (!mounted) return;
 
       // 1. Fetch InstBranch (where BrnachID = 1)
       final branchRows = await db.rawQuery(
@@ -379,6 +381,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
         'BrFaxNo, BrEmailAddress, BrWebsite, BrPrincipal, BrContactPerson, Remarks, SecPd '
         'FROM InstBranch WHERE BrnachID = 1 LIMIT 1',
       );
+      if (!mounted) return;
 
       InstBranchData branchData = const InstBranchData();
       if (branchRows.isNotEmpty) {
@@ -404,6 +407,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
       final configRows = await db.rawQuery(
         'SELECT config_key, config_value FROM app_config',
       );
+      if (!mounted) return;
       final Map<String, String> configMap = {};
       for (final row in configRows) {
         final k = row['config_key'] as String?;
@@ -461,16 +465,19 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
 
       // 3. Schema version
       final userVersionRows = await db.rawQuery('PRAGMA user_version;');
+      if (!mounted) return;
       final schemaVersion = (userVersionRows.first.values.first as int?) ?? 7;
 
       // 4. Operator count
       final userCountRows = await db.rawQuery(
         'SELECT count(*) as cnt FROM Users',
       );
+      if (!mounted) return;
       final operatorCount = (userCountRows.first['cnt'] as int?) ?? 0;
 
       // 5. Sync stats (device-local outbox + watermarks).
       final stats = await _readSyncStats(db);
+      if (!mounted) return;
 
       // 6. Device-local logo path (never synced).
       final rawLogoPath = configMap['school_logo_path'];
@@ -478,6 +485,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
           ? rawLogoPath
           : null;
 
+      if (!mounted) return;
       state = state.copyWith(
         isLoading: false,
         branch: branchData,
@@ -492,6 +500,11 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
         logoPath: () => logoPath,
       );
     } catch (e) {
+      if (!mounted) return;
+      if (e is DatabaseException &&
+          e.toString().contains('database has already been closed')) {
+        return;
+      }
       state = state.copyWith(
         isLoading: false,
         errorMessage: () => 'Failed to load system settings: $e',
@@ -631,6 +644,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
 
   /// Toggles dark mode and immediately persists the new setting to `app_config`.
   Future<void> toggleDarkModeAndPersist() async {
+    if (!mounted) return;
     final newMode = !state.config.darkMode;
     state = state.copyWith(
       config: state.config.copyWith(darkMode: newMode),
@@ -640,15 +654,22 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
 
     try {
       final db = await DatabaseService.instance.database;
+      if (!mounted) return;
       await db.rawInsert(
         'INSERT OR REPLACE INTO app_config (config_key, config_value) VALUES (?, ?)',
         ['dark_mode', newMode ? 'true' : 'false'],
       );
+      if (!mounted) return;
       await db.delete(
         '_sync_outbox',
         where: "table_name = 'app_config' AND record_id = 'dark_mode'",
       );
     } catch (e) {
+      if (!mounted) return;
+      if (e is DatabaseException &&
+          e.toString().contains('database has already been closed')) {
+        return;
+      }
       debugPrint('[SystemSettingsNotifier] Failed to persist dark_mode: $e');
     }
   }
@@ -673,10 +694,10 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
   /// persists the path and base64 in app_config, cleans the path outbox, and updates state.
   Future<void> uploadLogo(BuildContext context) async {
     final pickedPath = await pickPhotoWithValidation(context);
-    if (pickedPath == null) return;
+    if (!mounted || pickedPath == null) return;
 
     final destPath = await LogoRepository().copyLogo(pickedPath);
-    if (destPath == null) return;
+    if (!mounted || destPath == null) return;
 
     try {
       final file = File(destPath);
@@ -684,14 +705,17 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
       final b64 = base64Encode(bytes);
 
       final db = await DatabaseService.instance.database;
+      if (!mounted) return;
       await db.rawInsert(
         'INSERT OR REPLACE INTO app_config (config_key, config_value) VALUES (?, ?)',
         ['school_logo_path', destPath],
       );
+      if (!mounted) return;
       await db.rawInsert(
         'INSERT OR REPLACE INTO app_config (config_key, config_value) VALUES (?, ?)',
         ['school_logo_base64', b64],
       );
+      if (!mounted) return;
       // school_logo_path is in kProtectedConfigKeys — purge any outbox row
       // that the INSERT OR REPLACE trigger may have produced.
       // school_logo_base64 is non-protected so outbox captures it for push.
@@ -701,6 +725,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
       );
     } catch (_) {}
 
+    if (!mounted) return;
     state = state.copyWith(logoPath: () => destPath);
     _ref?.invalidate(shellMetadataProvider);
   }
@@ -708,18 +733,22 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
   /// Removes the logo file, deletes the app_config path row, sets base64='', cleans protected outbox, updates state.
   Future<void> removeLogo() async {
     await LogoRepository().deleteLogo();
+    if (!mounted) return;
 
     try {
       final db = await DatabaseService.instance.database;
+      if (!mounted) return;
       await db.delete(
         'app_config',
         where: 'config_key = ?',
         whereArgs: ['school_logo_path'],
       );
+      if (!mounted) return;
       await db.delete(
         '_sync_outbox',
         where: "table_name = 'app_config' AND record_pk = 'school_logo_path'",
       );
+      if (!mounted) return;
       // Empty string UPDATE captures in outbox and syncs remote removal
       await db.rawInsert(
         'INSERT OR REPLACE INTO app_config (config_key, config_value) VALUES (?, ?)',
@@ -727,6 +756,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
       );
     } catch (_) {}
 
+    if (!mounted) return;
     state = state.copyWith(logoPath: () => null);
     _ref?.invalidate(shellMetadataProvider);
   }
@@ -780,9 +810,11 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
 
     // 2. Current password match against database
     final db = await DatabaseService.instance.database;
+    if (!mounted) return null;
     final branchRows = await db.rawQuery(
       'SELECT SecPd FROM InstBranch WHERE BrnachID = 1 LIMIT 1',
     );
+    if (!mounted) return null;
     final dbSecPd = branchRows.isNotEmpty
         ? ((branchRows.first['SecPd'] as String?) ?? '')
         : '';
@@ -810,6 +842,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
       await db.rawUpdate('UPDATE InstBranch SET SecPd = ? WHERE BrnachID = 1', [
         newPassword,
       ]);
+      if (!mounted) return null;
 
       final updatedBranch = state.branch.copyWith(secPd: newPassword);
       final updatedOrigBranch = state.originalBranch.copyWith(
@@ -824,6 +857,11 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
 
       return null;
     } catch (e) {
+      if (!mounted) return null;
+      if (e is DatabaseException &&
+          e.toString().contains('database has already been closed')) {
+        return null;
+      }
       return 'Failed to rotate password: $e';
     }
   }
@@ -867,6 +905,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
 
     try {
       final db = await DatabaseService.instance.database;
+      if (!mounted) return false;
       final oldConfig = state.originalConfig;
 
       await db.transaction((txn) async {
@@ -946,6 +985,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
               "('supabase_url', 'supabase_anon_key', 'node_id')",
         );
       });
+      if (!mounted) return false;
 
       // Invalidate shellMetadataProvider so top-bar immediately displays the updated institution name & active session
       _ref?.invalidate(shellMetadataProvider);
@@ -963,11 +1003,13 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
       // Follow-ups: node block re-allocation and live client reconfiguration.
       if (state.config.nodeId != oldConfig.nodeId) {
         await _configureNodeBlockRunner(state.config.nodeId);
+        if (!mounted) return false;
       }
       if (BuildConfig.isAilyansEdition &&
           (state.config.supabaseUrl != oldConfig.supabaseUrl ||
               state.config.supabaseAnonKey != oldConfig.supabaseAnonKey)) {
         await _reconfigureRunner();
+        if (!mounted) return false;
       }
 
       // F-6 fix: force connectivity re-check so status bar flips immediately
@@ -976,6 +1018,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
         try {
           final connSvc = _ref!.read(connectivityServiceProvider);
           final result = await connSvc.checkCurrent();
+          if (!mounted) return false;
           _ref!.read(syncPushProvider.notifier).updateConnectivity(result);
         } catch (e) {
           debugPrint('[F-6] Post-save connectivity check failed: $e');
@@ -983,6 +1026,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
       }
 
       await refreshSyncStats();
+      if (!mounted) return false;
 
       final toast = state.config.darkMode != state.originalConfig.darkMode
           ? 'Settings saved successfully (Theme change requires app restart)'
@@ -997,6 +1041,11 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
 
       return true;
     } catch (e) {
+      if (!mounted) return false;
+      if (e is DatabaseException &&
+          e.toString().contains('database has already been closed')) {
+        return false;
+      }
       state = state.copyWith(errorMessage: () => 'Failed to save settings: $e');
       return false;
     }
@@ -1033,7 +1082,9 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
   Future<void> refreshSyncStats() async {
     try {
       final db = await DatabaseService.instance.database;
+      if (!mounted) return;
       final stats = await _readSyncStats(db);
+      if (!mounted) return;
       state = state.copyWith(
         pendingOutboxCount: stats.pendingOutboxCount,
         lastPulledAt: () => stats.lastPulledAt,
@@ -1046,11 +1097,13 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
 
   /// Force pushes every pending outbox row (retry counters reset first).
   Future<void> forcePushAll() async {
-    if (state.isForcePushing) return;
+    if (!mounted || state.isForcePushing) return;
     state = state.copyWith(isForcePushing: true, errorMessage: () => null);
     try {
       final result = await _forcePushRunner();
+      if (!mounted) return;
       await refreshSyncStats();
+      if (!mounted) return;
       if (result.failedCount > 0) {
         state = state.copyWith(
           errorMessage: () => 'Force push: ${result.failedCount} rows failed',
@@ -1066,19 +1119,24 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
       state = state.copyWith(errorMessage: () => 'Force push failed: $e');
     } finally {
-      state = state.copyWith(isForcePushing: false);
+      if (mounted) {
+        state = state.copyWith(isForcePushing: false);
+      }
     }
   }
 
   /// Force pulls every table from scratch (watermarks cleared first).
   Future<void> forcePullAll() async {
-    if (state.isForcePulling) return;
+    if (!mounted || state.isForcePulling) return;
     state = state.copyWith(isForcePulling: true, errorMessage: () => null);
     try {
       final result = await _forcePullRunner();
+      if (!mounted) return;
       await refreshSyncStats();
+      if (!mounted) return;
       if (result.failedCount > 0) {
         state = state.copyWith(
           errorMessage: () => 'Force pull: ${result.failedCount} rows failed',
@@ -1094,9 +1152,12 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
       state = state.copyWith(errorMessage: () => 'Force pull failed: $e');
     } finally {
-      state = state.copyWith(isForcePulling: false);
+      if (mounted) {
+        state = state.copyWith(isForcePulling: false);
+      }
     }
   }
 }

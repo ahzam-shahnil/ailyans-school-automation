@@ -162,6 +162,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   late final AnimationController _pulseController;
   late final Animation<double> _pulseAnimation;
 
+  final ValueNotifier<int?> _recentPaymentsHoveredRow = ValueNotifier<int?>(
+    null,
+  );
+  final ValueNotifier<int?> _classStrengthHoveredRow = ValueNotifier<int?>(
+    null,
+  );
+
   double _splitRatio = _defaultSplitRatio;
   bool _capturingSnapshot = false;
 
@@ -195,6 +202,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   @override
   void dispose() {
     _pulseController.dispose();
+    _recentPaymentsHoveredRow.dispose();
+    _classStrengthHoveredRow.dispose();
     super.dispose();
   }
 
@@ -229,6 +238,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         }
         return;
       }
+      var tries = 0;
+      while (mounted && boundary.debugNeedsPaint && tries < 3) {
+        WidgetsBinding.instance.scheduleFrame();
+        await WidgetsBinding.instance.endOfFrame;
+        tries++;
+      }
+      if (!mounted) return;
       final image = await boundary.toImage(pixelRatio: 2.0);
       final imgWidth = image.width;
       final imgHeight = image.height;
@@ -400,83 +416,82 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       key: const ValueKey('dashboard_snapshot_boundary'),
                       child: RepaintBoundary(
                         key: _snapshotKey,
-                        child: KeyedSubtree(
-                          key: ValueKey<bool>(_capturingSnapshot),
-                          child: Theme(
-                            data: _capturingSnapshot
-                                ? appTheme
-                                : Theme.of(context),
-                            child: MediaQuery(
-                              data: MediaQuery.of(context).copyWith(
-                                disableAnimations: _capturingSnapshot
-                                    ? true
-                                    : MediaQuery.of(context).disableAnimations,
-                              ),
-                              child: Builder(
-                                builder: (ctx) {
-                                  final sem = _sem;
-                                  return ColoredBox(
-                                    color: sem.surfaceCanvas,
-                                    child: DefaultTextStyle.merge(
-                                      style: TextStyle(color: sem.textPrimary),
-                                      child: IconTheme.merge(
-                                        data: IconThemeData(
-                                          color: sem.textSecondary,
-                                        ),
-                                        child: Padding(
-                                          padding: EdgeInsets.all(pagePadding),
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.stretch,
-                                            children: [
-                                              if (metricsAsync.hasError) ...[
-                                                _buildErrorBanner(
-                                                  metricsAsync,
-                                                  gutter,
-                                                ),
-                                                gap,
-                                              ],
-                                              _buildHeaderBar(
-                                                shellMeta,
-                                                todayFormatted,
-                                                isStacked: w < 760,
+                        child: Theme(
+                          data: (_capturingSnapshot &&
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark)
+                              ? appTheme
+                              : Theme.of(context),
+                          child: MediaQuery(
+                            data: MediaQuery.of(context).copyWith(
+                              disableAnimations: _capturingSnapshot
+                                  ? true
+                                  : MediaQuery.of(context).disableAnimations,
+                            ),
+                            child: Builder(
+                              builder: (ctx) {
+                                final sem = _sem;
+                                return ColoredBox(
+                                  color: sem.surfaceCanvas,
+                                  child: DefaultTextStyle.merge(
+                                    style: TextStyle(color: sem.textPrimary),
+                                    child: IconTheme.merge(
+                                      data: IconThemeData(
+                                        color: sem.textSecondary,
+                                      ),
+                                      child: Padding(
+                                        padding: EdgeInsets.all(pagePadding),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            if (metricsAsync.hasError) ...[
+                                              _buildErrorBanner(
+                                                metricsAsync,
+                                                gutter,
                                               ),
                                               gap,
-                                              _buildStitchKpiGrid(
-                                                metrics: metrics,
-                                                shellMeta: shellMeta,
-                                                isLoading: isLoading,
-                                                currencyFormatter:
-                                                    currencyFormatter,
-                                                isDesktop: isDesktop,
-                                                isTablet: isTablet,
-                                                isMobile: isMobile,
-                                              ),
-                                              gap,
-                                              _buildStitchQuickOperations(
-                                                metrics: metrics,
-                                                currencyFormatter:
-                                                    currencyFormatter,
-                                                isDesktop: isDesktop,
-                                                isTablet: isTablet,
-                                                isMobile: isMobile,
-                                              ),
-                                              gap,
-                                              _buildLowerWorkspace(
-                                                metrics: metrics,
-                                                isLoading: isLoading,
-                                                currencyFormatter:
-                                                    currencyFormatter,
-                                                isDesktop: isDesktop,
-                                              ),
                                             ],
-                                          ),
+                                            _buildHeaderBar(
+                                              shellMeta,
+                                              todayFormatted,
+                                              isStacked: w < 760,
+                                            ),
+                                            gap,
+                                            _buildStitchKpiGrid(
+                                              metrics: metrics,
+                                              shellMeta: shellMeta,
+                                              isLoading: isLoading,
+                                              currencyFormatter:
+                                                  currencyFormatter,
+                                              isDesktop: isDesktop,
+                                              isTablet: isTablet,
+                                              isMobile: isMobile,
+                                            ),
+                                            gap,
+                                            _buildStitchQuickOperations(
+                                              metrics: metrics,
+                                              currencyFormatter:
+                                                  currencyFormatter,
+                                              isDesktop: isDesktop,
+                                              isTablet: isTablet,
+                                              isMobile: isMobile,
+                                            ),
+                                            gap,
+                                            _buildLowerWorkspace(
+                                              metrics: metrics,
+                                              isLoading: isLoading,
+                                              currencyFormatter:
+                                                  currencyFormatter,
+                                              isDesktop: isDesktop,
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
-                                  );
-                                },
-                              ),
+                                  ),
+                                );
+                              },
                             ),
                           ),
                         ),
@@ -1577,93 +1592,116 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         message: 'No fee transactions recorded today',
       );
     } else {
-      final table = _ensureMinWidth(
-        540,
-        Table(
-          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-          columnWidths: const {
-            0: FlexColumnWidth(1.5), // DATE
-            1: FlexColumnWidth(1.0), // REG ID
-            2: FlexColumnWidth(2.2), // STUDENT
-            3: FlexColumnWidth(1.4), // AMOUNT
-            4: FlexColumnWidth(1.4), // VOUCHER
-          },
-          children: [
-            TableRow(
-              decoration: BoxDecoration(
-                color: _sem.surfaceSunken,
-                border: Border(bottom: BorderSide(color: _sem.borderSubtle)),
-              ),
-              children: [
-                _buildTableHeaderCell('DATE'),
-                _buildTableHeaderCell('REG ID'),
-                _buildTableHeaderCell('STUDENT'),
-                _buildTableHeaderCell('AMOUNT', textAlign: TextAlign.right),
-                _buildTableHeaderCell('VOUCHER'),
-              ],
-            ),
-            for (final item in payments)
-              _buildTableRowWrapper(
-                alignments: const [
-                  Alignment.centerLeft,
-                  Alignment.centerLeft,
-                  Alignment.centerLeft,
-                  Alignment.centerRight,
-                  Alignment.centerLeft,
-                ],
+      final table = MouseRegion(
+        onExit: (_) => _recentPaymentsHoveredRow.value = null,
+        child: _ensureMinWidth(
+          540,
+          Table(
+            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+            columnWidths: const {
+              0: FlexColumnWidth(1.5), // DATE
+              1: FlexColumnWidth(1.0), // REG ID
+              2: FlexColumnWidth(2.2), // STUDENT
+              3: FlexColumnWidth(1.4), // AMOUNT
+              4: FlexColumnWidth(1.4), // VOUCHER
+            },
+            children: [
+              TableRow(
+                decoration: BoxDecoration(
+                  color: _sem.surfaceSunken,
+                  border: Border(bottom: BorderSide(color: _sem.borderSubtle)),
+                ),
                 children: [
-                  _buildTableCell(
-                    _formatDate(item.submissionDate),
-                    style: AppTypography.monospace.copyWith(
-                      fontSize: 12,
-                      color: _sem.textSecondary,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()],
-                    ),
+                  _buildTableHeaderCell(
+                    'DATE',
+                    hoveredRow: _recentPaymentsHoveredRow,
                   ),
-                  _buildTableCell(
-                    '#${item.stuRegId}',
-                    style: AppTypography.monospace.copyWith(
-                      fontSize: 12,
-                      color: _sem.brandPrimary,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()],
-                    ),
-                    onTap: () => context.go('/students?from=/dashboard'),
-                    tooltip: 'View student #${item.stuRegId} directory',
+                  _buildTableHeaderCell(
+                    'REG ID',
+                    hoveredRow: _recentPaymentsHoveredRow,
                   ),
-                  _buildTableCell(
-                    item.studentName,
-                    style: AppTypography.body.copyWith(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: _sem.textPrimary,
-                    ),
-                    onTap: () => context.go('/students?from=/dashboard'),
-                    tooltip: item.studentName,
+                  _buildTableHeaderCell(
+                    'STUDENT',
+                    hoveredRow: _recentPaymentsHoveredRow,
                   ),
-                  _buildTableCell(
-                    'Rs. ${currencyFormatter.format(item.paidAmount)}',
+                  _buildTableHeaderCell(
+                    'AMOUNT',
                     textAlign: TextAlign.right,
-                    style: AppTypography.monospace.copyWith(
-                      fontSize: 12,
-                      color: _sem.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()],
-                    ),
+                    hoveredRow: _recentPaymentsHoveredRow,
                   ),
-                  _buildTableCell(
-                    item.voucherNo,
-                    style: AppTypography.monospace.copyWith(
-                      fontSize: 12,
-                      color: _sem.textMuted,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()],
-                    ),
-                    onTap: () => context.go('/fees/ledger?from=/dashboard'),
-                    tooltip: 'View voucher ${item.voucherNo} in ledger',
+                  _buildTableHeaderCell(
+                    'VOUCHER',
+                    hoveredRow: _recentPaymentsHoveredRow,
                   ),
                 ],
               ),
-          ],
+              for (int i = 0; i < payments.length; i++)
+                _buildTableRowWrapper(
+                  rowIndex: i,
+                  hoveredRow: _recentPaymentsHoveredRow,
+                  alignments: const [
+                    Alignment.centerLeft,
+                    Alignment.centerLeft,
+                    Alignment.centerLeft,
+                    Alignment.centerRight,
+                    Alignment.centerLeft,
+                  ],
+                  children: [
+                    _buildTableCell(
+                      _formatDate(payments[i].submissionDate),
+                      style: AppTypography.monospace.copyWith(
+                        fontSize: 12,
+                        color: _sem.textSecondary,
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    _buildTableCell(
+                      '#${payments[i].stuRegId}',
+                      style: AppTypography.monospace.copyWith(
+                        fontSize: 12,
+                        color: _sem.brandPrimary,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      ),
+                      onTap: () => context.go('/students?from=/dashboard'),
+                      tooltip:
+                          'View student #${payments[i].stuRegId} directory',
+                    ),
+                    _buildTableCell(
+                      payments[i].studentName,
+                      style: AppTypography.body.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: _sem.textPrimary,
+                      ),
+                      onTap: () => context.go('/students?from=/dashboard'),
+                      tooltip: payments[i].studentName,
+                    ),
+                    _buildTableCell(
+                      'Rs. ${currencyFormatter.format(payments[i].paidAmount)}',
+                      textAlign: TextAlign.right,
+                      style: AppTypography.monospace.copyWith(
+                        fontSize: 12,
+                        color: _sem.textPrimary,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    _buildTableCell(
+                      payments[i].voucherNo,
+                      style: AppTypography.monospace.copyWith(
+                        fontSize: 12,
+                        color: _sem.textMuted,
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      ),
+                      onTap: () => context.go('/fees/ledger?from=/dashboard'),
+                      tooltip:
+                          'View voucher ${payments[i].voucherNo} in ledger',
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
       );
       body = fillHeight ? SingleChildScrollView(child: table) : table;
@@ -1723,126 +1761,145 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         message: 'No active class enrollment data',
       );
     } else {
-      final table = _ensureMinWidth(
-        440,
-        Table(
-          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-          columnWidths: const {
-            0: FlexColumnWidth(1.6), // CLASS
-            1: FlexColumnWidth(1.1), // ENROLLED
-            2: FlexColumnWidth(1.0), // UNPAID
-            3: FlexColumnWidth(1.6), // OUTSTANDING
-          },
-          children: [
-            TableRow(
-              decoration: BoxDecoration(
-                color: _sem.surfaceSunken,
-                border: Border(bottom: BorderSide(color: _sem.borderSubtle)),
-              ),
-              children: [
-                _buildTableHeaderCell('CLASS'),
-                _buildTableHeaderCell('ENROLLED', textAlign: TextAlign.right),
-                _buildTableHeaderCell('UNPAID', textAlign: TextAlign.right),
-                _buildTableHeaderCell(
-                  'OUTSTANDING',
-                  textAlign: TextAlign.right,
+      final table = MouseRegion(
+        onExit: (_) => _classStrengthHoveredRow.value = null,
+        child: _ensureMinWidth(
+          440,
+          Table(
+            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+            columnWidths: const {
+              0: FlexColumnWidth(1.6), // CLASS
+              1: FlexColumnWidth(1.1), // ENROLLED
+              2: FlexColumnWidth(1.0), // UNPAID
+              3: FlexColumnWidth(1.6), // OUTSTANDING
+            },
+            children: [
+              TableRow(
+                decoration: BoxDecoration(
+                  color: _sem.surfaceSunken,
+                  border: Border(bottom: BorderSide(color: _sem.borderSubtle)),
                 ),
-              ],
-            ),
-            for (final item in classes)
-              _buildTableRowWrapper(
-                alignments: const [
-                  Alignment.centerLeft,
-                  Alignment.centerRight,
-                  Alignment.centerRight,
-                  Alignment.centerRight,
-                ],
                 children: [
-                  _buildTableCell(
-                    item.className,
-                    style: AppTypography.body.copyWith(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: _sem.textPrimary,
-                    ),
-                    onTap: () => context.go('/students?from=/dashboard'),
-                    tooltip: item.className,
+                  _buildTableHeaderCell(
+                    'CLASS',
+                    hoveredRow: _classStrengthHoveredRow,
                   ),
-                  _buildTableCell(
-                    '${item.enrolled}',
+                  _buildTableHeaderCell(
+                    'ENROLLED',
                     textAlign: TextAlign.right,
-                    style: AppTypography.monospace.copyWith(
-                      fontSize: 12,
-                      color: _sem.textSecondary,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()],
-                    ),
+                    hoveredRow: _classStrengthHoveredRow,
                   ),
-                  _buildTableCell(
-                    '${item.unpaid}',
+                  _buildTableHeaderCell(
+                    'UNPAID',
                     textAlign: TextAlign.right,
-                    style: AppTypography.monospace.copyWith(
-                      fontSize: 12,
-                      color: item.unpaid > 0
-                          ? _sem.danger.fg
-                          : _sem.textSecondary,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()],
+                    hoveredRow: _classStrengthHoveredRow,
+                  ),
+                  _buildTableHeaderCell(
+                    'OUTSTANDING',
+                    textAlign: TextAlign.right,
+                    hoveredRow: _classStrengthHoveredRow,
+                  ),
+                ],
+              ),
+              for (int i = 0; i < classes.length; i++)
+                _buildTableRowWrapper(
+                  rowIndex: i,
+                  hoveredRow: _classStrengthHoveredRow,
+                  alignments: const [
+                    Alignment.centerLeft,
+                    Alignment.centerRight,
+                    Alignment.centerRight,
+                    Alignment.centerRight,
+                  ],
+                  children: [
+                    _buildTableCell(
+                      classes[i].className,
+                      style: AppTypography.body.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: _sem.textPrimary,
+                      ),
+                      onTap: () => context.go('/students?from=/dashboard'),
+                      tooltip: classes[i].className,
                     ),
-                    onTap: item.unpaid > 0
-                        ? () => context.go(
-                            '/fees/ledger?status=Unpaid&from=/dashboard',
-                          )
-                        : null,
-                    tooltip: item.unpaid > 0
-                        ? 'View ${item.unpaid} unpaid vouchers'
-                        : null,
-                    customChild: item.unpaid > 0
-                        ? Container(
-                            height: 20,
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            decoration: BoxDecoration(
-                              color: _sem.danger.bg,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: _sem.danger.border),
-                            ),
-                            child: Center(
-                              widthFactor: 1.0,
-                              child: Text(
-                                '${item.unpaid}',
-                                style: AppTypography.monospace.copyWith(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: _sem.danger.fg,
-                                  fontFeatures: const [
-                                    ui.FontFeature.tabularFigures(),
-                                  ],
+                    _buildTableCell(
+                      '${classes[i].enrolled}',
+                      textAlign: TextAlign.right,
+                      style: AppTypography.monospace.copyWith(
+                        fontSize: 12,
+                        color: _sem.textSecondary,
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    _buildTableCell(
+                      '${classes[i].unpaid}',
+                      textAlign: TextAlign.right,
+                      style: AppTypography.monospace.copyWith(
+                        fontSize: 12,
+                        color: classes[i].unpaid > 0
+                            ? _sem.danger.fg
+                            : _sem.textSecondary,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      ),
+                      onTap: classes[i].unpaid > 0
+                          ? () => context.go(
+                              '/fees/ledger?status=Unpaid&from=/dashboard',
+                            )
+                          : null,
+                      tooltip: classes[i].unpaid > 0
+                          ? 'View ${classes[i].unpaid} unpaid vouchers'
+                          : null,
+                      customChild: classes[i].unpaid > 0
+                          ? Container(
+                              height: 20,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _sem.danger.bg,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: _sem.danger.border),
+                              ),
+                              child: Center(
+                                widthFactor: 1.0,
+                                child: Text(
+                                  '${classes[i].unpaid}',
+                                  style: AppTypography.monospace.copyWith(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: _sem.danger.fg,
+                                    fontFeatures: const [
+                                      ui.FontFeature.tabularFigures(),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
-                          )
-                        : null,
-                  ),
-                  _buildTableCell(
-                    'Rs. ${currencyFormatter.format(item.outstanding)}',
-                    textAlign: TextAlign.right,
-                    style: AppTypography.monospace.copyWith(
-                      fontSize: 12,
-                      color: _sem.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()],
+                            )
+                          : null,
                     ),
-                    onTap: item.outstanding > 0
-                        ? () => context.go(
-                            '/fees/ledger?status=Unpaid&from=/dashboard',
-                          )
-                        : null,
-                    tooltip: item.outstanding > 0
-                        ? 'View overdue balance'
-                        : null,
-                  ),
-                ],
-              ),
-          ],
+                    _buildTableCell(
+                      'Rs. ${currencyFormatter.format(classes[i].outstanding)}',
+                      textAlign: TextAlign.right,
+                      style: AppTypography.monospace.copyWith(
+                        fontSize: 12,
+                        color: _sem.textPrimary,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      ),
+                      onTap: classes[i].outstanding > 0
+                          ? () => context.go(
+                              '/fees/ledger?status=Unpaid&from=/dashboard',
+                            )
+                          : null,
+                      tooltip: classes[i].outstanding > 0
+                          ? 'View overdue balance'
+                          : null,
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
       );
       body = fillHeight ? SingleChildScrollView(child: table) : table;
@@ -1877,15 +1934,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   }
 
   TableRow _buildTableRowWrapper({
+    required int rowIndex,
+    required ValueNotifier<int?> hoveredRow,
     required List<Widget> children,
     List<Alignment>? alignments,
   }) {
-    final hoverState = _RowHoverState();
     return TableRow(
+      key: ValueKey('row_$rowIndex'),
       children: [
         for (int i = 0; i < children.length; i++)
           _DashboardTableCell(
-            rowHover: hoverState,
+            key: ValueKey('cell_${rowIndex}_$i'),
+            rowIndex: rowIndex,
+            hoveredRow: hoveredRow,
             sem: _sem,
             alignment: (alignments != null && i < alignments.length)
                 ? alignments[i]
@@ -2060,22 +2121,26 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   Widget _buildTableHeaderCell(
     String text, {
     TextAlign textAlign = TextAlign.left,
+    ValueNotifier<int?>? hoveredRow,
   }) {
-    return Container(
-      height: 32,
-      alignment: textAlign == TextAlign.right
-          ? Alignment.centerRight
-          : Alignment.centerLeft,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: Text(
-        text,
-        textAlign: textAlign,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppTypography.label.copyWith(
-          fontSize: 11,
-          color: _sem.textSecondary,
-          fontWeight: FontWeight.w600,
+    return MouseRegion(
+      onEnter: hoveredRow != null ? (_) => hoveredRow.value = null : null,
+      child: Container(
+        height: 32,
+        alignment: textAlign == TextAlign.right
+            ? Alignment.centerRight
+            : Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Text(
+          text,
+          textAlign: textAlign,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTypography.label.copyWith(
+            fontSize: 11,
+            color: _sem.textSecondary,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
@@ -2618,81 +2683,49 @@ class _SplitHandleState extends State<_SplitHandle> {
   }
 }
 
-class _RowHoverState extends ChangeNotifier {
-  bool isHovered = false;
-  void setHovered(bool val) {
-    if (isHovered != val) {
-      isHovered = val;
-      notifyListeners();
-    }
-  }
-}
-
-class _DashboardTableCell extends StatefulWidget {
+class _DashboardTableCell extends StatelessWidget {
   const _DashboardTableCell({
+    super.key,
     required this.child,
-    required this.rowHover,
+    required this.rowIndex,
+    required this.hoveredRow,
     required this.sem,
     this.alignment = Alignment.centerLeft,
   });
 
   final Widget child;
-  final _RowHoverState rowHover;
+  final int rowIndex;
+  final ValueNotifier<int?> hoveredRow;
   final AppSemanticColors sem;
   final Alignment alignment;
-
-  @override
-  State<_DashboardTableCell> createState() => _DashboardTableCellState();
-}
-
-class _DashboardTableCellState extends State<_DashboardTableCell> {
-  @override
-  void initState() {
-    super.initState();
-    widget.rowHover.addListener(_onHoverChanged);
-  }
-
-  @override
-  void didUpdateWidget(_DashboardTableCell oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.rowHover != widget.rowHover) {
-      oldWidget.rowHover.removeListener(_onHoverChanged);
-      widget.rowHover.addListener(_onHoverChanged);
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.rowHover.removeListener(_onHoverChanged);
-    super.dispose();
-  }
-
-  void _onHoverChanged() {
-    if (mounted) setState(() {});
-  }
 
   @override
   Widget build(BuildContext context) {
     final reduceMotion =
         MediaQuery.of(context).disableAnimations ||
         _DashboardSnapshotScope.isCapturing(context);
-    final isHovered = widget.rowHover.isHovered;
+
     return MouseRegion(
-      onEnter: (_) => widget.rowHover.setHovered(true),
-      onExit: (_) => widget.rowHover.setHovered(false),
-      child: AnimatedContainer(
-        duration: reduceMotion ? Duration.zero : AppDuration.micro,
-        curve: Curves.easeOut,
-        height: 36,
-        alignment: widget.alignment,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: isHovered ? widget.sem.surfaceSunken : Colors.transparent,
-          border: Border(
-            bottom: BorderSide(color: widget.sem.borderSubtle, width: 1.0),
-          ),
-        ),
-        child: widget.child,
+      onEnter: (_) => hoveredRow.value = rowIndex,
+      child: ValueListenableBuilder<int?>(
+        valueListenable: hoveredRow,
+        builder: (context, hoveredIdx, _) {
+          final isHovered = hoveredIdx == rowIndex;
+          return AnimatedContainer(
+            duration: reduceMotion ? Duration.zero : AppDuration.micro,
+            curve: Curves.easeOut,
+            height: 36,
+            alignment: alignment,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: isHovered ? sem.surfaceSunken : Colors.transparent,
+              border: Border(
+                bottom: BorderSide(color: sem.borderSubtle, width: 1.0),
+              ),
+            ),
+            child: child,
+          );
+        },
       ),
     );
   }
