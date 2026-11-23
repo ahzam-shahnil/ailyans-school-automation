@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/db/database.dart';
 import '../../core/providers/session_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
+import '../../core/providers/system_settings_provider.dart';
 import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/tenant_storage.dart';
@@ -110,6 +111,10 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
     final metadataAsync = ref.watch(shellMetadataProvider);
     final metadata = metadataAsync.valueOrNull ?? ShellMetadata.empty();
 
+    final isDark = ref.watch(
+      systemSettingsProvider.select((s) => s.config.darkMode),
+    );
+
     String currentPath;
     try {
       currentPath = GoRouterState.of(context).matchedLocation;
@@ -119,7 +124,14 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
     final breadcrumb = _getBreadcrumb(currentPath);
 
     if (widget.mobile) {
-      return _buildMobileBar(context, ref, metadata, session, breadcrumb);
+      return _buildMobileBar(
+        context,
+        ref,
+        metadata,
+        session,
+        breadcrumb,
+        isDark: isDark,
+      );
     }
 
     final sem = context.sem;
@@ -171,6 +183,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
             showUserText: showUserText,
             showBell: showBell,
             showDivider: showDivider,
+            isDark: isDark,
           );
 
           // Safety net for very narrow surfaces (e.g. a shell that still shows
@@ -321,8 +334,9 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
     WidgetRef ref,
     ShellMetadata metadata,
     UserSession? session,
-    String breadcrumb,
-  ) {
+    String breadcrumb, {
+    required bool isDark,
+  }) {
     final sem = context.sem;
     return Container(
       height: 64.0,
@@ -375,6 +389,27 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
           const SizedBox(width: AppSpacing.xxs),
 
           _buildMobileSessionChip(context, metadata.sessionYear),
+          const SizedBox(width: AppSpacing.xxs),
+
+          SizedBox(
+            width: 48.0,
+            height: 48.0,
+            child: IconButton(
+              key: const ValueKey('topbar_theme_toggle'),
+              icon: Icon(
+                isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                size: 20.0,
+              ),
+              color: sem.textSecondary,
+              tooltip: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+              visualDensity: VisualDensity.compact,
+              onPressed: () {
+                ref
+                    .read(systemSettingsProvider.notifier)
+                    .toggleDarkModeAndPersist();
+              },
+            ),
+          ),
           const SizedBox(width: AppSpacing.xxs),
 
           _buildUserMenu(context, ref, session, showUserText: false),
@@ -525,6 +560,7 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
     required bool showUserText,
     required bool showBell,
     required bool showDivider,
+    required bool isDark,
   }) {
     final sem = context.sem;
     return Row(
@@ -550,7 +586,24 @@ class _AppTopBarState extends ConsumerState<AppTopBar> {
           ),
         ),
 
-        const SizedBox(width: AppSpacing.sm),
+        const SizedBox(width: AppSpacing.xs),
+
+        // Light/Dark Theme Toggle
+        IconButton(
+          key: const ValueKey('topbar_theme_toggle'),
+          icon: Icon(
+            isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+            size: 20.0,
+          ),
+          color: sem.textSecondary,
+          tooltip: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+          visualDensity: VisualDensity.compact,
+          onPressed: () {
+            ref
+                .read(systemSettingsProvider.notifier)
+                .toggleDarkModeAndPersist();
+          },
+        ),
 
         // Notification Bell
         if (showBell)

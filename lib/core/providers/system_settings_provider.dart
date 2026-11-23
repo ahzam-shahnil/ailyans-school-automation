@@ -629,6 +629,30 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
     );
   }
 
+  /// Toggles dark mode and immediately persists the new setting to `app_config`.
+  Future<void> toggleDarkModeAndPersist() async {
+    final newMode = !state.config.darkMode;
+    state = state.copyWith(
+      config: state.config.copyWith(darkMode: newMode),
+      originalConfig: state.originalConfig.copyWith(darkMode: newMode),
+      errorMessage: () => null,
+    );
+
+    try {
+      final db = await DatabaseService.instance.database;
+      await db.rawInsert(
+        'INSERT OR REPLACE INTO app_config (config_key, config_value) VALUES (?, ?)',
+        ['dark_mode', newMode ? 'true' : 'false'],
+      );
+      await db.delete(
+        '_sync_outbox',
+        where: "table_name = 'app_config' AND record_id = 'dark_mode'",
+      );
+    } catch (e) {
+      debugPrint('[SystemSettingsNotifier] Failed to persist dark_mode: $e');
+    }
+  }
+
   void setHighDensityUi(bool value) {
     state = state.copyWith(
       config: state.config.copyWith(highDensityUi: value),
