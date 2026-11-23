@@ -1984,16 +1984,16 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE0F2FE),
+                  color: sem.info.bg,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(color: const Color(0xFFBAE6FD)),
+                  border: Border.all(color: sem.info.border),
                 ),
                 child: Text(
                   'ID-VERIFIED',
                   style: AppTypography.label.copyWith(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF0369A1),
+                    color: sem.info.fg,
                   ),
                 ),
               ),
@@ -2036,7 +2036,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                           student.docsDetail!.isNotEmpty)
                       ? student.docsDetail!
                       : '—',
-                  valueColor: const Color(0xFFC2410C),
+                  valueColor: sem.warning.fg,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -2220,15 +2220,16 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFEDD5),
+                  color: sem.warning.bg,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
+                  border: Border.all(color: sem.warning.border),
                 ),
                 child: Text(
                   'Kinship Concession Applied',
                   style: AppTypography.label.copyWith(
                     fontSize: 9,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFFC2410C),
+                    color: sem.warning.fg,
                   ),
                 ),
               ),
@@ -3079,7 +3080,6 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
   // zero-height box so test-pinned strings remain findable.
   // ─────────────────────────────────────────────────────────────────────────
   Color get _spCardBorder => sem.borderSubtle;
-  Color get _spInk => sem.textPrimary;
 
   Widget _buildOverviewViewPanel(Student student, StudentProfileBundle bundle) {
     return Container(
@@ -3103,16 +3103,16 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     _overviewSectionCard(
                       title: '1. Personal & Identity Details',
                       icon: Icons.badge_outlined,
-                      accent: const Color(0xFF1E40AF),
-                      tint: const Color(0xFFEFF6FF),
+                      accent: sem.brandPrimary,
+                      tint: sem.surfaceSunken,
                       rows: _overviewPersonalRows(student),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     _overviewSectionCard(
                       title: '3. Contact Channels & Residential Address',
                       icon: Icons.contact_phone_outlined,
-                      accent: const Color(0xFF3730A3),
-                      tint: const Color(0xFFEEF2FF),
+                      accent: sem.accentExams,
+                      tint: sem.surfaceSunken,
                       rows: _overviewContactRows(student),
                     ),
                   ],
@@ -3127,16 +3127,16 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     _overviewSectionCard(
                       title: '2. Guardian & Family Details',
                       icon: Icons.family_restroom_outlined,
-                      accent: const Color(0xFF0F766E),
-                      tint: const Color(0xFFF0FDFA),
+                      accent: sem.accentStudents,
+                      tint: sem.surfaceSunken,
                       rows: _overviewGuardianRows(student),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     _overviewSectionCard(
                       title: '4. Academic Placement & Fee Concessions',
                       icon: Icons.school_outlined,
-                      accent: const Color(0xFF047857),
-                      tint: const Color(0xFFECFDF5),
+                      accent: sem.success.fg,
+                      tint: sem.surfaceSunken,
                       rows: _overviewAcademicRows(student, bundle),
                     ),
                   ],
@@ -3187,8 +3187,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             height: 36,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: tint,
-              border: Border(bottom: BorderSide(color: accent, width: 2.5)),
+              color: sem.surfaceSunken,
+              border: Border(
+                bottom: BorderSide(color: sem.borderSubtle, width: 1.0),
+              ),
             ),
             child: Row(
               children: [
@@ -3202,7 +3204,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     style: AppTypography.label.copyWith(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: _spInk,
+                      color: sem.textPrimary,
                     ),
                   ),
                 ),
@@ -4745,7 +4747,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         decoration: BoxDecoration(
           color: sem.surfaceCard,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
+          border: Border.all(color: sem.borderSubtle, width: 1.0),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -4765,7 +4767,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         width: 26,
                         height: 26,
                         decoration: BoxDecoration(
-                          color: tint,
+                          color: sem.surfaceSunken,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Icon(icon, size: 15, color: accent),
@@ -4800,7 +4802,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: tint,
+                        color: accent.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
@@ -4825,8 +4827,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         'Advance Credit Balance',
         'Rs. ${currencyFormat.format(totalAdvance)}.00',
         Icons.account_balance_wallet_outlined,
-        const Color(0xFF047857),
-        const Color(0xFFECFDF5),
+        sem.success.fg,
+        sem.surfaceSunken,
       ),
       summaryCard(
         'Monthly Tuition Concession',
@@ -4834,8 +4836,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             ? 'None'
             : 'Rs. ${currencyFormat.format(bundle.student.discount!.round())}.00',
         Icons.percent_rounded,
-        const Color(0xFF1E40AF),
-        const Color(0xFFEFF6FF),
+        sem.brandPrimary,
+        sem.surfaceSunken,
       ),
       summaryCard(
         'Voucher Adjustment & Waiver',
@@ -4843,8 +4845,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             ? 'None'
             : 'Rs. ${currencyFormat.format(bundle.student.vmDiscount!)}.00',
         Icons.redeem_outlined,
-        const Color(0xFF3730A3),
-        const Color(0xFFEEF2FF),
+        sem.accentExams,
+        sem.surfaceSunken,
         pill: bundle.student.fullDiscount == 1 ? 'FULL WAIVER' : null,
       ),
     ];
@@ -4886,8 +4888,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       height: 36,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: tint,
-        border: Border(bottom: BorderSide(color: accent, width: 2.5)),
+        color: sem.surfaceSunken,
+        border: Border(bottom: BorderSide(color: sem.borderSubtle, width: 1.0)),
       ),
       child: Row(
         children: [
@@ -4898,7 +4900,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             style: AppTypography.label.copyWith(
               fontSize: 12,
               letterSpacing: 0.6,
-              color: accent,
+              color: sem.textPrimary,
             ),
           ),
         ],
@@ -4968,7 +4970,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       decoration: BoxDecoration(
         color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
+        border: Border.all(color: sem.borderSubtle, width: 1.0),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -4976,8 +4978,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           _advBandHeader(
             '1. Monthly Fee Concessions & Waivers',
             Icons.percent_rounded,
-            const Color(0xFF1E40AF),
-            const Color(0xFFEFF6FF),
+            sem.brandPrimary,
+            sem.surfaceSunken,
           ),
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -5015,24 +5017,21 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 // required for list tiles inside a plain Container.
                 Container(
                   decoration: BoxDecoration(
-                    border: Border.all(
-                      color: const Color(0xFFCBD5E1),
-                      width: 1.5,
-                    ),
+                    border: Border.all(color: sem.borderSubtle, width: 1.0),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Material(
                     type: MaterialType.transparency,
                     child: SwitchListTile(
                       value: _advFullWaiver,
-                      activeThumbColor: const Color(0xFF047857),
+                      activeThumbColor: sem.success.solid,
                       dense: true,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                       title: Text(
                         'Full Fee Waiver (100%)',
                         style: AppTypography.label.copyWith(
                           fontSize: 13.5,
-                          color: const Color(0xFF0F172A),
+                          color: sem.textPrimary,
                         ),
                       ),
                       subtitle: Text(
@@ -5051,18 +5050,19 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   width: double.infinity,
                   child: FilledButton.icon(
                     icon: _advSaving
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 14,
                             height: 14,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: sem.onBrand,
                             ),
                           )
                         : const Icon(Icons.save_outlined, size: 15),
                     label: const Text('Save Concessions'),
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF1D4ED8),
+                      backgroundColor: sem.brandPrimary,
+                      foregroundColor: sem.onBrand,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
                     onPressed: _advSaving
@@ -5136,9 +5136,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
+            border: Border.all(color: sem.borderStrong, width: 1.0),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -5149,7 +5149,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 today,
                 style: AppTypography.label.copyWith(
                   fontSize: 12,
-                  color: const Color(0xFF0F172A),
+                  color: sem.textPrimary,
                 ),
               ),
             ],
@@ -5160,7 +5160,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           icon: const Icon(Icons.add, size: 14),
           label: const Text('Add Advance'),
           style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFF047857),
+            backgroundColor: sem.success.solid,
+            foregroundColor: sem.onBrand,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             minimumSize: Size.zero,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -5175,7 +5176,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       decoration: BoxDecoration(
         color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
+        border: Border.all(color: sem.borderSubtle, width: 1.0),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -5183,8 +5184,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           _advBandHeader(
             '2. Student Advance Payments & Ledger',
             Icons.savings_outlined,
-            const Color(0xFF047857),
-            const Color(0xFFECFDF5),
+            sem.success.fg,
+            sem.surfaceSunken,
           ),
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -5214,7 +5215,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                           icon: const Icon(Icons.add, size: 14),
                           label: const Text('Add Advance'),
                           style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF047857),
+                            backgroundColor: sem.success.solid,
+                            foregroundColor: sem.onBrand,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
                               vertical: 12,
@@ -5295,7 +5297,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           style: AppTypography.label.copyWith(
             fontSize: 11,
             letterSpacing: 0.4,
-            color: const Color(0xFF334155),
+            color: sem.textSecondary,
           ),
         ),
       );
@@ -5306,9 +5308,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: const BoxDecoration(
-            color: Color(0xFFE2E8F0),
-            borderRadius: BorderRadius.only(
+          decoration: BoxDecoration(
+            color: sem.surfaceSunken,
+            borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(6),
               topRight: Radius.circular(6),
             ),
@@ -5339,7 +5341,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     (advances[i]['Date'] ?? '').toString(),
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.bodySmall.copyWith(
-                      color: const Color(0xFF0F172A),
+                      color: sem.textPrimary,
                     ),
                   ),
                 ),
@@ -5364,7 +5366,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     'Rs. ${currencyFormat.format((advances[i]['AdvAmount'] as num?)?.toInt() ?? 0)}',
                     textAlign: TextAlign.right,
                     style: AppTypography.bodySmall.copyWith(
-                      color: const Color(0xFF047857),
+                      color: sem.success.fg,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -5390,8 +5392,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                             vertical: 2,
                           ),
                           minimumSize: const Size(0, 26),
-                          foregroundColor: const Color(0xFF1D4ED8),
-                          side: const BorderSide(color: Color(0xFF93C5FD)),
+                          foregroundColor: sem.brandPrimary,
+                          side: BorderSide(color: sem.borderStrong),
                         ),
                         onPressed: () => _editAdvanceDialog(advances[i]),
                       ),
@@ -5481,7 +5483,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                       DateFormat('dd-MMM-yyyy').format(picked),
                       style: AppTypography.label.copyWith(
                         fontSize: 13,
-                        color: const Color(0xFF0F172A),
+                        color: sem.textPrimary,
                       ),
                     ),
                     const Spacer(),
@@ -5511,7 +5513,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF1D4ED8),
+                backgroundColor: sem.brandPrimary,
+                foregroundColor: sem.onBrand,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text('Save Changes'),

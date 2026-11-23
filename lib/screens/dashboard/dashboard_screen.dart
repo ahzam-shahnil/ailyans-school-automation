@@ -37,6 +37,68 @@ class _CandidateModule {
   });
 }
 
+class _DashboardSnapshotScope extends InheritedWidget {
+  const _DashboardSnapshotScope({
+    required this.capturing,
+    required this.sem,
+    required super.child,
+  });
+
+  final bool capturing;
+  final AppSemanticColors sem;
+
+  static bool isCapturing(BuildContext context) {
+    return context
+            .dependOnInheritedWidgetOfExactType<_DashboardSnapshotScope>()
+            ?.capturing ??
+        false;
+  }
+
+  static AppSemanticColors? semOf(BuildContext context) {
+    return context
+        .dependOnInheritedWidgetOfExactType<_DashboardSnapshotScope>()
+        ?.sem;
+  }
+
+  @override
+  bool updateShouldNotify(_DashboardSnapshotScope oldWidget) =>
+      capturing != oldWidget.capturing || sem != oldWidget.sem;
+}
+
+class _StitchCardScope extends InheritedWidget {
+  const _StitchCardScope({required this.hovered, required super.child});
+
+  final bool hovered;
+
+  static bool isHovered(BuildContext context) {
+    return context
+            .dependOnInheritedWidgetOfExactType<_StitchCardScope>()
+            ?.hovered ??
+        false;
+  }
+
+  @override
+  bool updateShouldNotify(_StitchCardScope oldWidget) =>
+      hovered != oldWidget.hovered;
+}
+
+class _KpiActionIndicator extends StatelessWidget {
+  const _KpiActionIndicator({this.isDanger = false});
+
+  final bool isDanger;
+
+  @override
+  Widget build(BuildContext context) {
+    final hovered = _StitchCardScope.isHovered(context);
+    final sem = _DashboardSnapshotScope.semOf(context) ?? context.sem;
+    final color = isDanger
+        ? sem.danger.fg
+        : (hovered ? sem.brandPrimary : sem.textMuted);
+
+    return Icon(Icons.arrow_outward_rounded, size: 14, color: color);
+  }
+}
+
 const List<_CandidateModule> _candidateModules = [
   _CandidateModule(
     label: 'Attendance',
@@ -156,8 +218,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       try {
-        final boundary = _snapshotKey.currentContext?.findRenderObject()
-            as RenderRepaintBoundary?;
+        final boundary =
+            _snapshotKey.currentContext?.findRenderObject()
+                as RenderRepaintBoundary?;
         if (boundary == null) {
           if (mounted) {
             ScaffoldMessenger.maybeOf(context)?.showSnackBar(
@@ -177,9 +240,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         }
         if (byteData == null) {
           if (mounted) {
-            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-              const SnackBar(content: Text('Snapshot failed')),
-            );
+            ScaffoldMessenger.maybeOf(
+              context,
+            )?.showSnackBar(const SnackBar(content: Text('Snapshot failed')));
           }
           return;
         }
@@ -275,106 +338,128 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final metrics = metricsAsync.value;
     final isLoading = metricsAsync.isLoading && metrics == null;
 
-    return CallbackShortcuts(
-      bindings: <ShortcutActivator, VoidCallback>{
-        const SingleActivator(LogicalKeyboardKey.keyN, control: true): () =>
-            context.go('/students/new'),
-        const SingleActivator(LogicalKeyboardKey.keyF, control: true): () =>
-            context.go('/fees/receipts'),
-        const SingleActivator(LogicalKeyboardKey.keyG, control: true): () =>
-            context.go('/fees/vouchers'),
-        const SingleActivator(LogicalKeyboardKey.keyA, control: true): () =>
-            context.go('/attendance'),
-        const SingleActivator(LogicalKeyboardKey.keyL, control: true): () =>
-            context.go('/fees/ledger'),
-        const SingleActivator(LogicalKeyboardKey.keyE, control: true): () =>
-            context.go('/exams/marks'),
-        const SingleActivator(LogicalKeyboardKey.f2): () =>
-            context.go('/fees/receipts'),
-        const SingleActivator(LogicalKeyboardKey.keyR, control: true): _refresh,
-        const SingleActivator(LogicalKeyboardKey.keyN, meta: true): () =>
-            context.go('/students/new'),
-        const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () =>
-            context.go('/fees/receipts'),
-        const SingleActivator(LogicalKeyboardKey.keyG, meta: true): () =>
-            context.go('/fees/vouchers'),
-        const SingleActivator(LogicalKeyboardKey.keyA, meta: true): () =>
-            context.go('/attendance'),
-        const SingleActivator(LogicalKeyboardKey.keyL, meta: true): () =>
-            context.go('/fees/ledger'),
-        const SingleActivator(LogicalKeyboardKey.keyE, meta: true): () =>
-            context.go('/exams/marks'),
-        const SingleActivator(LogicalKeyboardKey.keyR, meta: true): _refresh,
-      },
-      child: Focus(
-        autofocus: true,
-        child: Container(
-          color: _sem.surfaceCanvas,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final w = constraints.maxWidth;
-              final isDesktop = w >= 1024;
-              final isTablet = w >= 600 && w < 1024;
-              final isMobile = w < 600;
+    return _DashboardSnapshotScope(
+      capturing: _capturingSnapshot,
+      sem: _sem,
+      child: MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          disableAnimations: _capturingSnapshot
+              ? true
+              : MediaQuery.of(context).disableAnimations,
+        ),
+        child: CallbackShortcuts(
+          bindings: <ShortcutActivator, VoidCallback>{
+            const SingleActivator(LogicalKeyboardKey.keyN, control: true): () =>
+                context.go('/students/new'),
+            const SingleActivator(LogicalKeyboardKey.keyF, control: true): () =>
+                context.go('/fees/receipts'),
+            const SingleActivator(LogicalKeyboardKey.keyG, control: true): () =>
+                context.go('/fees/vouchers'),
+            const SingleActivator(LogicalKeyboardKey.keyA, control: true): () =>
+                context.go('/attendance'),
+            const SingleActivator(LogicalKeyboardKey.keyL, control: true): () =>
+                context.go('/fees/ledger'),
+            const SingleActivator(LogicalKeyboardKey.keyE, control: true): () =>
+                context.go('/exams/marks'),
+            const SingleActivator(LogicalKeyboardKey.f2): () =>
+                context.go('/fees/receipts'),
+            const SingleActivator(LogicalKeyboardKey.keyR, control: true):
+                _refresh,
+            const SingleActivator(LogicalKeyboardKey.keyN, meta: true): () =>
+                context.go('/students/new'),
+            const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () =>
+                context.go('/fees/receipts'),
+            const SingleActivator(LogicalKeyboardKey.keyG, meta: true): () =>
+                context.go('/fees/vouchers'),
+            const SingleActivator(LogicalKeyboardKey.keyA, meta: true): () =>
+                context.go('/attendance'),
+            const SingleActivator(LogicalKeyboardKey.keyL, meta: true): () =>
+                context.go('/fees/ledger'),
+            const SingleActivator(LogicalKeyboardKey.keyE, meta: true): () =>
+                context.go('/exams/marks'),
+            const SingleActivator(LogicalKeyboardKey.keyR, meta: true):
+                _refresh,
+          },
+          child: Focus(
+            autofocus: true,
+            child: Container(
+              color: _sem.surfaceCanvas,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final w = constraints.maxWidth;
+                  final isDesktop = w >= 1024;
+                  final isTablet = w >= 600 && w < 1024;
+                  final isMobile = w < 600;
 
-              final pagePadding = isMobile ? 12.0 : (isTablet ? 16.0 : 24.0);
-              const gutter = 12.0;
-              const gap = SizedBox(height: gutter);
+                  final pagePadding = isMobile
+                      ? 12.0
+                      : (isTablet ? 16.0 : 24.0);
+                  const gutter = 12.0;
+                  const gap = SizedBox(height: gutter);
 
-              return SingleChildScrollView(
-                child: KeyedSubtree(
-                  key: const ValueKey('dashboard_snapshot_boundary'),
-                  child: RepaintBoundary(
-                    key: _snapshotKey,
-                    child: ColoredBox(
-                      color: _sem.surfaceCanvas,
-                      child: Padding(
-                        padding: EdgeInsets.all(pagePadding),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (metricsAsync.hasError) ...[
-                              _buildErrorBanner(metricsAsync, gutter),
-                              gap,
-                            ],
-                            _buildHeaderBar(
-                              shellMeta,
-                              todayFormatted,
-                              isStacked: w < 760,
+                  return SingleChildScrollView(
+                    child: KeyedSubtree(
+                      key: const ValueKey('dashboard_snapshot_boundary'),
+                      child: RepaintBoundary(
+                        key: _snapshotKey,
+                        child: ColoredBox(
+                          color: _sem.surfaceCanvas,
+                          child: DefaultTextStyle.merge(
+                            style: TextStyle(color: _sem.textPrimary),
+                            child: IconTheme.merge(
+                              data: IconThemeData(color: _sem.textSecondary),
+                              child: Padding(
+                                padding: EdgeInsets.all(pagePadding),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (metricsAsync.hasError) ...[
+                                      _buildErrorBanner(metricsAsync, gutter),
+                                      gap,
+                                    ],
+                                    _buildHeaderBar(
+                                      shellMeta,
+                                      todayFormatted,
+                                      isStacked: w < 760,
+                                    ),
+                                    gap,
+                                    _buildStitchKpiGrid(
+                                      metrics: metrics,
+                                      shellMeta: shellMeta,
+                                      isLoading: isLoading,
+                                      currencyFormatter: currencyFormatter,
+                                      isDesktop: isDesktop,
+                                      isTablet: isTablet,
+                                      isMobile: isMobile,
+                                    ),
+                                    gap,
+                                    _buildStitchQuickOperations(
+                                      metrics: metrics,
+                                      currencyFormatter: currencyFormatter,
+                                      isDesktop: isDesktop,
+                                      isTablet: isTablet,
+                                      isMobile: isMobile,
+                                    ),
+                                    gap,
+                                    _buildLowerWorkspace(
+                                      metrics: metrics,
+                                      isLoading: isLoading,
+                                      currencyFormatter: currencyFormatter,
+                                      isDesktop: isDesktop,
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
-                            gap,
-                            _buildStitchKpiGrid(
-                              metrics: metrics,
-                              shellMeta: shellMeta,
-                              isLoading: isLoading,
-                              currencyFormatter: currencyFormatter,
-                              isDesktop: isDesktop,
-                              isTablet: isTablet,
-                              isMobile: isMobile,
-                            ),
-                            gap,
-                            _buildStitchQuickOperations(
-                              metrics: metrics,
-                              currencyFormatter: currencyFormatter,
-                              isDesktop: isDesktop,
-                              isTablet: isTablet,
-                              isMobile: isMobile,
-                            ),
-                            gap,
-                            _buildLowerWorkspace(
-                              metrics: metrics,
-                              isLoading: isLoading,
-                              currencyFormatter: currencyFormatter,
-                              isDesktop: isDesktop,
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-              );
-            },
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ),
@@ -427,9 +512,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     const SizedBox(height: AppSpacing.lg),
                     Text(
                       'Access Restricted',
-                      style: AppTypography.h1.copyWith(
-                        color: _sem.textPrimary,
-                      ),
+                      style: AppTypography.h1.copyWith(color: _sem.textPrimary),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
@@ -519,11 +602,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.warning_amber_rounded,
-            size: 20,
-            color: _sem.danger.fg,
-          ),
+          Icon(Icons.warning_amber_rounded, size: 20, color: _sem.danger.fg),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -751,12 +830,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       icon: Icons.account_balance_outlined,
       accentColor: _sem.accentFees,
       badgeText: '${metrics?.collectionPace ?? 0}% Pace',
+      badgeBackground: _sem.success.bg,
+      badgeBorder: _sem.success.border,
+      badgeForeground: _sem.success.fg,
       value: 'Rs. ${currencyFormatter.format(metrics?.monthlyCollected ?? 0)}',
-      subtitle: (metrics?.latestBilledMonthLabel != null &&
+      subtitle:
+          (metrics?.latestBilledMonthLabel != null &&
               metrics!.latestBilledMonthLabel.isNotEmpty)
           ? '${metrics.latestBilledMonthLabel} • Exp: Rs. ${currencyFormatter.format(metrics.monthlyExpected)}'
           : 'Exp: Rs. ${currencyFormatter.format(metrics?.monthlyExpected ?? 0)}',
       progressPercent: metrics?.collectionPace ?? 0,
+      progressBarColor: _sem.success.solid,
       isLoading: isLoading,
       isMobile: isMobile,
       onTap: () => context.go('/fees/ledger?from=/dashboard'),
@@ -791,14 +875,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     if (!mounted) return;
                     final safeBranchName =
                         (meta?.branchName != null &&
-                                meta!.branchName.trim().isNotEmpty)
-                            ? meta.branchName.trim()
-                            : '-';
+                            meta!.branchName.trim().isNotEmpty)
+                        ? meta.branchName.trim()
+                        : '-';
                     final safeBranchAddress =
                         (meta?.branchAddress != null &&
-                                meta!.branchAddress.trim().isNotEmpty)
-                            ? meta.branchAddress.trim()
-                            : '-';
+                            meta!.branchAddress.trim().isNotEmpty)
+                        ? meta.branchAddress.trim()
+                        : '-';
                     await ReportPreviewModal.show(
                       context,
                       request: ReportRequest(
@@ -864,6 +948,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       accentColor: _sem.accentAttendance,
       value: rateString,
       subtitle: '$presentCount / $totalCount Present',
+      progressPercent: (metrics?.attendancePercent ?? 0.0)
+          .clamp(0.0, 100.0)
+          .round(),
+      progressBarColor: _sem.accentAttendance,
       isLoading: isLoading,
       isMobile: isMobile,
       onTap: () => context.go('/attendance'),
@@ -981,6 +1069,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     required IconData icon,
     required Color accentColor,
     String? badgeText,
+    Color? badgeBackground,
+    Color? badgeForeground,
+    Color? badgeBorder,
     required String value,
     required String subtitle,
     required bool isLoading,
@@ -989,6 +1080,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     Color? valueColor,
     bool isDanger = false,
     int? progressPercent,
+    Color? progressBarColor,
     Widget? footerAction,
     VoidCallback? onTap,
     String? tooltip,
@@ -999,8 +1091,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         ? _sem.danger.border.withValues(alpha: 0.3)
         : _sem.surfaceSunken;
     final chipIconColor = isDanger ? _sem.danger.fg : accentColor;
-    final valColor =
-        isDanger ? _sem.danger.fg : (valueColor ?? _sem.textPrimary);
+    final valColor = isDanger
+        ? _sem.danger.fg
+        : (valueColor ?? _sem.textPrimary);
     final lblColor = isDanger ? _sem.danger.fg : _sem.textSecondary;
     final subColor = isDanger ? _sem.danger.fg : _sem.textMuted;
 
@@ -1024,8 +1117,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   borderRadius: BorderRadius.circular(6),
                 ),
                 alignment: Alignment.center,
-                child: Icon(icon,
-                    size: isMobile ? 13 : 15, color: chipIconColor),
+                child: Icon(
+                  icon,
+                  size: isMobile ? 13 : 15,
+                  color: chipIconColor,
+                ),
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -1047,11 +1143,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 Flexible(
                   child: _buildStatusPill(
                     text: badgeText,
-                    background: isDanger ? _sem.danger.bg : _sem.surfaceSunken,
-                    foreground: isDanger ? _sem.danger.fg : _sem.textSecondary,
-                    border: isDanger ? _sem.danger.border : _sem.borderSubtle,
+                    background:
+                        badgeBackground ??
+                        (isDanger ? _sem.danger.bg : _sem.surfaceSunken),
+                    foreground:
+                        badgeForeground ??
+                        (isDanger ? _sem.danger.fg : _sem.textSecondary),
+                    border:
+                        badgeBorder ??
+                        (isDanger ? _sem.danger.border : _sem.borderSubtle),
                   ),
                 ),
+              ],
+              if (onTap != null) ...[
+                const SizedBox(width: 4),
+                _KpiActionIndicator(isDanger: isDanger),
               ],
             ],
           ),
@@ -1073,9 +1179,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         fontSize: isMobile ? 22 : 24,
                         fontWeight: FontWeight.w800,
                         color: valColor,
-                        fontFeatures: const [
-                          ui.FontFeature.tabularFigures(),
-                        ],
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
@@ -1095,6 +1199,31 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ],
               ],
             ),
+          if (progressPercent != null && !isLoading) ...[
+            const SizedBox(height: 4),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: SizedBox(
+                height: 4,
+                child: Row(
+                  children: [
+                    if (progressPercent > 0)
+                      Expanded(
+                        flex: progressPercent.clamp(1, 100),
+                        child: Container(
+                          color: progressBarColor ?? _sem.success.solid,
+                        ),
+                      ),
+                    Expanded(
+                      flex: (100 - progressPercent).clamp(0, 100),
+                      child: Container(color: _sem.borderSubtle),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 2),
+          ],
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -1281,11 +1410,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         children: [
           Row(
             children: [
-              Icon(
-                Icons.bolt_outlined,
-                size: 16,
-                color: _sem.textSecondary,
-              ),
+              Icon(Icons.bolt_outlined, size: 16, color: _sem.textSecondary),
               const SizedBox(width: 6),
               Text(
                 'QUICK OPERATIONS',
@@ -1427,9 +1552,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             TableRow(
               decoration: BoxDecoration(
                 color: _sem.surfaceSunken,
-                border: Border(
-                  bottom: BorderSide(color: _sem.borderSubtle),
-                ),
+                border: Border(bottom: BorderSide(color: _sem.borderSubtle)),
               ),
               children: [
                 _buildTableHeaderCell('DATE'),
@@ -1570,15 +1693,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             TableRow(
               decoration: BoxDecoration(
                 color: _sem.surfaceSunken,
-                border: Border(
-                  bottom: BorderSide(color: _sem.borderSubtle),
-                ),
+                border: Border(bottom: BorderSide(color: _sem.borderSubtle)),
               ),
               children: [
                 _buildTableHeaderCell('CLASS'),
                 _buildTableHeaderCell('ENROLLED', textAlign: TextAlign.right),
                 _buildTableHeaderCell('UNPAID', textAlign: TextAlign.right),
-                _buildTableHeaderCell('OUTSTANDING', textAlign: TextAlign.right),
+                _buildTableHeaderCell(
+                  'OUTSTANDING',
+                  textAlign: TextAlign.right,
+                ),
               ],
             ),
             for (final item in classes)
@@ -1631,15 +1755,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     customChild: item.unpaid > 0
                         ? Container(
                             height: 20,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
                             decoration: BoxDecoration(
                               color: _sem.danger.bg,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: _sem.danger.border,
-                              ),
+                              border: Border.all(color: _sem.danger.border),
                             ),
                             child: Center(
                               widthFactor: 1.0,
@@ -1921,7 +2041,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     TextAlign textAlign = TextAlign.left,
     Widget? customChild,
   }) {
-    Widget content = customChild ??
+    Widget content =
+        customChild ??
         Text(
           text,
           textAlign: textAlign,
@@ -2015,10 +2136,7 @@ class _QuickOpItem {
 }
 
 class _QuickOpLauncherTile extends StatefulWidget {
-  const _QuickOpLauncherTile({
-    required this.item,
-    required this.sem,
-  });
+  const _QuickOpLauncherTile({required this.item, required this.sem});
 
   final _QuickOpItem item;
   final AppSemanticColors sem;
@@ -2033,7 +2151,9 @@ class _QuickOpLauncherTileState extends State<_QuickOpLauncherTile> {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final reduceMotion =
+        MediaQuery.of(context).disableAnimations ||
+        _DashboardSnapshotScope.isCapturing(context);
     final bg = _hovered ? widget.sem.surfaceSunken : widget.sem.surfaceCard;
     final border = _focused
         ? widget.sem.focusRing
@@ -2149,7 +2269,9 @@ class _GhostIconButtonState extends State<_GhostIconButton> {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final reduceMotion =
+        MediaQuery.of(context).disableAnimations ||
+        _DashboardSnapshotScope.isCapturing(context);
     final bg = _hovered ? widget.sem.surfaceSunken : Colors.transparent;
     final border = _focused ? widget.sem.focusRing : widget.sem.borderSubtle;
 
@@ -2218,7 +2340,9 @@ class _PrimaryActionButtonState extends State<_PrimaryActionButton> {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final reduceMotion =
+        MediaQuery.of(context).disableAnimations ||
+        _DashboardSnapshotScope.isCapturing(context);
     final bg = _pressed
         ? widget.sem.brandPrimaryPressed
         : (_hovered ? widget.sem.brandPrimaryHover : widget.sem.brandPrimary);
@@ -2303,16 +2427,19 @@ class _StitchCardState extends State<_StitchCard> {
 
   @override
   Widget build(BuildContext context) {
-    final sem = context.sem;
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final sem = _DashboardSnapshotScope.semOf(context) ?? context.sem;
+    final reduceMotion =
+        MediaQuery.of(context).disableAnimations ||
+        _DashboardSnapshotScope.isCapturing(context);
 
-    final bg = widget.backgroundColor ??
+    final bg =
+        widget.backgroundColor ??
         (_hovered && _interactive ? sem.surfaceSunken : sem.surfaceCard);
     final border = _focused
         ? sem.focusRing
         : (_hovered && _interactive
-            ? sem.borderStrong
-            : (widget.borderColor ?? sem.borderSubtle));
+              ? sem.borderStrong
+              : (widget.borderColor ?? sem.borderSubtle));
 
     Widget card = AnimatedContainer(
       duration: reduceMotion ? Duration.zero : AppDuration.micro,
@@ -2321,10 +2448,7 @@ class _StitchCardState extends State<_StitchCard> {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: border,
-          width: _focused ? 2.0 : 1.0,
-        ),
+        border: Border.all(color: border, width: _focused ? 2.0 : 1.0),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(7),
@@ -2359,11 +2483,14 @@ class _StitchCardState extends State<_StitchCard> {
       }
     }
 
-    return MouseRegion(
-      cursor: _interactive ? SystemMouseCursors.click : MouseCursor.defer,
-      onEnter: _interactive ? (_) => setState(() => _hovered = true) : null,
-      onExit: _interactive ? (_) => setState(() => _hovered = false) : null,
-      child: card,
+    return _StitchCardScope(
+      hovered: _hovered && _interactive,
+      child: MouseRegion(
+        cursor: _interactive ? SystemMouseCursors.click : MouseCursor.defer,
+        onEnter: _interactive ? (_) => setState(() => _hovered = true) : null,
+        onExit: _interactive ? (_) => setState(() => _hovered = false) : null,
+        child: card,
+      ),
     );
   }
 }
@@ -2386,15 +2513,9 @@ class _SurfaceCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: sem.borderSubtle,
-          width: 1.0,
-        ),
+        border: Border.all(color: sem.borderSubtle, width: 1.0),
       ),
-      child: Padding(
-        padding: padding,
-        child: child,
-      ),
+      child: Padding(padding: padding, child: child),
     );
   }
 }
@@ -2504,7 +2625,9 @@ class _DashboardTableCellState extends State<_DashboardTableCell> {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final reduceMotion =
+        MediaQuery.of(context).disableAnimations ||
+        _DashboardSnapshotScope.isCapturing(context);
     final isHovered = widget.rowHover.isHovered;
     return MouseRegion(
       onEnter: (_) => widget.rowHover.setHovered(true),
