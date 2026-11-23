@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers/library_books_provider.dart';
 import '../../core/providers/session_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../models/library_book_row.dart';
@@ -24,6 +25,8 @@ class LibraryBooksScreen extends ConsumerStatefulWidget {
 }
 
 class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
+  AppSemanticColors get sem => context.sem;
+
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
@@ -69,15 +72,19 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
 
   Future<void> _printCatalog() async {
     final state = ref.read(libraryBooksProvider);
-    final books = state.allRows.map((b) => {
-      'bookId': b.bookId.toString(),
-      'bookName': b.bookName,
-      'author': b.bAuthor ?? '',
-      'publisher': b.pulishedBy ?? '',
-      'category': b.categoryName ?? '',
-      'price': (b.bookPrice ?? 0).toStringAsFixed(2),
-      'status': 'Available',
-    }).toList();
+    final books = state.allRows
+        .map(
+          (b) => {
+            'bookId': b.bookId.toString(),
+            'bookName': b.bookName,
+            'author': b.bAuthor ?? '',
+            'publisher': b.pulishedBy ?? '',
+            'category': b.categoryName ?? '',
+            'price': (b.bookPrice ?? 0).toStringAsFixed(2),
+            'status': 'Available',
+          },
+        )
+        .toList();
     final meta = ref.read(shellMetadataProvider).value;
     await ReportPreviewModal.show(
       context,
@@ -86,8 +93,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
         titleOverride: 'Library Books Catalog',
         extraParams: {
           'books': books,
-          'branchName':
-              meta?.branchName ?? '-',
+          'branchName': meta?.branchName ?? '-',
           'branchAddress': meta?.branchAddress ?? '-',
         },
       ),
@@ -145,7 +151,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
       child: Focus(
         autofocus: true,
         child: Container(
-          color: AppColors.surface,
+          color: sem.surfaceCanvas,
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -191,7 +197,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
               'Library Book Catalog',
               style: AppTypography.h2.copyWith(
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
               ),
             ),
             const SizedBox(width: 16),
@@ -274,17 +280,17 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: 'monospace',
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
+          color: sem.textPrimary,
         ),
       ),
     );
@@ -312,7 +318,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                 'Search Catalog',
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -321,28 +327,22 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                 child: TextField(
                   controller: _searchController,
                   focusNode: _searchFocusNode,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: TextStyle(fontSize: 13, color: sem.textPrimary),
                   decoration: InputDecoration(
                     isDense: true,
                     hintText: 'Search by Book ID, Title, Author, or Publisher',
-                    hintStyle: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textMuted,
-                    ),
-                    prefixIcon: const Icon(
+                    hintStyle: TextStyle(fontSize: 12, color: sem.textMuted),
+                    prefixIcon: Icon(
                       Icons.search,
                       size: 18,
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.clear,
                               size: 16,
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                             padding: EdgeInsets.zero,
                             onPressed: () {
@@ -358,15 +358,11 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                   ),
                   onChanged: (val) {
@@ -391,7 +387,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                 'Subject Category',
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -403,11 +399,8 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                   isExpanded: true,
                   isDense: true,
                   menuMaxHeight: 400,
-                  dropdownColor: AppColors.surfaceRaised,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 13,
-                  ),
+                  dropdownColor: sem.surfaceCard,
+                  style: TextStyle(color: sem.textPrimary, fontSize: 13),
                   decoration: InputDecoration(
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(
@@ -416,26 +409,19 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                   ),
                   items: [
-                    const DropdownMenuItem<int?>(
+                    DropdownMenuItem<int?>(
                       value: null,
                       child: Text(
                         'All Subjects',
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: sem.textPrimary, fontSize: 13),
                       ),
                     ),
                     ...state.subjects.map(
@@ -443,8 +429,8 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                         value: s['SubjID'] as int,
                         child: Text(
                           s['SubjName'] as String? ?? '',
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style: TextStyle(
+                            color: sem.textPrimary,
                             fontSize: 13,
                           ),
                         ),
@@ -509,25 +495,19 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
       height: 34,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: AppColors.statusErrorBg,
+        color: sem.danger.bg,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: AppColors.statusErrorText.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: sem.danger.fg.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline,
-            size: 16,
-            color: AppColors.statusErrorText,
-          ),
+          Icon(Icons.error_outline, size: 16, color: sem.danger.fg),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
-                color: AppColors.statusErrorText,
+              style: TextStyle(
+                color: sem.danger.fg,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -536,11 +516,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
             ),
           ),
           IconButton(
-            icon: const Icon(
-              Icons.close,
-              size: 16,
-              color: AppColors.statusErrorText,
-            ),
+            icon: Icon(Icons.close, size: 16, color: sem.danger.fg),
             splashRadius: 12,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
@@ -561,9 +537,9 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: sem.surfaceCanvas,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         children: [
@@ -587,31 +563,31 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
   Widget _buildTableHeader() {
     return Container(
       height: 36,
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceSubtle,
-        borderRadius: BorderRadius.only(
+      decoration: BoxDecoration(
+        color: sem.surfaceSunken,
+        borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(AppRadius.md),
           topRight: Radius.circular(AppRadius.md),
         ),
-        border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
+        border: Border(bottom: BorderSide(color: sem.borderSubtle)),
       ),
       child: Row(
         children: [
-          const SizedBox(
+          SizedBox(
             width: 84,
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
                 'Accession',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
             ),
           ),
-          const SizedBox(
+          SizedBox(
             width: 48,
             child: Center(
               child: Text(
@@ -619,7 +595,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
             ),
@@ -632,7 +608,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                 'Title',
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
             ),
@@ -645,21 +621,21 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                 'Author',
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
             ),
           ),
-          const SizedBox(
+          SizedBox(
             width: 130,
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
                 'Category',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
             ),
@@ -672,12 +648,12 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                 'Publisher',
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
             ),
           ),
-          const SizedBox(
+          SizedBox(
             width: 64,
             child: Text(
               'Year',
@@ -685,41 +661,41 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
               ),
             ),
           ),
-          const SizedBox(
+          SizedBox(
             width: 64,
             child: Padding(
-              padding: EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.only(right: 8),
               child: Text(
                 'Pages',
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
             ),
           ),
-          const SizedBox(
+          SizedBox(
             width: 100,
             child: Padding(
-              padding: EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.only(right: 8),
               child: Text(
                 'Price',
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
             ),
           ),
-          const SizedBox(
+          SizedBox(
             width: 76,
             child: Text(
               'Actions',
@@ -727,7 +703,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
               ),
             ),
           ),
@@ -741,20 +717,16 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.menu_book_outlined,
-            size: 48,
-            color: AppColors.textMuted,
-          ),
+          Icon(Icons.menu_book_outlined, size: 48, color: sem.textMuted),
           const SizedBox(height: 12),
           Text(
             'No books match the current search criteria',
-            style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+            style: AppTypography.body.copyWith(color: sem.textSecondary),
           ),
           const SizedBox(height: 4),
           Text(
             'Adjust filters or clear search to see the full catalog',
-            style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+            style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
           ),
           const SizedBox(height: 12),
           TextButton.icon(
@@ -778,7 +750,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
         itemBuilder: (context, index) {
           final row = state.rows[index];
           final isEven = index % 2 == 0;
-          final bg = isEven ? AppColors.surfaceRaised : AppColors.surface;
+          final bg = isEven ? sem.surfaceCard : sem.surfaceCanvas;
 
           return Container(
             height: 42,
@@ -792,10 +764,10 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: Text(
                       row.accessionDisplay,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'monospace',
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                   ),
@@ -809,13 +781,13 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                       width: 28,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceSubtle,
+                        color: sem.surfaceSunken,
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.menu_book_outlined,
                         size: 20,
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                       ),
                     ),
                   ),
@@ -832,7 +804,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                         row.bookName,
                         style: AppTypography.bodySmall.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.brandPrimary,
+                          color: sem.brandPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -849,7 +821,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                     child: Text(
                       row.bAuthor ?? '—',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -870,15 +842,15 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.statusInfoBg,
+                          color: sem.info.bg,
                           borderRadius: BorderRadius.circular(AppRadius.sm),
                         ),
                         child: Text(
                           row.categoryName ?? 'Unassigned',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.statusInfoText,
+                            color: sem.info.fg,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -896,7 +868,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                     child: Text(
                       row.pulishedBy ?? '—',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -910,10 +882,10 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                   child: Text(
                     row.publishedYr?.toString() ?? '—',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'monospace',
                       fontSize: 12,
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ),
                 ),
@@ -926,10 +898,10 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                     child: Text(
                       row.pages?.toString() ?? '—',
                       textAlign: TextAlign.right,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'monospace',
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                   ),
@@ -943,11 +915,11 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                     child: Text(
                       row.priceDisplay,
                       textAlign: TextAlign.right,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'monospace',
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                     ),
                   ),
@@ -966,9 +938,9 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                           iconSize: 16,
                           padding: EdgeInsets.zero,
                           tooltip: 'View Book Details',
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.open_in_new,
-                            color: AppColors.brandPrimary,
+                            color: sem.brandPrimary,
                           ),
                           onPressed: () =>
                               context.push('/library/${row.bookId}'),
@@ -982,9 +954,9 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                           iconSize: 16,
                           padding: EdgeInsets.zero,
                           tooltip: 'Print Spine Label',
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.print_outlined,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                           onPressed: () {
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -1014,13 +986,13 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
     return Container(
       height: 36,
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceSubtle,
-        borderRadius: BorderRadius.only(
+      decoration: BoxDecoration(
+        color: sem.surfaceSunken,
+        borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(AppRadius.md),
           bottomRight: Radius.circular(AppRadius.md),
         ),
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: Row(
         children: [
@@ -1028,7 +1000,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
           Text(
             'Showing ${state.rows.length} of ${state.allRows.length} Books (${state.totalBooksAvailable} Books Available)',
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
               fontSize: 12,
             ),
           ),
@@ -1048,10 +1020,10 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
           const SizedBox(width: 8),
           Text(
             'Page ${state.currentPage} of ${state.totalPages}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontFamily: 'monospace',
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
             ),
           ),
           const SizedBox(width: 8),
@@ -1074,7 +1046,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
               Text(
                 'Items: ',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                   fontSize: 12,
                 ),
               ),
@@ -1140,7 +1112,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
       child: Focus(
         autofocus: true,
         child: Scaffold(
-          backgroundColor: AppColors.surfaceCanvas,
+          backgroundColor: sem.surfaceCanvas,
           body: SafeArea(
             top: false,
             bottom: false,
@@ -1157,7 +1129,10 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                         _buildMobileFilterBar(context, state, notifier),
                         if (state.errorMessage != null) ...[
                           const SizedBox(height: AppSpacing.xs),
-                          _buildMobileErrorBanner(state.errorMessage!, notifier),
+                          _buildMobileErrorBanner(
+                            state.errorMessage!,
+                            notifier,
+                          ),
                         ],
                         const SizedBox(height: AppSpacing.sm),
                         _buildMobileBookList(context, state, notifier),
@@ -1184,7 +1159,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
           'Library Book Catalog',
           style: AppTypography.h2.copyWith(
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: sem.textPrimary,
           ),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
@@ -1197,8 +1172,8 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                 label: 'BOOKS AVAILABLE',
                 value: '${state.totalBooksAvailable} Books Available',
                 icon: Icons.menu_book_outlined,
-                accentColor: AppColors.accentLibrary,
-                accentSoftBg: AppColors.accentLibrarySoftBg,
+                accentColor: sem.brandPrimary,
+                accentSoftBg: sem.brandSoft,
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -1207,8 +1182,8 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                 label: 'CATEGORIES',
                 value: '${state.categoryCount} Categories',
                 icon: Icons.category_outlined,
-                accentColor: AppColors.accentLibrary,
-                accentSoftBg: AppColors.accentLibrarySoftBg,
+                accentColor: sem.brandPrimary,
+                accentSoftBg: sem.brandSoft,
               ),
             ),
           ],
@@ -1225,9 +1200,9 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1242,26 +1217,26 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
               focusNode: _searchFocusNode,
               style: AppTypography.body.copyWith(
                 fontSize: 13,
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
               ),
               decoration: InputDecoration(
                 isDense: true,
                 hintText: 'Search by Book ID, Title, Author, or Publisher',
                 hintStyle: AppTypography.bodySmall.copyWith(
                   fontSize: 12,
-                  color: AppColors.textMuted,
+                  color: sem.textMuted,
                 ),
-                prefixIcon: const Icon(
+                prefixIcon: Icon(
                   Icons.search,
                   size: 18,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.clear,
                           size: 16,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                         padding: EdgeInsets.zero,
                         onPressed: () {
@@ -1277,11 +1252,11 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
               ),
               onChanged: (val) {
@@ -1365,36 +1340,26 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.xs),
       decoration: BoxDecoration(
-        color: AppColors.statusErrorBg,
+        color: sem.danger.bg,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: AppColors.statusErrorText.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: sem.danger.fg.withValues(alpha: 0.3)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.error_outline,
-            size: 16,
-            color: AppColors.statusErrorText,
-          ),
+          Icon(Icons.error_outline, size: 16, color: sem.danger.fg),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
               message,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusErrorText,
+                color: sem.danger.fg,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           IconButton(
-            icon: const Icon(
-              Icons.close,
-              size: 16,
-              color: AppColors.statusErrorText,
-            ),
+            icon: Icon(Icons.close, size: 16, color: sem.danger.fg),
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
@@ -1413,9 +1378,9 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1426,7 +1391,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
               fontWeight: FontWeight.w700,
               fontSize: 11,
               letterSpacing: 0.5,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
           ),
           const SizedBox(height: 4),
@@ -1442,11 +1407,8 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: state.rows.length,
-              itemBuilder: (ctx, index) => _buildMobileBookCard(
-                context,
-                state.rows[index],
-                index,
-              ),
+              itemBuilder: (ctx, index) =>
+                  _buildMobileBookCard(context, state.rows[index], index),
             ),
           const SizedBox(height: AppSpacing.xs),
           _buildMobilePagination(state, notifier),
@@ -1461,22 +1423,18 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.menu_book_outlined,
-            size: 48,
-            color: AppColors.textMuted,
-          ),
+          Icon(Icons.menu_book_outlined, size: 48, color: sem.textMuted),
           const SizedBox(height: 12),
           Text(
             'No books match the current search criteria',
             textAlign: TextAlign.center,
-            style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+            style: AppTypography.body.copyWith(color: sem.textSecondary),
           ),
           const SizedBox(height: 4),
           Text(
             'Adjust filters or clear search to see the full catalog',
             textAlign: TextAlign.center,
-            style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+            style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
           ),
           const SizedBox(height: 12),
           SizedBox(
@@ -1503,18 +1461,15 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(color: AppColors.borderDefault),
+        side: BorderSide(color: sem.borderSubtle),
       ),
       elevation: 0,
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              width: 3.5,
-              color: AppColors.accentLibrary,
-            ),
+            Container(width: 3.5, color: sem.brandPrimary),
             Expanded(
               child: InkWell(
                 borderRadius: BorderRadius.circular(AppRadius.md),
@@ -1531,13 +1486,13 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                             width: 36,
                             height: 44,
                             decoration: BoxDecoration(
-                              color: AppColors.accentLibrarySoftBg,
+                              color: sem.brandSoft,
                               borderRadius: BorderRadius.circular(AppRadius.sm),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.menu_book_outlined,
                               size: 20,
-                              color: AppColors.accentLibrary,
+                              color: sem.brandPrimary,
                             ),
                           ),
                           const SizedBox(width: AppSpacing.xs),
@@ -1550,7 +1505,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                                   row.bookName,
                                   style: AppTypography.body.copyWith(
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary,
+                                    color: sem.textPrimary,
                                   ),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -1559,7 +1514,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                                 Text(
                                   '#${row.bookId} · ${row.bAuthor ?? '—'}',
                                   style: AppTypography.bodySmall.copyWith(
-                                    color: AppColors.textSecondary,
+                                    color: sem.textSecondary,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -1623,7 +1578,10 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                                     ),
                                   );
                                 },
-                                icon: const Icon(Icons.print_outlined, size: 16),
+                                icon: const Icon(
+                                  Icons.print_outlined,
+                                  size: 16,
+                                ),
                                 label: const Text(
                                   'Spine',
                                   style: TextStyle(fontSize: 12),
@@ -1648,19 +1606,16 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: AppColors.surfaceSubtle,
+        color: sem.surfaceSunken,
         borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Text(
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: (isMonospace ? AppTypography.monospace : AppTypography.bodySmall)
-            .copyWith(
-          fontSize: 11,
-          color: AppColors.textSecondary,
-        ),
+            .copyWith(fontSize: 11, color: sem.textSecondary),
       ),
     );
   }
@@ -1676,7 +1631,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
           'Showing ${state.rows.length} of ${state.allRows.length} Books (${state.totalBooksAvailable} Books Available)',
           textAlign: TextAlign.center,
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
             fontSize: 12,
           ),
         ),
@@ -1704,7 +1659,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
                   'Page ${state.currentPage} of ${state.totalPages}',
                   style: AppTypography.monospace.copyWith(
                     fontSize: 12,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
               ),
@@ -1729,18 +1684,9 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
           child: _buildMobileDropdown<int>(
             value: state.pageSize,
             items: [
-              DropdownMenuItem(
-                value: 10,
-                child: _mobileDropdownItemText('10'),
-              ),
-              DropdownMenuItem(
-                value: 25,
-                child: _mobileDropdownItemText('25'),
-              ),
-              DropdownMenuItem(
-                value: 50,
-                child: _mobileDropdownItemText('50'),
-              ),
+              DropdownMenuItem(value: 10, child: _mobileDropdownItemText('10')),
+              DropdownMenuItem(value: 25, child: _mobileDropdownItemText('25')),
+              DropdownMenuItem(value: 50, child: _mobileDropdownItemText('50')),
               DropdownMenuItem(
                 value: 100,
                 child: _mobileDropdownItemText('100'),
@@ -1799,9 +1745,9 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
         AppSpacing.md,
         MediaQuery.of(context).padding.bottom + AppSpacing.xs,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: SizedBox(
         height: 48,
@@ -1813,8 +1759,8 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.accentLibrary,
-            foregroundColor: AppColors.textOnPrimary,
+            backgroundColor: sem.brandPrimary,
+            foregroundColor: sem.onBrand,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.md),
@@ -1830,7 +1776,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
       label,
       style: AppTypography.bodySmall.copyWith(
         fontWeight: FontWeight.w600,
-        color: AppColors.textSecondary,
+        color: sem.textSecondary,
       ),
     );
   }
@@ -1849,9 +1795,9 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
           alignment: AlignmentDirectional.centerStart,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           child: DropdownButtonHideUnderline(child: child),
         ),
@@ -1865,7 +1811,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: AppTypography.body.copyWith(
-        color: AppColors.textPrimary,
+        color: sem.textPrimary,
         fontSize: 13.5,
         fontWeight: FontWeight.w600,
       ),
@@ -1880,7 +1826,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
   }) {
     final effectiveValue = items.any((i) => i.value == value) ? value : null;
     final itemStyle = AppTypography.body.copyWith(
-      color: AppColors.textPrimary,
+      color: sem.textPrimary,
       fontSize: 13.5,
       fontWeight: FontWeight.w600,
     );
@@ -1889,9 +1835,9 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
       isExpanded: true,
       isDense: true,
       menuMaxHeight: 400.0,
-      dropdownColor: AppColors.surfaceRaised,
-      iconEnabledColor: AppColors.textPrimary,
-      iconDisabledColor: AppColors.textMuted,
+      dropdownColor: sem.surfaceCard,
+      iconEnabledColor: sem.textPrimary,
+      iconDisabledColor: sem.textMuted,
       style: itemStyle,
       hint: hint == null
           ? null
@@ -1900,7 +1846,7 @@ class _LibraryBooksScreenState extends ConsumerState<LibraryBooksScreen> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.body.copyWith(
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
                 fontSize: 13,
               ),
             ),

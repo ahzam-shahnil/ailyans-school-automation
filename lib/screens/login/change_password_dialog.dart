@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/session_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../repositories/auth_repository.dart';
 
@@ -27,6 +28,8 @@ class ChangePasswordDialog extends ConsumerStatefulWidget {
 }
 
 class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
+  AppSemanticColors get sem => context.sem;
+
   final _currentPasswordController = TextEditingController();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -173,22 +176,22 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
           SnackBar(
             content: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.check_circle_outline,
-                  color: AppColors.statusSuccessText,
+                  color: sem.success.fg,
                   size: 18.0,
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Text(
                   'Password Changed',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.statusSuccessText,
+                    color: sem.success.fg,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
             ),
-            backgroundColor: AppColors.statusSuccessBg,
+            backgroundColor: sem.success.bg,
             duration: const Duration(seconds: 4),
             behavior: SnackBarBehavior.floating,
           ),
@@ -214,9 +217,9 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
       child: Container(
         width: 440.0,
         decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
           boxShadow: const [
             BoxShadow(
               color: Color(0x1F000000),
@@ -239,23 +242,21 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.lock_reset_rounded,
                     size: 22.0,
-                    color: AppColors.brandPrimary,
+                    color: sem.brandPrimary,
                   ),
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: Text(
                       'Change Operator Password',
-                      style: AppTypography.h2.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
+                      style: AppTypography.h2.copyWith(color: sem.textPrimary),
                     ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close, size: 20.0),
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                     tooltip: 'Close',
                     onPressed: _isLoading
                         ? null
@@ -264,7 +265,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                 ],
               ),
             ),
-            const Divider(color: AppColors.borderDefault),
+            Divider(color: sem.borderSubtle),
 
             // Form Body
             Padding(
@@ -278,24 +279,24 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                       padding: const EdgeInsets.all(AppSpacing.sm),
                       margin: const EdgeInsets.only(bottom: AppSpacing.md),
                       decoration: BoxDecoration(
-                        color: AppColors.statusErrorBg,
-                        border: Border.all(color: AppColors.statusErrorBorder),
+                        color: sem.danger.bg,
+                        border: Border.all(color: sem.danger.border),
                         borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.error_outline,
                             size: 16.0,
-                            color: AppColors.statusErrorText,
+                            color: sem.danger.fg,
                           ),
                           const SizedBox(width: AppSpacing.xs),
                           Expanded(
                             child: Text(
                               _errorMessage!,
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.statusErrorText,
+                                color: sem.danger.fg,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -309,7 +310,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                   Text(
                     'Operator Account',
                     style: AppTypography.label.copyWith(
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xxs),
@@ -320,23 +321,23 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                     ),
                     alignment: Alignment.centerLeft,
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceSubtle,
+                      color: sem.surfaceSunken,
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      border: Border.all(color: AppColors.borderDefault),
+                      border: Border.all(color: sem.borderSubtle),
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.person_outline,
                           size: 18.0,
-                          color: AppColors.textMuted,
+                          color: sem.textMuted,
                         ),
                         const SizedBox(width: AppSpacing.xs),
                         Expanded(
                           child: Text(
                             effectiveUsername,
                             style: AppTypography.body.copyWith(
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                               fontWeight: FontWeight.w500,
                             ),
                             overflow: TextOverflow.ellipsis,
@@ -348,14 +349,14 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                             vertical: 2.0,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.borderDefault,
+                            color: sem.borderSubtle,
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Text(
                             'Read-only',
                             style: AppTypography.bodySmall.copyWith(
                               fontSize: 10.0,
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                           ),
                         ),
@@ -368,7 +369,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                   Text(
                     'Current Password *',
                     style: AppTypography.label.copyWith(
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xxs),
@@ -380,35 +381,31 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                       obscureText: _obscureCurrent,
                       enabled: !_isLoading,
                       style: AppTypography.body.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                       decoration: InputDecoration(
                         hintText: 'Enter existing password',
                         hintStyle: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textMuted,
+                          color: sem.textMuted,
                         ),
                         filled: true,
-                        fillColor: AppColors.surfaceRaised,
+                        fillColor: sem.surfaceCard,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.sm,
                           vertical: 8.0,
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderFocus,
+                          borderSide: BorderSide(
+                            color: sem.borderStrong,
                             width: 1.5,
                           ),
                         ),
@@ -418,7 +415,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                                 ? Icons.visibility_outlined
                                 : Icons.visibility_off_outlined,
                             size: 18.0,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                           onPressed: () {
                             setState(() => _obscureCurrent = !_obscureCurrent);
@@ -433,7 +430,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                   Text(
                     'New Password *',
                     style: AppTypography.label.copyWith(
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xxs),
@@ -445,35 +442,31 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                       obscureText: _obscureNew,
                       enabled: !_isLoading,
                       style: AppTypography.body.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                       decoration: InputDecoration(
                         hintText: 'Enter new password',
                         hintStyle: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textMuted,
+                          color: sem.textMuted,
                         ),
                         filled: true,
-                        fillColor: AppColors.surfaceRaised,
+                        fillColor: sem.surfaceCard,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.sm,
                           vertical: 8.0,
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderFocus,
+                          borderSide: BorderSide(
+                            color: sem.borderStrong,
                             width: 1.5,
                           ),
                         ),
@@ -483,7 +476,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                                 ? Icons.visibility_outlined
                                 : Icons.visibility_off_outlined,
                             size: 18.0,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                           onPressed: () {
                             setState(() => _obscureNew = !_obscureNew);
@@ -496,7 +489,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                   Text(
                     'Minimum 8 characters',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textMuted,
+                      color: sem.textMuted,
                       fontSize: 11.0,
                     ),
                   ),
@@ -506,7 +499,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                   Text(
                     'Confirm New Password *',
                     style: AppTypography.label.copyWith(
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xxs),
@@ -519,35 +512,31 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                       enabled: !_isLoading,
                       onSubmitted: (_) => _handleSubmit(),
                       style: AppTypography.body.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                       decoration: InputDecoration(
                         hintText: 'Confirm new password',
                         hintStyle: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textMuted,
+                          color: sem.textMuted,
                         ),
                         filled: true,
-                        fillColor: AppColors.surfaceRaised,
+                        fillColor: sem.surfaceCard,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.sm,
                           vertical: 8.0,
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderFocus,
+                          borderSide: BorderSide(
+                            color: sem.borderStrong,
                             width: 1.5,
                           ),
                         ),
@@ -557,7 +546,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                                 ? Icons.visibility_outlined
                                 : Icons.visibility_off_outlined,
                             size: 18.0,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                           onPressed: () {
                             setState(() => _obscureConfirm = !_obscureConfirm);
@@ -577,10 +566,8 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                             ? null
                             : () => Navigator.of(context).pop(false),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.textPrimary,
-                          side: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          foregroundColor: sem.textPrimary,
+                          side: BorderSide(color: sem.borderSubtle),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
                           ),
@@ -595,8 +582,8 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                       ElevatedButton(
                         onPressed: _isLoading ? null : _handleSubmit,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.brandPrimary,
-                          foregroundColor: AppColors.surfaceRaised,
+                          backgroundColor: sem.brandPrimary,
+                          foregroundColor: sem.surfaceCard,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
@@ -607,20 +594,20 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                           ),
                         ),
                         child: _isLoading
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 16.0,
                                 height: 16.0,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2.0,
                                   valueColor: AlwaysStoppedAnimation<Color>(
-                                    AppColors.surfaceRaised,
+                                    sem.surfaceCard,
                                   ),
                                 ),
                               )
                             : Text(
                                 'Update Password',
                                 style: AppTypography.label.copyWith(
-                                  color: AppColors.surfaceRaised,
+                                  color: sem.surfaceCard,
                                 ),
                               ),
                       ),

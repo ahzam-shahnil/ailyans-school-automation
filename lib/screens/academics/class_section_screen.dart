@@ -7,6 +7,7 @@ import '../../core/providers/class_section_provider.dart';
 import '../../core/providers/session_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
 import '../../core/providers/student_list_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../widgets/mobile/mobile_kpi_card.dart';
@@ -22,6 +23,8 @@ class ClassSectionScreen extends ConsumerStatefulWidget {
 }
 
 class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
+  AppSemanticColors get sem => context.sem;
+
   final TextEditingController _classNameCtrl = TextEditingController();
   final TextEditingController _secNameCtrl = TextEditingController();
   final TextEditingController _roomCtrl = TextEditingController();
@@ -205,8 +208,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.statusErrorText,
-              foregroundColor: Colors.white,
+              backgroundColor: sem.danger.fg,
+              foregroundColor: sem.onBrand,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Delete'),
@@ -318,7 +321,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
       child: Focus(
         autofocus: true,
         child: Container(
-          color: AppColors.surface,
+          color: sem.surfaceCanvas,
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -373,7 +376,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
     ClassSectionNotifier notifier,
   ) {
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      backgroundColor: sem.surfaceCanvas,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -422,11 +425,9 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(
-          color: AppColors.accentStudents.withValues(alpha: 0.5),
-        ),
+        border: Border.all(color: sem.brandPrimary.withValues(alpha: 0.5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -435,7 +436,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
             state.isNewClassMode ? 'New Class' : 'Edit Class',
             style: AppTypography.h3.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -448,16 +449,10 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
             child: TextField(
               controller: _classNameCtrl,
               autofocus: true,
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.textPrimary,
-              ),
+              style: TextStyle(fontSize: 13, color: sem.textPrimary),
               decoration: InputDecoration(
                 hintText: 'e.g. Class 10, Play Group',
-                hintStyle: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textMuted,
-                ),
+                hintStyle: TextStyle(fontSize: 13, color: sem.textMuted),
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -465,11 +460,11 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
               ),
             ),
@@ -499,8 +494,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.accentStudents,
-                      foregroundColor: AppColors.textOnPrimary,
+                      backgroundColor: sem.brandPrimary,
+                      foregroundColor: sem.onBrand,
                     ),
                   ),
                 ),
@@ -534,7 +529,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                 'Class & Section Management',
                 style: AppTypography.h2.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -545,9 +540,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
         const SizedBox(height: 2),
         Text(
           'Maintain academic classes and their section cohorts.',
-          style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
@@ -557,16 +550,16 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.statusInfoBg,
+                color: sem.info.bg,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Text(
                 '#${state.selectedClassId ?? "none"}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'monospace',
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.statusInfoText,
+                  color: sem.info.fg,
                 ),
               ),
             ),
@@ -604,8 +597,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
             label: 'TOTAL CLASSES',
             value: '${state.classes.length}',
             icon: Icons.class_outlined,
-            accentColor: AppColors.accentStudents,
-            accentSoftBg: AppColors.accentStudentsSoftBg,
+            accentColor: sem.brandPrimary,
+            accentSoftBg: sem.brandSoft,
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
@@ -614,8 +607,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
             label: 'TOTAL SECTIONS',
             value: '${state.sections.length}',
             icon: Icons.groups_outlined,
-            accentColor: AppColors.accentStudents,
-            accentSoftBg: AppColors.accentStudentsSoftBg,
+            accentColor: sem.brandPrimary,
+            accentSoftBg: sem.brandSoft,
           ),
         ),
       ],
@@ -629,7 +622,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
         fontWeight: FontWeight.w700,
         fontSize: 11,
         letterSpacing: 0.5,
-        color: AppColors.textMuted,
+        color: sem.textMuted,
       ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
@@ -652,9 +645,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
             child: Text(
               'No classes configured yet.',
               textAlign: TextAlign.center,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
             ),
           )
         else
@@ -668,13 +659,11 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
             return Card(
               margin: const EdgeInsets.only(bottom: AppSpacing.xs),
               clipBehavior: Clip.antiAlias,
-              color: isSelected ? AppColors.accentStudentsSoftBg : null,
+              color: isSelected ? sem.brandSoft : null,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.lg),
                 side: BorderSide(
-                  color: isSelected
-                      ? AppColors.accentStudents
-                      : AppColors.borderDefault,
+                  color: isSelected ? sem.brandPrimary : sem.borderSubtle,
                   width: isSelected ? 1.4 : 1.0,
                 ),
               ),
@@ -689,9 +678,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                     children: [
                       Container(
                         width: 3.5,
-                        color: isSelected
-                            ? AppColors.accentStudents
-                            : AppColors.borderDefault,
+                        color: isSelected ? sem.brandPrimary : sem.borderSubtle,
                       ),
                       Expanded(
                         child: Padding(
@@ -704,8 +691,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: isSelected
-                                      ? AppColors.accentStudents
-                                      : AppColors.textMuted,
+                                      ? sem.brandPrimary
+                                      : sem.textMuted,
                                 ),
                               ),
                               const SizedBox(width: AppSpacing.xs),
@@ -715,8 +702,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                   style: AppTypography.body.copyWith(
                                     fontWeight: FontWeight.w600,
                                     color: isSelected
-                                        ? AppColors.accentStudents
-                                        : AppColors.textPrimary,
+                                        ? sem.brandPrimary
+                                        : sem.textPrimary,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -781,9 +768,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
             child: Text(
               'Select a class above to view and manage sections.',
               textAlign: TextAlign.center,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
             ),
           )
         else if (state.sections.isEmpty)
@@ -792,9 +777,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
             child: Text(
               'No sections in ${state.selectedClassName}. Use + Add Section below.',
               textAlign: TextAlign.center,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
             ),
           )
         else
@@ -811,15 +794,15 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.lg),
-                side: const BorderSide(color: AppColors.borderDefault),
+                side: BorderSide(color: sem.borderSubtle),
               ),
               child: IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(
+                    SizedBox(
                       width: 3.5,
-                      child: ColoredBox(color: AppColors.accentStudents),
+                      child: ColoredBox(color: sem.brandPrimary),
                     ),
                     Expanded(
                       child: Padding(
@@ -834,7 +817,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                   style: AppTypography.monospace.copyWith(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.textMuted,
+                                    color: sem.textMuted,
                                   ),
                                 ),
                                 const SizedBox(width: AppSpacing.xs),
@@ -843,7 +826,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                     secName,
                                     style: AppTypography.body.copyWith(
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.textPrimary,
+                                      color: sem.textPrimary,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -865,7 +848,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                               'Room $room',
                               style: AppTypography.monospace.copyWith(
                                 fontSize: 12,
-                                color: AppColors.textSecondary,
+                                color: sem.textSecondary,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -878,8 +861,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                     'Teacher: $teacher',
                                     style: AppTypography.bodySmall.copyWith(
                                       color: teacher == 'Not assigned'
-                                          ? AppColors.textMuted
-                                          : AppColors.textSecondary,
+                                          ? sem.textMuted
+                                          : sem.textSecondary,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -895,8 +878,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                     'Proctor: $proctor',
                                     style: AppTypography.bodySmall.copyWith(
                                       color: proctor == 'Not assigned'
-                                          ? AppColors.textMuted
-                                          : AppColors.textSecondary,
+                                          ? sem.textMuted
+                                          : sem.textSecondary,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -931,16 +914,16 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                     child: OutlinedButton.icon(
                                       onPressed: () =>
                                           _handleDeleteSection(secId),
-                                      icon: const Icon(
+                                      icon: Icon(
                                         Icons.delete_outline,
                                         size: 16,
-                                        color: AppColors.statusErrorText,
+                                        color: sem.danger.fg,
                                       ),
-                                      label: const Text(
+                                      label: Text(
                                         'Delete',
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: AppColors.statusErrorText,
+                                          color: sem.danger.fg,
                                         ),
                                       ),
                                     ),
@@ -963,9 +946,9 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
 
   Widget _buildMobileStickyBar(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       padding: EdgeInsets.fromLTRB(
         AppSpacing.sm,
@@ -1002,8 +985,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.accentStudents,
-                  foregroundColor: AppColors.textOnPrimary,
+                  backgroundColor: sem.brandPrimary,
+                  foregroundColor: sem.onBrand,
                 ),
               ),
             ),
@@ -1032,7 +1015,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
             'Classes & Sections',
             style: AppTypography.h2.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
             ),
           ),
           const SizedBox(width: 12),
@@ -1041,16 +1024,16 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.statusInfoBg,
+              color: sem.info.bg,
               borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Text(
               '#${state.selectedClassId ?? "none"}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'monospace',
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: AppColors.statusInfoText,
+                color: sem.info.fg,
               ),
             ),
           ),
@@ -1060,15 +1043,15 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.statusSuccessBg,
+              color: sem.success.bg,
               borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Text(
               '${state.classes.length} Classes',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppColors.statusSuccessText,
+                color: sem.success.fg,
               ),
             ),
           ),
@@ -1078,15 +1061,15 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.statusWarningBg,
+                color: sem.warning.bg,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
-              child: const Text(
+              child: Text(
                 'Read-only',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.statusWarningText,
+                  color: sem.warning.fg,
                 ),
               ),
             ),
@@ -1125,9 +1108,9 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: const BorderSide(color: AppColors.borderDefault),
+        side: BorderSide(color: sem.borderSubtle),
       ),
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1141,7 +1124,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                     'ACADEMIC CLASSES',
                     style: AppTypography.bodySmall.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textMuted,
+                      color: sem.textMuted,
                       letterSpacing: 0.5,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -1165,7 +1148,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppColors.borderSubtle),
+          Divider(height: 1, color: sem.borderSubtle),
 
           // Form row for Class Name
           Padding(
@@ -1184,36 +1167,26 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                   child: TextField(
                     controller: _classNameCtrl,
                     readOnly: !state.isClassEditMode,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textPrimary,
-                    ),
+                    style: TextStyle(fontSize: 13, color: sem.textPrimary),
                     decoration: InputDecoration(
                       isDense: true,
                       hintText: 'e.g. Class 10, Play Group',
-                      hintStyle: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textMuted,
-                      ),
+                      hintStyle: TextStyle(fontSize: 13, color: sem.textMuted),
                       filled: !state.isClassEditMode,
                       fillColor: state.isClassEditMode
                           ? Colors.transparent
-                          : AppColors.surfaceSubtle,
+                          : sem.surfaceSunken,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 8,
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
-                        borderSide: const BorderSide(
-                          color: AppColors.borderDefault,
-                        ),
+                        borderSide: BorderSide(color: sem.borderSubtle),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
-                        borderSide: const BorderSide(
-                          color: AppColors.borderDefault,
-                        ),
+                        borderSide: BorderSide(color: sem.borderSubtle),
                       ),
                     ),
                   ),
@@ -1268,7 +1241,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppColors.borderSubtle),
+          Divider(height: 1, color: sem.borderSubtle),
 
           // Scrollable Class list
           Expanded(
@@ -1295,17 +1268,17 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                     child: Container(
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.brandPrimary.withValues(alpha: 0.08)
+                            ? sem.brandPrimary.withValues(alpha: 0.08)
                             : Colors.transparent,
                         border: Border(
                           left: BorderSide(
                             color: isSelected
-                                ? AppColors.brandPrimary
+                                ? sem.brandPrimary
                                 : Colors.transparent,
                             width: 3,
                           ),
-                          bottom: const BorderSide(
-                            color: AppColors.borderSubtle,
+                          bottom: BorderSide(
+                            color: sem.borderSubtle,
                             width: 0.5,
                           ),
                         ),
@@ -1319,16 +1292,16 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                             alignment: Alignment.center,
                             padding: const EdgeInsets.symmetric(vertical: 2),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceSubtle,
+                              color: sem.surfaceSunken,
                               borderRadius: BorderRadius.circular(AppRadius.sm),
                             ),
                             child: Text(
                               '#$cid',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: 'monospace',
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textMuted,
+                                color: sem.textMuted,
                               ),
                             ),
                           ),
@@ -1343,8 +1316,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                     ? FontWeight.w700
                                     : FontWeight.w500,
                                 color: isSelected
-                                    ? AppColors.brandPrimary
-                                    : AppColors.textPrimary,
+                                    ? sem.brandPrimary
+                                    : sem.textPrimary,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1358,15 +1331,15 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.statusInfoBg,
+                              color: sem.info.bg,
                               borderRadius: BorderRadius.circular(AppRadius.sm),
                             ),
                             child: Text(
                               '$secCount Sec',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.statusInfoText,
+                                color: sem.info.fg,
                               ),
                             ),
                           ),
@@ -1397,9 +1370,9 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: const BorderSide(color: AppColors.borderDefault),
+        side: BorderSide(color: sem.borderSubtle),
       ),
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1414,7 +1387,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                         ? 'Sections for: ${state.selectedClassName} (ID: #${state.selectedClassId})'
                         : 'Select a class to manage sections',
                     style: AppTypography.h3.copyWith(
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -1442,7 +1415,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppColors.borderSubtle),
+          Divider(height: 1, color: sem.borderSubtle),
 
           // Table or Empty state
           Expanded(
@@ -1493,8 +1466,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                               final isEven = index % 2 == 0;
                               return Container(
                                 color: isEven
-                                    ? AppColors.surfaceRaised
-                                    : AppColors.surface,
+                                    ? sem.surfaceCard
+                                    : sem.surfaceCanvas,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 12,
                                 ),
@@ -1506,10 +1479,10 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                         '#$secId',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontFamily: 'monospace',
                                           fontSize: 12,
-                                          color: AppColors.textMuted,
+                                          color: sem.textMuted,
                                         ),
                                       ),
                                     ),
@@ -1521,7 +1494,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                         overflow: TextOverflow.ellipsis,
                                         style: AppTypography.body.copyWith(
                                           fontWeight: FontWeight.w600,
-                                          color: AppColors.textPrimary,
+                                          color: sem.textPrimary,
                                         ),
                                       ),
                                     ),
@@ -1531,8 +1504,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                         teacher,
                                         style: AppTypography.bodySmall.copyWith(
                                           color: teacher == 'Not assigned'
-                                              ? AppColors.textMuted
-                                              : AppColors.textSecondary,
+                                              ? sem.textMuted
+                                              : sem.textSecondary,
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -1543,8 +1516,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                         proctor,
                                         style: AppTypography.bodySmall.copyWith(
                                           color: proctor == 'Not assigned'
-                                              ? AppColors.textMuted
-                                              : AppColors.textSecondary,
+                                              ? sem.textMuted
+                                              : sem.textSecondary,
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -1554,7 +1527,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                       child: Text(
                                         room,
                                         style: AppTypography.bodySmall.copyWith(
-                                          color: AppColors.textMuted,
+                                          color: sem.textMuted,
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -1569,8 +1542,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                           ),
                                           decoration: BoxDecoration(
                                             color: enrolled > 0
-                                                ? AppColors.statusSuccessBg
-                                                : AppColors.surfaceSubtle,
+                                                ? sem.success.bg
+                                                : sem.surfaceSunken,
                                             borderRadius: BorderRadius.circular(
                                               AppRadius.sm,
                                             ),
@@ -1583,8 +1556,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                               fontSize: 11,
                                               fontWeight: FontWeight.w600,
                                               color: enrolled > 0
-                                                  ? AppColors.statusSuccessText
-                                                  : AppColors.textMuted,
+                                                  ? sem.success.fg
+                                                  : sem.textMuted,
                                             ),
                                           ),
                                         ),
@@ -1627,10 +1600,10 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                               padding: EdgeInsets.zero,
                                               minimumSize: const Size(32, 32),
                                             ),
-                                            icon: const Icon(
+                                            icon: Icon(
                                               Icons.delete_outline,
                                               size: 16,
-                                              color: AppColors.statusErrorText,
+                                              color: sem.danger.fg,
                                             ),
                                             tooltip: 'Delete section',
                                             splashRadius: 16,
@@ -1663,11 +1636,11 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
   Widget _buildSectionTableHeader() {
     return Container(
       height: 36,
-      color: AppColors.surfaceSubtle,
+      color: sem.surfaceSunken,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: [
-          const Expanded(
+          Expanded(
             flex: 2,
             child: Text(
               '#ID',
@@ -1676,11 +1649,11 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
               ),
             ),
           ),
-          const Expanded(
+          Expanded(
             flex: 2,
             child: Text(
               'Sec',
@@ -1689,7 +1662,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
               ),
             ),
           ),
@@ -1701,7 +1674,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
               overflow: TextOverflow.ellipsis,
               style: AppTypography.bodySmall.copyWith(
                 fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
               ),
             ),
           ),
@@ -1713,11 +1686,11 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
               overflow: TextOverflow.ellipsis,
               style: AppTypography.bodySmall.copyWith(
                 fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
               ),
             ),
           ),
-          const Expanded(
+          Expanded(
             flex: 3,
             child: Text(
               'Room',
@@ -1726,11 +1699,11 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
               ),
             ),
           ),
-          const Expanded(
+          Expanded(
             flex: 3,
             child: Center(
               child: Text(
@@ -1740,12 +1713,12 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
             ),
           ),
-          const SizedBox(
+          SizedBox(
             width: 72,
             child: Align(
               alignment: Alignment.centerRight,
@@ -1754,7 +1727,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
             ),
@@ -1814,7 +1787,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                             : 'Edit Section',
                         style: AppTypography.h3.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                         ),
                       ),
                     ),
@@ -1828,7 +1801,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Divider(height: 1, color: AppColors.borderSubtle),
+                Divider(height: 1, color: sem.borderSubtle),
                 const SizedBox(height: 12),
 
                 // Inline Error Banner in Dialog
@@ -1850,9 +1823,9 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                           child: TextField(
                             controller: _secNameCtrl,
                             autofocus: true,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                             decoration: InputDecoration(
                               hintText: 'e.g. A, B, Green',
@@ -1865,9 +1838,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.md,
                                 ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
+                                borderSide: BorderSide(color: sem.borderSubtle),
                               ),
                             ),
                             onChanged: notifier.setEditingSecName,
@@ -1885,9 +1856,9 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                             isExpanded: true,
                             isDense: true,
                             menuMaxHeight: 400,
-                            dropdownColor: AppColors.surfaceRaised,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
+                            dropdownColor: sem.surfaceCard,
+                            style: TextStyle(
+                              color: sem.textPrimary,
                               fontSize: 13,
                             ),
                             decoration: InputDecoration(
@@ -1900,18 +1871,16 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.md,
                                 ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
+                                borderSide: BorderSide(color: sem.borderSubtle),
                               ),
                             ),
                             items: [
-                              const DropdownMenuItem<int?>(
+                              DropdownMenuItem<int?>(
                                 value: null,
                                 child: Text(
                                   'Not assigned',
                                   style: TextStyle(
-                                    color: AppColors.textPrimary,
+                                    color: sem.textPrimary,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -1922,8 +1891,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                   value: currentTeacherId,
                                   child: Text(
                                     '${nonTeacherRecord['TName']} (${nonTeacherRecord['TCat']}) - current assignment',
-                                    style: const TextStyle(
-                                      color: AppColors.statusWarningText,
+                                    style: TextStyle(
+                                      color: sem.warning.fg,
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -1937,8 +1906,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                   value: tid,
                                   child: Text(
                                     tname,
-                                    style: const TextStyle(
-                                      color: AppColors.textPrimary,
+                                    style: TextStyle(
+                                      color: sem.textPrimary,
                                       fontSize: 13,
                                     ),
                                   ),
@@ -1960,9 +1929,9 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                             isExpanded: true,
                             isDense: true,
                             menuMaxHeight: 400,
-                            dropdownColor: AppColors.surfaceRaised,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
+                            dropdownColor: sem.surfaceCard,
+                            style: TextStyle(
+                              color: sem.textPrimary,
                               fontSize: 13,
                             ),
                             decoration: InputDecoration(
@@ -1975,18 +1944,16 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.md,
                                 ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
+                                borderSide: BorderSide(color: sem.borderSubtle),
                               ),
                             ),
                             items: [
-                              const DropdownMenuItem<int?>(
+                              DropdownMenuItem<int?>(
                                 value: null,
                                 child: Text(
                                   'Not assigned',
                                   style: TextStyle(
-                                    color: AppColors.textPrimary,
+                                    color: sem.textPrimary,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -2000,8 +1967,8 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                   value: tid,
                                   child: Text(
                                     '$tname ($tcat)',
-                                    style: const TextStyle(
-                                      color: AppColors.textPrimary,
+                                    style: TextStyle(
+                                      color: sem.textPrimary,
                                       fontSize: 13,
                                     ),
                                   ),
@@ -2019,9 +1986,9 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                           height: 40,
                           child: TextField(
                             controller: _roomCtrl,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                             decoration: InputDecoration(
                               hintText: 'e.g. 101, Main Hall, Science Lab',
@@ -2034,9 +2001,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.md,
                                 ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
+                                borderSide: BorderSide(color: sem.borderSubtle),
                               ),
                             ),
                             onChanged: notifier.setEditingRoomNo,
@@ -2051,9 +2016,9 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                           maxLines: null,
                           minLines: 2,
                           maxLength: 255,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: AppColors.textPrimary,
+                            color: sem.textPrimary,
                           ),
                           decoration: InputDecoration(
                             hintText: 'Optional section notes...',
@@ -2061,9 +2026,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                             contentPadding: const EdgeInsets.all(10),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(AppRadius.md),
-                              borderSide: const BorderSide(
-                                color: AppColors.borderDefault,
-                              ),
+                              borderSide: BorderSide(color: sem.borderSubtle),
                             ),
                           ),
                           onChanged: notifier.setEditingSecRemarks,
@@ -2073,7 +2036,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Divider(height: 1, color: AppColors.borderSubtle),
+                Divider(height: 1, color: sem.borderSubtle),
                 const SizedBox(height: 12),
 
                 // Dialog Actions
@@ -2119,7 +2082,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
     return Text(
       text,
       style: AppTypography.bodySmall.copyWith(
-        color: AppColors.textSecondary,
+        color: sem.textSecondary,
         fontWeight: FontWeight.w600,
         fontSize: 12,
       ),
@@ -2137,11 +2100,11 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 48, color: AppColors.textMuted),
+            Icon(icon, size: 48, color: sem.textMuted),
             const SizedBox(height: 12),
             Text(
               message,
-              style: AppTypography.body.copyWith(color: AppColors.textMuted),
+              style: AppTypography.body.copyWith(color: sem.textMuted),
               textAlign: TextAlign.center,
             ),
             if (action != null) ...[const SizedBox(height: 12), action],
@@ -2156,25 +2119,19 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
       height: 34,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: AppColors.statusErrorBg,
+        color: sem.danger.bg,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: AppColors.statusErrorText.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: sem.danger.fg.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline,
-            size: 16,
-            color: AppColors.statusErrorText,
-          ),
+          Icon(Icons.error_outline, size: 16, color: sem.danger.fg),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
-                color: AppColors.statusErrorText,
+              style: TextStyle(
+                color: sem.danger.fg,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -2183,11 +2140,7 @@ class _ClassSectionScreenState extends ConsumerState<ClassSectionScreen> {
             ),
           ),
           IconButton(
-            icon: const Icon(
-              Icons.close,
-              size: 16,
-              color: AppColors.statusErrorText,
-            ),
+            icon: Icon(Icons.close, size: 16, color: sem.danger.fg),
             splashRadius: 12,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),

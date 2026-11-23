@@ -39,6 +39,7 @@ import '../providers/license_provider.dart';
 import '../providers/session_provider.dart';
 import '../providers/shell_metadata_provider.dart';
 import '../providers/tenant_provider.dart';
+import '../theme/app_semantic_colors.dart';
 import '../theme/app_theme_tokens.dart';
 import '../utils/tenant_storage.dart';
 
@@ -619,8 +620,9 @@ class _GenericShellPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     return Container(
-      color: AppColors.surface,
+      color: sem.surfaceCanvas,
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Center(
         child: Column(
@@ -628,14 +630,12 @@ class _GenericShellPlaceholder extends StatelessWidget {
           children: [
             Text(
               title,
-              style: AppTypography.h1.copyWith(color: AppColors.textPrimary),
+              style: AppTypography.h1.copyWith(color: sem.textPrimary),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               'Route: $route',
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
             ),
             const SizedBox(height: AppSpacing.md),
             ElevatedButton(
@@ -658,6 +658,7 @@ class SplashScreen extends ConsumerStatefulWidget {
 }
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
+  AppSemanticColors get sem => context.sem;
   @override
   void initState() {
     super.initState();
@@ -675,7 +676,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: sem.surfaceCanvas,
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -684,17 +685,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
               TenantStorage.resolveSplashTitle(
                 ref.watch(shellMetadataProvider).valueOrNull,
               ),
-              style: AppTypography.h1.copyWith(color: AppColors.brandPrimary),
+              style: AppTypography.h1.copyWith(color: sem.brandPrimary),
             ),
             const SizedBox(height: AppSpacing.md),
-            const SizedBox(
+            SizedBox(
               width: 32,
               height: 32,
               child: CircularProgressIndicator(
                 strokeWidth: 3.0,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  AppColors.brandPrimary,
-                ),
+                valueColor: AlwaysStoppedAnimation<Color>(sem.brandPrimary),
               ),
             ),
           ],

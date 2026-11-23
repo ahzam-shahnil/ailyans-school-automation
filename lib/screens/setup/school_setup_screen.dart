@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/config/build_config.dart';
 import '../../core/db/database.dart';
 import '../../core/providers/tenant_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 
 /// G-10 Shot 3: two-step first-launch school setup wizard for the ByteWave
@@ -20,6 +21,8 @@ class SchoolSetupScreen extends ConsumerStatefulWidget {
 }
 
 class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
+  AppSemanticColors get sem => context.sem;
+
   // G-10 Shot 3: wizard step (0 = School Details, 1 = Admin Credentials).
   int _currentStep = 0;
 
@@ -353,9 +356,9 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -363,7 +366,7 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
           Text(
             label,
             style: AppTypography.label.copyWith(
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
               fontSize: 11,
             ),
           ),
@@ -374,9 +377,7 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
             obscureText: obscureText,
             autocorrect: false,
             enableSuggestions: !obscureText,
-            style: AppTypography.body.copyWith(
-              color: AppColors.textPrimary,
-            ),
+            style: AppTypography.body.copyWith(color: sem.textPrimary),
             decoration: InputDecoration(
               isDense: true,
               border: InputBorder.none,
@@ -404,10 +405,10 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
             width: 80,
             height: 80,
             decoration: BoxDecoration(
-              color: AppColors.brandPrimary,
+              color: sem.brandPrimary,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Icon(Icons.waves, color: Colors.white, size: 40),
+            child: Icon(Icons.waves, color: sem.onBrand, size: 40),
           ),
         ),
       ),
@@ -421,10 +422,7 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
     if (!_adminCheckComplete || _existingAdmins.isEmpty) {
       return const SizedBox.shrink();
     }
-    final names = _existingAdmins
-        .take(3)
-        .map((a) => a.name)
-        .join(', ');
+    final names = _existingAdmins.take(3).map((a) => a.name).join(', ');
     final message =
         'Existing admin account${_existingAdmins.length > 1 ? 's' : ''} '
         'detected: $names'
@@ -432,9 +430,9 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.statusInfoBg,
+        color: sem.info.bg,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.statusInfoBorder),
+        border: Border.all(color: sem.info.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -442,17 +440,13 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.info_outline,
-                size: 18,
-                color: AppColors.statusInfoText,
-              ),
+              Icon(Icons.info_outline, size: 18, color: sem.info.fg),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   message,
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.statusInfoText,
+                    color: sem.info.fg,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -467,9 +461,9 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
               key: const Key('skip_admin_creation_btn'),
               onPressed: _submitting ? null : _handleSkipWithExistingAccount,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.statusInfoBg,
-                foregroundColor: AppColors.statusInfoText,
-                side: const BorderSide(color: AppColors.statusInfoBorder),
+                backgroundColor: sem.info.bg,
+                foregroundColor: sem.info.fg,
+                side: BorderSide(color: sem.info.border),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
@@ -494,15 +488,13 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
         Text(
           'Welcome to ByteWave School Manager',
           textAlign: TextAlign.center,
-          style: AppTypography.h2.copyWith(color: AppColors.textPrimary),
+          style: AppTypography.h2.copyWith(color: sem.textPrimary),
         ),
         const SizedBox(height: 6),
         Text(
           'Set up your school to get started.',
           textAlign: TextAlign.center,
-          style: AppTypography.body.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: AppTypography.body.copyWith(color: sem.textSecondary),
         ),
         const SizedBox(height: 24),
         _buildExistingAdminBanner(),
@@ -531,7 +523,7 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
             _error!,
             textAlign: TextAlign.center,
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.statusErrorText,
+              color: sem.danger.fg,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -550,7 +542,7 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
               key: const Key('restore_school_from_cloud_btn'),
               onPressed: _submitting ? null : _handleRestoreFromCloud,
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.statusInfoText,
+                foregroundColor: sem.info.fg,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
@@ -575,23 +567,18 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
         Text(
           'Create Admin Account',
           textAlign: TextAlign.center,
-          style: AppTypography.h2.copyWith(color: AppColors.textPrimary),
+          style: AppTypography.h2.copyWith(color: sem.textPrimary),
         ),
         const SizedBox(height: 6),
         Text(
           'You will use these credentials to log in.',
           textAlign: TextAlign.center,
-          style: AppTypography.body.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: AppTypography.body.copyWith(color: sem.textSecondary),
         ),
         const SizedBox(height: 24),
         _buildExistingAdminBanner(),
         const SizedBox(height: 12),
-        _buildFieldCard(
-          label: 'Admin Username',
-          controller: _usernameCtrl,
-        ),
+        _buildFieldCard(label: 'Admin Username', controller: _usernameCtrl),
         const SizedBox(height: 12),
         _buildFieldCard(
           label: 'Password (min 8 characters)',
@@ -603,7 +590,7 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
             icon: Icon(
               _obscurePassword ? Icons.visibility_off : Icons.visibility,
               size: 18,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
             onPressed: () =>
                 setState(() => _obscurePassword = !_obscurePassword),
@@ -621,7 +608,7 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
             icon: Icon(
               _obscurePin ? Icons.visibility_off : Icons.visibility,
               size: 18,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
             onPressed: () => setState(() => _obscurePin = !_obscurePin),
           ),
@@ -639,7 +626,7 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
             _error!,
             textAlign: TextAlign.center,
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.statusErrorText,
+              color: sem.danger.fg,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -651,8 +638,8 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
           child: ElevatedButton(
             onPressed: _submitting ? null : _onCreateSchool,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandPrimary,
-              foregroundColor: Colors.white,
+              backgroundColor: sem.brandPrimary,
+              foregroundColor: sem.onBrand,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
@@ -684,7 +671,7 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
                     _error = null;
                   }),
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.textSecondary,
+              foregroundColor: sem.textSecondary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
@@ -709,8 +696,8 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.brandPrimary,
-          foregroundColor: Colors.white,
+          backgroundColor: sem.brandPrimary,
+          foregroundColor: sem.onBrand,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
@@ -726,16 +713,14 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      backgroundColor: sem.surfaceCanvas,
       body: SafeArea(
         top: false,
         bottom: false,
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
-            child: _currentStep == 0
-                ? _buildStep0School()
-                : _buildStep1Admin(),
+            child: _currentStep == 0 ? _buildStep0School() : _buildStep1Admin(),
           ),
         ),
       ),

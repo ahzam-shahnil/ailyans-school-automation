@@ -11,6 +11,7 @@ import '../../core/providers/backup_provider.dart';
 import '../../core/providers/session_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
 import '../../core/providers/tenant_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/tenant_storage.dart';
 import '../../repositories/auth_repository.dart';
@@ -27,6 +28,8 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  AppSemanticColors get sem => context.sem;
+
   final _passwordController = TextEditingController();
   final _passwordFocusNode = FocusNode();
 
@@ -210,7 +213,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final hasError = _errorMessage != null;
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: sem.surfaceCanvas,
       body: Column(
         children: [
           // Expanded canvas with centered 440px card
@@ -225,546 +228,555 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         : 440.0;
                     return Container(
                       width: cardWidth,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceRaised,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: AppColors.borderDefault),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x14000000),
-                        blurRadius: 16.0,
-                        offset: Offset(0, 4),
+                      decoration: BoxDecoration(
+                        color: sem.surfaceCard,
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        border: Border.all(color: sem.borderSubtle),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x14000000),
+                            blurRadius: 16.0,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Inner padded card content
-                      Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xl),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // 1. Header Region
-                            Center(
-                              child: Container(
-                                width: 48.0,
-                                height: 48.0,
-                                decoration: BoxDecoration(
-                                  color: AppColors.brandPrimary,
-                                  borderRadius: BorderRadius.circular(10.0),
-                                ),
-                                child: const Icon(
-                                  Icons.school_rounded,
-                                  color: AppColors.surfaceRaised,
-                                  size: 26.0,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            Text(
-                              schoolName,
-                              style: AppTypography.h1.copyWith(
-                                color: AppColors.textPrimary,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              'ByteWave School Automation',
-                              style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textMuted,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-                            const Divider(color: AppColors.borderSubtle),
-                            const SizedBox(height: AppSpacing.lg),
-
-                            // Error Banner
-                            if (hasError) ...[
-                              Container(
-                                padding: const EdgeInsets.all(AppSpacing.sm),
-                                margin: const EdgeInsets.only(
-                                  bottom: AppSpacing.md,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.statusErrorBg,
-                                  border: Border.all(
-                                    color: AppColors.statusErrorBorder,
-                                  ),
-                                  borderRadius: BorderRadius.circular(6.0),
-                                ),
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.error_outline,
-                                      size: 16.0,
-                                      color: AppColors.statusErrorText,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Inner padded card content
+                          Padding(
+                            padding: const EdgeInsets.all(AppSpacing.xl),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // 1. Header Region
+                                Center(
+                                  child: Container(
+                                    width: 48.0,
+                                    height: 48.0,
+                                    decoration: BoxDecoration(
+                                      color: sem.brandPrimary,
+                                      borderRadius: BorderRadius.circular(10.0),
                                     ),
-                                    const SizedBox(width: AppSpacing.xs),
-                                    Expanded(
-                                      child: Text(
-                                        _errorMessage!,
-                                        style: AppTypography.bodySmall.copyWith(
-                                          color: AppColors.statusErrorText,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-
-                            // 2. Form Region: Operator Account
-                            Text(
-                              'Operator Account *',
-                              style: AppTypography.label.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.xxs),
-                            SizedBox(
-                              height: 40.0,
-                              child: DropdownButtonFormField<String>(
-                                key: ValueKey(_selectedUsername),
-                                initialValue:
-                                    _usernames.contains(_selectedUsername)
-                                    ? _selectedUsername
-                                    : null,
-                                isDense: true,
-                                isExpanded: true,
-                                icon: const Icon(
-                                  Icons.arrow_drop_down,
-                                  color: AppColors.textSecondary,
-                                  size: 20.0,
-                                ),
-                                decoration: InputDecoration(
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.sm,
-                                    vertical: 8.0,
-                                  ),
-                                  filled: true,
-                                  fillColor: _isLoading
-                                      ? AppColors.surfaceSubtle
-                                      : AppColors.surfaceRaised,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.md,
-                                    ),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.borderDefault,
-                                    ),
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.md,
-                                    ),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.borderDefault,
-                                    ),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.md,
-                                    ),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.borderFocus,
-                                      width: 1.5,
+                                    child: Icon(
+                                      Icons.school_rounded,
+                                      color: sem.surfaceCard,
+                                      size: 26.0,
                                     ),
                                   ),
                                 ),
-                                hint: Text(
-                                  _isLoadingUsers
-                                      ? 'Loading operators...'
-                                      : 'Select Operator',
+                                const SizedBox(height: AppSpacing.md),
+                                Text(
+                                  schoolName,
+                                  style: AppTypography.h1.copyWith(
+                                    color: sem.textPrimary,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  'ByteWave School Automation',
                                   style: AppTypography.bodySmall.copyWith(
-                                    color: AppColors.textMuted,
+                                    color: sem.textMuted,
                                   ),
+                                  textAlign: TextAlign.center,
                                 ),
-                                items: _usernames.map((name) {
-                                  return DropdownMenuItem<String>(
-                                    value: name,
-                                    child: Text(
-                                      name,
-                                      style: AppTypography.body.copyWith(
-                                        color: AppColors.textPrimary,
+                                const SizedBox(height: AppSpacing.lg),
+                                Divider(color: sem.borderSubtle),
+                                const SizedBox(height: AppSpacing.lg),
+
+                                // Error Banner
+                                if (hasError) ...[
+                                  Container(
+                                    padding: const EdgeInsets.all(
+                                      AppSpacing.sm,
+                                    ),
+                                    margin: const EdgeInsets.only(
+                                      bottom: AppSpacing.md,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: sem.danger.bg,
+                                      border: Border.all(
+                                        color: sem.danger.border,
                                       ),
+                                      borderRadius: BorderRadius.circular(6.0),
                                     ),
-                                  );
-                                }).toList(),
-                                onChanged: _isLoading
-                                    ? null
-                                    : (val) {
-                                        setState(() {
-                                          _selectedUsername = val;
-                                          _errorMessage = null;
-                                        });
-                                      },
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-
-                            // Form Region: Password
-                            Text(
-                              'Password *',
-                              style: AppTypography.label.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.xxs),
-                            SizedBox(
-                              height: 40.0,
-                              child: TextField(
-                                controller: _passwordController,
-                                focusNode: _passwordFocusNode,
-                                obscureText: _obscurePassword,
-                                enabled: !_isLoading,
-                                onSubmitted: (_) => _handleLogin(),
-                                style: AppTypography.body.copyWith(
-                                  color: AppColors.textPrimary,
-                                ),
-                                decoration: InputDecoration(
-                                  hintText: 'Enter password',
-                                  hintStyle: AppTypography.bodySmall.copyWith(
-                                    color: AppColors.textMuted,
-                                  ),
-                                  filled: true,
-                                  fillColor: _isLoading
-                                      ? AppColors.surfaceSubtle
-                                      : AppColors.surfaceRaised,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.sm,
-                                    vertical: 8.0,
-                                  ),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.md,
-                                    ),
-                                    borderSide: BorderSide(
-                                      color: hasError
-                                          ? AppColors.statusErrorText
-                                          : AppColors.borderDefault,
-                                      width: hasError ? 1.5 : 1.0,
-                                    ),
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.md,
-                                    ),
-                                    borderSide: BorderSide(
-                                      color: hasError
-                                          ? AppColors.statusErrorText
-                                          : AppColors.borderDefault,
-                                      width: hasError ? 1.5 : 1.0,
-                                    ),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.md,
-                                    ),
-                                    borderSide: BorderSide(
-                                      color: hasError
-                                          ? AppColors.statusErrorText
-                                          : AppColors.borderFocus,
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                  suffixIcon: IconButton(
-                                    icon: Icon(
-                                      _obscurePassword
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                      size: 18.0,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                    onPressed: () {
-                                      setState(
-                                        () => _obscurePassword =
-                                            !_obscurePassword,
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ),
-                            ),
-
-                            // Caps Lock warning pill
-                            if (_isCapsLockOn) ...[
-                              const SizedBox(height: 6.0),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8.0,
-                                  vertical: 4.0,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.statusWarningBg,
-                                  border: Border.all(
-                                    color: AppColors.statusWarningBorder,
-                                  ),
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.sm,
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.keyboard_capslock_rounded,
-                                      size: 14.0,
-                                      color: AppColors.statusWarningText,
-                                    ),
-                                    const SizedBox(width: 4.0),
-                                    Text(
-                                      'Caps Lock is ON',
-                                      style: AppTypography.bodySmall.copyWith(
-                                        color: AppColors.statusWarningText,
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 11.0,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-
-                            const SizedBox(height: AppSpacing.sm),
-
-                            // Remember me checkbox
-                            InkWell(
-                              onTap: _isLoading
-                                  ? null
-                                  : () {
-                                      setState(
-                                        () => _rememberMe = !_rememberMe,
-                                      );
-                                    },
-                              borderRadius: BorderRadius.circular(AppRadius.sm),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  SizedBox(
-                                    width: 18.0,
-                                    height: 18.0,
-                                    child: Checkbox(
-                                      value: _rememberMe,
-                                      onChanged: _isLoading
-                                          ? null
-                                          : (val) {
-                                              setState(
-                                                () =>
-                                                    _rememberMe = val ?? false,
-                                              );
-                                            },
-                                      activeColor: AppColors.brandPrimary,
-                                      materialTapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                  ),
-                                  const SizedBox(width: AppSpacing.xs),
-                                  Flexible(
-                                    child: Text(
-                                      'Remember me on this device',
-                                      style: AppTypography.bodySmall.copyWith(
-                                        color: AppColors.textSecondary,
-                                      ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.error_outline,
+                                          size: 16.0,
+                                          color: sem.danger.fg,
+                                        ),
+                                        const SizedBox(width: AppSpacing.xs),
+                                        Expanded(
+                                          child: Text(
+                                            _errorMessage!,
+                                            style: AppTypography.bodySmall
+                                                .copyWith(
+                                                  color: sem.danger.fg,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
-                              ),
-                            ),
 
-                            const SizedBox(height: AppSpacing.lg),
+                                // 2. Form Region: Operator Account
+                                Text(
+                                  'Operator Account *',
+                                  style: AppTypography.label.copyWith(
+                                    color: sem.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.xxs),
+                                SizedBox(
+                                  height: 40.0,
+                                  child: DropdownButtonFormField<String>(
+                                    key: ValueKey(_selectedUsername),
+                                    initialValue:
+                                        _usernames.contains(_selectedUsername)
+                                        ? _selectedUsername
+                                        : null,
+                                    isDense: true,
+                                    isExpanded: true,
+                                    icon: Icon(
+                                      Icons.arrow_drop_down,
+                                      color: sem.textSecondary,
+                                      size: 20.0,
+                                    ),
+                                    decoration: InputDecoration(
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: AppSpacing.sm,
+                                            vertical: 8.0,
+                                          ),
+                                      filled: true,
+                                      fillColor: _isLoading
+                                          ? sem.surfaceSunken
+                                          : sem.surfaceCard,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.md,
+                                        ),
+                                        borderSide: BorderSide(
+                                          color: sem.borderSubtle,
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.md,
+                                        ),
+                                        borderSide: BorderSide(
+                                          color: sem.borderSubtle,
+                                        ),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.md,
+                                        ),
+                                        borderSide: BorderSide(
+                                          color: sem.borderStrong,
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                    ),
+                                    hint: Text(
+                                      _isLoadingUsers
+                                          ? 'Loading operators...'
+                                          : 'Select Operator',
+                                      style: AppTypography.bodySmall.copyWith(
+                                        color: sem.textMuted,
+                                      ),
+                                    ),
+                                    items: _usernames.map((name) {
+                                      return DropdownMenuItem<String>(
+                                        value: name,
+                                        child: Text(
+                                          name,
+                                          style: AppTypography.body.copyWith(
+                                            color: sem.textPrimary,
+                                          ),
+                                        ),
+                                      );
+                                    }).toList(),
+                                    onChanged: _isLoading
+                                        ? null
+                                        : (val) {
+                                            setState(() {
+                                              _selectedUsername = val;
+                                              _errorMessage = null;
+                                            });
+                                          },
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.md),
 
-                            // Full width Sign In button
-                            SizedBox(
-                              height: 44.0,
-                              child: ElevatedButton.icon(
-                                onPressed: _isLoading ? null : _handleLogin,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.brandPrimary,
-                                  foregroundColor: AppColors.surfaceRaised,
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.md,
+                                // Form Region: Password
+                                Text(
+                                  'Password *',
+                                  style: AppTypography.label.copyWith(
+                                    color: sem.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.xxs),
+                                SizedBox(
+                                  height: 40.0,
+                                  child: TextField(
+                                    controller: _passwordController,
+                                    focusNode: _passwordFocusNode,
+                                    obscureText: _obscurePassword,
+                                    enabled: !_isLoading,
+                                    onSubmitted: (_) => _handleLogin(),
+                                    style: AppTypography.body.copyWith(
+                                      color: sem.textPrimary,
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: 'Enter password',
+                                      hintStyle: AppTypography.bodySmall
+                                          .copyWith(color: sem.textMuted),
+                                      filled: true,
+                                      fillColor: _isLoading
+                                          ? sem.surfaceSunken
+                                          : sem.surfaceCard,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: AppSpacing.sm,
+                                            vertical: 8.0,
+                                          ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.md,
+                                        ),
+                                        borderSide: BorderSide(
+                                          color: hasError
+                                              ? sem.danger.fg
+                                              : sem.borderSubtle,
+                                          width: hasError ? 1.5 : 1.0,
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.md,
+                                        ),
+                                        borderSide: BorderSide(
+                                          color: hasError
+                                              ? sem.danger.fg
+                                              : sem.borderSubtle,
+                                          width: hasError ? 1.5 : 1.0,
+                                        ),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.md,
+                                        ),
+                                        borderSide: BorderSide(
+                                          color: hasError
+                                              ? sem.danger.fg
+                                              : sem.borderStrong,
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                      suffixIcon: IconButton(
+                                        icon: Icon(
+                                          _obscurePassword
+                                              ? Icons.visibility_outlined
+                                              : Icons.visibility_off_outlined,
+                                          size: 18.0,
+                                          color: sem.textSecondary,
+                                        ),
+                                        onPressed: () {
+                                          setState(
+                                            () => _obscurePassword =
+                                                !_obscurePassword,
+                                          );
+                                        },
+                                      ),
                                     ),
                                   ),
                                 ),
-                                icon: _isLoading
-                                    ? const SizedBox.shrink()
-                                    : const Icon(
-                                        Icons.login_rounded,
-                                        size: 18.0,
+
+                                // Caps Lock warning pill
+                                if (_isCapsLockOn) ...[
+                                  const SizedBox(height: 6.0),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8.0,
+                                      vertical: 4.0,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: sem.warning.bg,
+                                      border: Border.all(
+                                        color: sem.warning.border,
                                       ),
-                                label: _isLoading
-                                    ? const SizedBox(
-                                        width: 18.0,
-                                        height: 18.0,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.0,
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                                AppColors.surfaceRaised,
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.sm,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.keyboard_capslock_rounded,
+                                          size: 14.0,
+                                          color: sem.warning.fg,
+                                        ),
+                                        const SizedBox(width: 4.0),
+                                        Text(
+                                          'Caps Lock is ON',
+                                          style: AppTypography.bodySmall
+                                              .copyWith(
+                                                color: sem.warning.fg,
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 11.0,
                                               ),
                                         ),
-                                      )
-                                    : Text(
-                                        'Sign In (Enter)',
-                                        style: AppTypography.label.copyWith(
-                                          color: AppColors.surfaceRaised,
+                                      ],
+                                    ),
+                                  ),
+                                ],
+
+                                const SizedBox(height: AppSpacing.sm),
+
+                                // Remember me checkbox
+                                InkWell(
+                                  onTap: _isLoading
+                                      ? null
+                                      : () {
+                                          setState(
+                                            () => _rememberMe = !_rememberMe,
+                                          );
+                                        },
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.sm,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      SizedBox(
+                                        width: 18.0,
+                                        height: 18.0,
+                                        child: Checkbox(
+                                          value: _rememberMe,
+                                          onChanged: _isLoading
+                                              ? null
+                                              : (val) {
+                                                  setState(
+                                                    () => _rememberMe =
+                                                        val ?? false,
+                                                  );
+                                                },
+                                          activeColor: sem.brandPrimary,
+                                          materialTapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
                                         ),
                                       ),
-                              ),
-                            ),
-
-                            const SizedBox(height: AppSpacing.md),
-
-                            // Footer action links row
-                            Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: AppSpacing.xs,
-                              runSpacing: AppSpacing.xs,
-                              children: [
-                                TextButton.icon(
-                                  onPressed: _isLoading
-                                      ? null
-                                      : _openChangePasswordDialog,
-                                  icon: const Icon(
-                                    Icons.key_outlined,
-                                    size: 14.0,
-                                    color: AppColors.brandPrimary,
-                                  ),
-                                  label: Text(
-                                    'Change Operator Password',
-                                    style: AppTypography.bodySmall.copyWith(
-                                      color: AppColors.brandPrimary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  style: TextButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4.0,
-                                      vertical: 2.0,
-                                    ),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
+                                      const SizedBox(width: AppSpacing.xs),
+                                      Flexible(
+                                        child: Text(
+                                          'Remember me on this device',
+                                          style: AppTypography.bodySmall
+                                              .copyWith(
+                                                color: sem.textSecondary,
+                                              ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                TextButton.icon(
-                                  onPressed: _isLoading
-                                      ? null
-                                      : _exitApplication,
-                                  icon: const Icon(
-                                    Icons.power_settings_new,
-                                    size: 14.0,
-                                    color: AppColors.textSecondary,
+
+                                const SizedBox(height: AppSpacing.lg),
+
+                                // Full width Sign In button
+                                SizedBox(
+                                  height: 44.0,
+                                  child: ElevatedButton.icon(
+                                    onPressed: _isLoading ? null : _handleLogin,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: sem.brandPrimary,
+                                      foregroundColor: sem.surfaceCard,
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.md,
+                                        ),
+                                      ),
+                                    ),
+                                    icon: _isLoading
+                                        ? const SizedBox.shrink()
+                                        : const Icon(
+                                            Icons.login_rounded,
+                                            size: 18.0,
+                                          ),
+                                    label: _isLoading
+                                        ? SizedBox(
+                                            width: 18.0,
+                                            height: 18.0,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.0,
+                                              valueColor:
+                                                  AlwaysStoppedAnimation<Color>(
+                                                    sem.surfaceCard,
+                                                  ),
+                                            ),
+                                          )
+                                        : Text(
+                                            'Sign In (Enter)',
+                                            style: AppTypography.label.copyWith(
+                                              color: sem.surfaceCard,
+                                            ),
+                                          ),
                                   ),
-                                  label: Text(
-                                    'Exit Application',
-                                    style: AppTypography.bodySmall.copyWith(
-                                      color: AppColors.textSecondary,
+                                ),
+
+                                const SizedBox(height: AppSpacing.md),
+
+                                // Footer action links row
+                                Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: AppSpacing.xs,
+                                  runSpacing: AppSpacing.xs,
+                                  children: [
+                                    TextButton.icon(
+                                      onPressed: _isLoading
+                                          ? null
+                                          : _openChangePasswordDialog,
+                                      icon: Icon(
+                                        Icons.key_outlined,
+                                        size: 14.0,
+                                        color: sem.brandPrimary,
+                                      ),
+                                      label: Text(
+                                        'Change Operator Password',
+                                        style: AppTypography.bodySmall.copyWith(
+                                          color: sem.brandPrimary,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4.0,
+                                          vertical: 2.0,
+                                        ),
+                                        minimumSize: Size.zero,
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                    ),
+                                    TextButton.icon(
+                                      onPressed: _isLoading
+                                          ? null
+                                          : _exitApplication,
+                                      icon: Icon(
+                                        Icons.power_settings_new,
+                                        size: 14.0,
+                                        color: sem.textSecondary,
+                                      ),
+                                      label: Text(
+                                        'Exit Application',
+                                        style: AppTypography.bodySmall.copyWith(
+                                          color: sem.textSecondary,
+                                        ),
+                                      ),
+                                      style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4.0,
+                                          vertical: 2.0,
+                                        ),
+                                        minimumSize: Size.zero,
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          // Card Footer Strip
+                          Container(
+                            decoration: BoxDecoration(
+                              color: sem.surfaceSunken,
+                              border: Border(
+                                top: BorderSide(
+                                  color: sem.borderSubtle,
+                                  width: 1.0,
+                                ),
+                              ),
+                              borderRadius: const BorderRadius.only(
+                                bottomLeft: Radius.circular(AppRadius.lg),
+                                bottomRight: Radius.circular(AppRadius.lg),
+                              ),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24.0,
+                              vertical: 12.0,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 8.0,
+                                        height: 8.0,
+                                        decoration: BoxDecoration(
+                                          color: sem.success.fg,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: AppSpacing.xs),
+                                      Flexible(
+                                        child: Text(
+                                          'Database: ${TenantStorage.resolveDbBaseName(metadata)} (Online)',
+                                          style: AppTypography.monospace
+                                              .copyWith(
+                                                fontSize: 11.0,
+                                                color: sem.textSecondary,
+                                              ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.xs),
+                                // Shot 3b: institutional attribution line.
+                                Flexible(
+                                  child: Text(
+                                    'ByteWave School Automation · Engineered by Ahzam Shahnil',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    softWrap: false,
+                                    style: TextStyle(
+                                      fontSize: 11.0,
+                                      fontWeight: FontWeight.w600,
+                                      color: sem.textMuted,
                                     ),
                                   ),
-                                  style: TextButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4.0,
-                                      vertical: 2.0,
-                                    ),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                const SizedBox(width: AppSpacing.xs),
+                                Text(
+                                  'SQLite Local',
+                                  style: AppTypography.monospace.copyWith(
+                                    fontSize: 11.0,
+                                    color: sem.textSecondary,
                                   ),
                                 ),
                               ],
                             ),
-                          ],
-                        ),
-                      ),
-
-                      // Card Footer Strip
-                      Container(
-                        decoration: const BoxDecoration(
-                          color: AppColors.surfaceSubtle,
-                          border: Border(
-                            top: BorderSide(
-                              color: AppColors.borderDefault,
-                              width: 1.0,
-                            ),
                           ),
-                          borderRadius: BorderRadius.only(
-                            bottomLeft: Radius.circular(AppRadius.lg),
-                            bottomRight: Radius.circular(AppRadius.lg),
-                          ),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24.0,
-                          vertical: 12.0,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 8.0,
-                                    height: 8.0,
-                                    decoration: const BoxDecoration(
-                                      color: AppColors.statusSuccessText,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: AppSpacing.xs),
-                                  Flexible(
-                                    child: Text(
-                                      'Database: ${TenantStorage.resolveDbBaseName(metadata)} (Online)',
-                                      style: AppTypography.monospace.copyWith(
-                                        fontSize: 11.0,
-                                        color: AppColors.textSecondary,
-                                      ),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.xs),
-                            // Shot 3b: institutional attribution line.
-                            const Flexible(
-                              child: Text(
-                                'ByteWave School Automation · Engineered by Ahzam Shahnil',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                softWrap: false,
-                                style: TextStyle(
-                                  fontSize: 11.0,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF475569),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.xs),
-                            Text(
-                              'SQLite Local',
-                              style: AppTypography.monospace.copyWith(
-                                fontSize: 11.0,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
-                );
+                    );
                   },
                 ),
               ),

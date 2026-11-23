@@ -1,3 +1,5 @@
+import '../../core/theme/app_semantic_colors.dart';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -65,6 +67,8 @@ class ReportPreviewModal extends ConsumerStatefulWidget {
 // ---------------------------------------------------------------------------
 
 class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
+  AppSemanticColors get sem => context.sem;
+
   final FocusNode _focusNode = FocusNode();
 
   // Shot 6j: cached PDF preview source. `PdfPreview` re-runs its internal
@@ -83,8 +87,8 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
     }
     if (widget.debugSimulatePdfPreviewError == true) {
       _previewBytes = bytes;
-      _pdfPreviewBuilder =
-          (_) async => throw Exception('Simulated PDF render failure');
+      _pdfPreviewBuilder = (_) async =>
+          throw Exception('Simulated PDF render failure');
       return;
     }
     if (!identical(bytes, _previewBytes)) {
@@ -238,9 +242,9 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: AppColors.statusInfoBg,
+          color: sem.info.bg,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppColors.statusInfoBorder),
+          border: Border.all(color: sem.info.border),
         ),
         child: Text(
           label,
@@ -248,7 +252,7 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
           style: AppTypography.label.copyWith(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: AppColors.statusInfoText,
+            color: sem.info.fg,
           ),
         ),
       );
@@ -263,9 +267,9 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.statusInfoBg,
+        color: sem.info.bg,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.statusInfoBorder),
+        border: Border.all(color: sem.info.border),
       ),
       child: Text(
         label,
@@ -273,7 +277,7 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
         style: AppTypography.label.copyWith(
           fontSize: 11,
           fontWeight: FontWeight.w700,
-          color: AppColors.statusInfoText,
+          color: sem.info.fg,
         ),
       ),
     );
@@ -363,7 +367,7 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
               height: dialogHeight,
               child: Container(
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceRaised,
+                  color: sem.surfaceCard,
                   borderRadius: isMobile
                       ? BorderRadius.zero
                       : BorderRadius.circular(AppRadius.lg),
@@ -399,7 +403,11 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
   ///   lines instead of scrolling out of view.
   /// - mobile (< 600): minimal row; secondary actions live in the overflow
   ///   PopupMenuButton (never a hiding conditional).
-  Widget _buildToolbar(ReportPreviewState state, bool isMobile, bool isDesktop) {
+  Widget _buildToolbar(
+    ReportPreviewState state,
+    bool isMobile,
+    bool isDesktop,
+  ) {
     if (isMobile) {
       return _buildMobileToolbar(state);
     }
@@ -422,9 +430,7 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
       children: [
         Text(
           widget.request.effectiveTitle,
-          style: AppTypography.h3.copyWith(
-            color: AppColors.textPrimary,
-          ),
+          style: AppTypography.h3.copyWith(color: sem.textPrimary),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -432,9 +438,7 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
             widget.request.subtitle!.isNotEmpty)
           Text(
             widget.request.subtitle!,
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           )
@@ -461,17 +465,15 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
     return Container(
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(
-          bottom: BorderSide(color: AppColors.borderDefault, width: 1),
-        ),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(bottom: BorderSide(color: sem.borderSubtle, width: 1)),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.picture_as_pdf_outlined,
-            color: AppColors.brandPrimary,
+            color: sem.brandPrimary,
             size: 20,
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -496,7 +498,7 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                   Tooltip(
                     message: widget.request.locksOrientation
                         ? 'This report is designed for A4 landscape '
-                            'and cannot be re-oriented.'
+                              'and cannot be re-oriented.'
                         : '',
                     child: SegmentedButton<_PdfOrientation>(
                       key: const ValueKey('report_toolbar_orientation'),
@@ -523,8 +525,8 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                               final chosen = s.first;
                               final override =
                                   chosen == _PdfOrientation.landscape
-                                      ? PdfPageFormat.a4.landscape
-                                      : PdfPageFormat.a4;
+                                  ? PdfPageFormat.a4.landscape
+                                  : PdfPageFormat.a4;
                               setState(() => _pageFormatOverride = override);
                             },
                     ),
@@ -564,8 +566,9 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                       key: const ValueKey('report_toolbar_export'),
                       icon: const Icon(Icons.download_outlined, size: 20),
                       tooltip: 'Export PDF',
-                      onPressed:
-                          hasBytes ? () => _handleSavePdf(state.bytes!) : null,
+                      onPressed: hasBytes
+                          ? () => _handleSavePdf(state.bytes!)
+                          : null,
                     )
                   else
                     OutlinedButton.icon(
@@ -573,16 +576,17 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                       icon: const Icon(Icons.download_outlined, size: 16),
                       label: const Text('Export PDF'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(color: AppColors.borderDefault),
+                        foregroundColor: sem.textPrimary,
+                        side: BorderSide(color: sem.borderSubtle),
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.sm,
                           vertical: AppSpacing.xs,
                         ),
                         visualDensity: VisualDensity.compact,
                       ),
-                      onPressed:
-                          hasBytes ? () => _handleSavePdf(state.bytes!) : null,
+                      onPressed: hasBytes
+                          ? () => _handleSavePdf(state.bytes!)
+                          : null,
                     ),
 
                   const SizedBox(width: AppSpacing.xs),
@@ -592,7 +596,10 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                     compactActions
                         ? IconButton(
                             key: const ValueKey('report_toolbar_open'),
-                            icon: const Icon(Icons.open_in_new_rounded, size: 20),
+                            icon: const Icon(
+                              Icons.open_in_new_rounded,
+                              size: 20,
+                            ),
                             tooltip: 'Open PDF',
                             onPressed: hasBytes
                                 ? () => _handleOpenPdf(state.bytes!)
@@ -600,11 +607,14 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                           )
                         : ElevatedButton.icon(
                             key: const ValueKey('report_toolbar_open'),
-                            icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                            icon: const Icon(
+                              Icons.open_in_new_rounded,
+                              size: 16,
+                            ),
                             label: const Text('Open PDF'),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.brandPrimary,
-                              foregroundColor: Colors.white,
+                              backgroundColor: sem.brandPrimary,
+                              foregroundColor: sem.onBrand,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: AppSpacing.sm,
                                 vertical: AppSpacing.xs,
@@ -621,16 +631,17 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                       icon: const Icon(Icons.print_outlined, size: 16),
                       label: const Text('Print'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.brandPrimary,
-                        foregroundColor: Colors.white,
+                        backgroundColor: sem.brandPrimary,
+                        foregroundColor: sem.onBrand,
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.sm,
                           vertical: AppSpacing.xs,
                         ),
                         visualDensity: VisualDensity.compact,
                       ),
-                      onPressed:
-                          hasBytes ? () => _handlePrint(state.bytes!) : null,
+                      onPressed: hasBytes
+                          ? () => _handlePrint(state.bytes!)
+                          : null,
                     ),
                 ],
               ),
@@ -673,20 +684,18 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
         horizontal: AppSpacing.md,
         vertical: AppSpacing.xs,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(
-          bottom: BorderSide(color: AppColors.borderDefault, width: 1),
-        ),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(bottom: BorderSide(color: sem.borderSubtle, width: 1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.picture_as_pdf_outlined,
-                color: AppColors.brandPrimary,
+                color: sem.brandPrimary,
                 size: 20,
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -695,7 +704,7 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                   widget.request.effectiveTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+                  style: AppTypography.h3.copyWith(color: sem.textPrimary),
                 ),
               ),
               if (countBadge != null) ...[
@@ -713,7 +722,7 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
               Tooltip(
                 message: widget.request.locksOrientation
                     ? 'This report is designed for A4 landscape '
-                        'and cannot be re-oriented.'
+                          'and cannot be re-oriented.'
                     : '',
                 child: SegmentedButton<_PdfOrientation>(
                   key: const ValueKey('report_toolbar_orientation'),
@@ -758,8 +767,8 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                 icon: const Icon(Icons.download_outlined, size: 16),
                 label: const Text('Export PDF'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.textPrimary,
-                  side: const BorderSide(color: AppColors.borderDefault),
+                  foregroundColor: sem.textPrimary,
+                  side: BorderSide(color: sem.borderSubtle),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.sm,
                     vertical: AppSpacing.xs,
@@ -774,16 +783,17 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                   icon: const Icon(Icons.open_in_new_rounded, size: 16),
                   label: const Text('Open PDF'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.brandPrimary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: sem.brandPrimary,
+                    foregroundColor: sem.onBrand,
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.sm,
                       vertical: AppSpacing.xs,
                     ),
                     visualDensity: VisualDensity.compact,
                   ),
-                  onPressed:
-                      hasBytes ? () => _handleOpenPdf(state.bytes!) : null,
+                  onPressed: hasBytes
+                      ? () => _handleOpenPdf(state.bytes!)
+                      : null,
                 )
               else
                 ElevatedButton.icon(
@@ -791,8 +801,8 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                   icon: const Icon(Icons.print_outlined, size: 16),
                   label: const Text('Print'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.brandPrimary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: sem.brandPrimary,
+                    foregroundColor: sem.onBrand,
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.sm,
                       vertical: AppSpacing.xs,
@@ -826,11 +836,9 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
     return Container(
       height: 56.0,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(
-          bottom: BorderSide(color: AppColors.borderDefault, width: 1),
-        ),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(bottom: BorderSide(color: sem.borderSubtle, width: 1)),
       ),
       child: Row(
         children: [
@@ -859,9 +867,9 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
               tooltip: 'Share PDF',
               onPressed: hasBytes
                   ? () => _handleShare(
-                        state.bytes!,
-                        widget.request.effectiveFileName,
-                      )
+                      state.bytes!,
+                      widget.request.effectiveFileName,
+                    )
                   : null,
             ),
           if (_isLegacy)
@@ -965,7 +973,7 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
   // ---------------------------------------------------------------------------
 
   Widget _buildFallbackCard(Uint8List? bytes, [Object? error]) {
-    const canvasColor = AppColors.textPrimary;
+    final canvasColor = sem.surfaceCanvas;
     return Container(
       color: canvasColor,
       alignment: Alignment.center,
@@ -975,9 +983,9 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
           constraints: const BoxConstraints(maxWidth: 520),
           padding: const EdgeInsets.all(AppSpacing.xl),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
             boxShadow: const [
               BoxShadow(
                 color: Colors.black12,
@@ -994,12 +1002,12 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: AppColors.brandPrimary.withValues(alpha: 0.1),
+                  color: sem.brandPrimary.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.picture_as_pdf_outlined,
-                  color: AppColors.brandPrimary,
+                  color: sem.brandPrimary,
                   size: 28,
                 ),
               ),
@@ -1007,9 +1015,7 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
               Text(
                 widget.request.effectiveTitle,
                 textAlign: TextAlign.center,
-                style: AppTypography.h3.copyWith(
-                  color: AppColors.textPrimary,
-                ),
+                style: AppTypography.h3.copyWith(color: sem.textPrimary),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1019,7 +1025,7 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                 'Use Export PDF or Open PDF to print from your PDF viewer.',
                 textAlign: TextAlign.center,
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                   height: 1.4,
                 ),
               ),
@@ -1034,39 +1040,41 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                     icon: const Icon(Icons.open_in_new_rounded, size: 16),
                     label: const Text('Open PDF'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandPrimary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: sem.brandPrimary,
+                      foregroundColor: sem.onBrand,
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.md,
                         vertical: AppSpacing.sm,
                       ),
                       visualDensity: VisualDensity.compact,
                     ),
-                    onPressed:
-                        bytes != null ? () => _handleOpenPdf(bytes) : null,
+                    onPressed: bytes != null
+                        ? () => _handleOpenPdf(bytes)
+                        : null,
                   ),
                   OutlinedButton.icon(
                     key: const ValueKey('report_legacy_export'),
                     icon: const Icon(Icons.download_outlined, size: 16),
                     label: const Text('Export PDF'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textPrimary,
-                      side: const BorderSide(color: AppColors.borderDefault),
+                      foregroundColor: sem.textPrimary,
+                      side: BorderSide(color: sem.borderSubtle),
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.md,
                         vertical: AppSpacing.sm,
                       ),
                       visualDensity: VisualDensity.compact,
                     ),
-                    onPressed:
-                        bytes != null ? () => _handleSavePdf(bytes) : null,
+                    onPressed: bytes != null
+                        ? () => _handleSavePdf(bytes)
+                        : null,
                   ),
                   TextButton.icon(
                     key: const ValueKey('report_legacy_close'),
                     icon: const Icon(Icons.close_rounded, size: 16),
                     label: const Text('Close'),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.textSecondary,
+                      foregroundColor: sem.textSecondary,
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.md,
                         vertical: AppSpacing.sm,
@@ -1085,8 +1093,8 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
   }
 
   Widget _buildBody(ReportPreviewState state) {
-    // Dark slate canvas matching AppColors.textPrimary
-    const canvasColor = AppColors.textPrimary;
+    // Dark slate canvas matching sem.textPrimary
+    final canvasColor = sem.surfaceCanvas;
 
     if (state.isLoading) {
       return Container(
@@ -1099,7 +1107,7 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
               const SizedBox(height: AppSpacing.md),
               Text(
                 'Generating PDF...',
-                style: AppTypography.body.copyWith(color: Colors.white70),
+                style: AppTypography.body.copyWith(color: sem.textMuted),
               ),
             ],
           ),
@@ -1115,24 +1123,18 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.error_outline,
-                color: AppColors.statusErrorText,
-                size: 48,
-              ),
+              Icon(Icons.error_outline, color: sem.danger.fg, size: 48),
               const SizedBox(height: AppSpacing.md),
               Text(
                 'Failed to generate report',
-                style: AppTypography.h3.copyWith(color: Colors.white),
+                style: AppTypography.h3.copyWith(color: sem.textPrimary),
               ),
               const SizedBox(height: AppSpacing.sm),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 480),
                 child: Text(
                   state.error!,
-                  style: AppTypography.bodySmall.copyWith(
-                    color: Colors.white54,
-                  ),
+                  style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
                   textAlign: TextAlign.center,
                   maxLines: 6,
                   overflow: TextOverflow.ellipsis,
@@ -1146,8 +1148,8 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                     icon: const Icon(Icons.refresh_rounded, size: 16),
                     label: const Text('Retry'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white70,
-                      side: const BorderSide(color: Colors.white24),
+                      foregroundColor: sem.textPrimary,
+                      side: BorderSide(color: sem.borderSubtle),
                     ),
                     onPressed: () => ref
                         .read(reportPreviewProvider(_previewKey).notifier)
@@ -1158,8 +1160,8 @@ class _ReportPreviewModalState extends ConsumerState<ReportPreviewModal> {
                     icon: const Icon(Icons.close_rounded, size: 16),
                     label: const Text('Close'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandPrimary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: sem.brandPrimary,
+                      foregroundColor: sem.onBrand,
                     ),
                     onPressed: _handleClose,
                   ),

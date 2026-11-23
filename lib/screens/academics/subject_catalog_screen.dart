@@ -9,6 +9,7 @@ import '../../core/providers/library_books_provider.dart';
 import '../../core/providers/session_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
 import '../../core/providers/subject_catalog_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../widgets/mobile/mobile_kpi_card.dart';
@@ -25,6 +26,8 @@ class SubjectCatalogScreen extends ConsumerStatefulWidget {
 }
 
 class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
+  AppSemanticColors get sem => context.sem;
+
   final TextEditingController _subjNameCtrl = TextEditingController();
   final TextEditingController _subjDetailCtrl = TextEditingController();
   final TextEditingController _subjIdDisplayCtrl = TextEditingController();
@@ -122,8 +125,8 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.statusErrorText,
-                foregroundColor: Colors.white,
+                backgroundColor: sem.danger.fg,
+                foregroundColor: sem.onBrand,
               ),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: const Text('Discard'),
@@ -182,8 +185,8 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.statusErrorText,
-              foregroundColor: Colors.white,
+              backgroundColor: sem.danger.fg,
+              foregroundColor: sem.onBrand,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Delete'),
@@ -251,7 +254,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
       child: Focus(
         autofocus: true,
         child: Container(
-          color: AppColors.surface,
+          color: sem.surfaceCanvas,
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -305,7 +308,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
               .toList();
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      backgroundColor: sem.surfaceCanvas,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -335,7 +338,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                     Text(
                       'Showing ${visibleSubjects.length} of ${state.subjects.length} Subjects',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                       ),
                     ),
                   ],
@@ -375,7 +378,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                 'Subject Catalog',
                 style: AppTypography.h2.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -391,9 +394,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
         const SizedBox(height: 2),
         Text(
           'Foundational Subject table. ${state.subjectCount} Subjects Configured · ${state.totalMappedClasses} Classes Assigned.',
-          style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
@@ -403,25 +404,22 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
           child: TextField(
             controller: _mobileSearchCtrl,
             onChanged: (_) => setState(() {}),
-            style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 13, color: sem.textPrimary),
             decoration: InputDecoration(
               hintText: 'Search subjects by name',
-              hintStyle: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textMuted,
-              ),
+              hintStyle: TextStyle(fontSize: 12, color: sem.textMuted),
               prefixIcon: const Icon(Icons.search, size: 18),
               isDense: true,
               filled: true,
-              fillColor: AppColors.surfaceRaised,
+              fillColor: sem.surfaceCard,
               contentPadding: const EdgeInsets.symmetric(horizontal: 12),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(color: AppColors.borderDefault),
+                borderSide: BorderSide(color: sem.borderSubtle),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(color: AppColors.borderDefault),
+                borderSide: BorderSide(color: sem.borderSubtle),
               ),
             ),
           ),
@@ -448,8 +446,8 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
             label: 'TOTAL SUBJECTS',
             value: '${state.subjectCount}',
             icon: Icons.menu_book_outlined,
-            accentColor: AppColors.accentStudents,
-            accentSoftBg: AppColors.accentStudentsSoftBg,
+            accentColor: sem.brandPrimary,
+            accentSoftBg: sem.brandSoft,
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
@@ -458,8 +456,8 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
             label: 'CLASSES ASSIGNED',
             value: '${state.totalMappedClasses}',
             icon: Icons.fork_right,
-            accentColor: AppColors.accentStudents,
-            accentSoftBg: AppColors.accentStudentsSoftBg,
+            accentColor: sem.brandPrimary,
+            accentSoftBg: sem.brandSoft,
           ),
         ),
       ],
@@ -476,11 +474,9 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(
-          color: AppColors.accentStudents.withValues(alpha: 0.5),
-        ),
+        border: Border.all(color: sem.brandPrimary.withValues(alpha: 0.5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -494,7 +490,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                       : 'Edit Subject #${state.editingSubjectId}',
                   style: AppTypography.h3.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -522,11 +518,11 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
               readOnly: true,
               style: AppTypography.monospace.copyWith(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
               ),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.surfaceSubtle,
+                fillColor: sem.surfaceSunken,
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -534,11 +530,11 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
               ),
             ),
@@ -551,18 +547,12 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
             child: TextField(
               controller: _subjNameCtrl,
               autofocus: state.isAddingNew,
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.textPrimary,
-              ),
+              style: TextStyle(fontSize: 13, color: sem.textPrimary),
               decoration: InputDecoration(
                 hintText: 'e.g. Physics, Chemistry, Biology',
-                hintStyle: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
-                ),
+                hintStyle: TextStyle(fontSize: 12, color: sem.textMuted),
                 filled: true,
-                fillColor: AppColors.surfaceRaised,
+                fillColor: sem.surfaceCard,
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -570,11 +560,11 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.borderDefault),
+                  borderSide: BorderSide(color: sem.borderSubtle),
                 ),
               ),
             ),
@@ -587,24 +577,21 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
             maxLines: 3,
             minLines: 3,
             maxLength: 255,
-            style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 13, color: sem.textPrimary),
             decoration: InputDecoration(
               hintText: 'Curriculum scope, syllabus notes',
-              hintStyle: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textMuted,
-              ),
+              hintStyle: TextStyle(fontSize: 12, color: sem.textMuted),
               filled: true,
-              fillColor: AppColors.surfaceRaised,
+              fillColor: sem.surfaceCard,
               isDense: true,
               contentPadding: const EdgeInsets.all(10),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(color: AppColors.borderDefault),
+                borderSide: BorderSide(color: sem.borderSubtle),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(color: AppColors.borderDefault),
+                borderSide: BorderSide(color: sem.borderSubtle),
               ),
             ),
           ),
@@ -643,9 +630,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
             child: Text(
               'No subjects match the current search.',
               textAlign: TextAlign.center,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
             ),
           )
         else
@@ -663,9 +648,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.lg),
                 side: BorderSide(
-                  color: isEditing
-                      ? AppColors.accentStudents
-                      : AppColors.borderDefault,
+                  color: isEditing ? sem.brandPrimary : sem.borderSubtle,
                   width: isEditing ? 1.4 : 1.0,
                 ),
               ),
@@ -675,9 +658,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                   children: [
                     Container(
                       width: 3.5,
-                      color: isEditing
-                          ? AppColors.accentStudents
-                          : AppColors.accentStudents,
+                      color: isEditing ? sem.brandPrimary : sem.brandPrimary,
                     ),
                     Expanded(
                       child: Padding(
@@ -693,8 +674,8 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                     color: isEditing
-                                        ? AppColors.accentStudents
-                                        : AppColors.textMuted,
+                                        ? sem.brandPrimary
+                                        : sem.textMuted,
                                   ),
                                 ),
                                 const SizedBox(width: AppSpacing.xs),
@@ -704,8 +685,8 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                                     style: AppTypography.body.copyWith(
                                       fontWeight: FontWeight.w600,
                                       color: isEditing
-                                          ? AppColors.accentStudents
-                                          : AppColors.textPrimary,
+                                          ? sem.brandPrimary
+                                          : sem.textPrimary,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -726,7 +707,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                               Text(
                                 subjDetail,
                                 style: AppTypography.bodySmall.copyWith(
-                                  color: AppColors.textSecondary,
+                                  color: sem.textSecondary,
                                 ),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
@@ -776,16 +757,16 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                                         subjId,
                                         subjName,
                                       ),
-                                      icon: const Icon(
+                                      icon: Icon(
                                         Icons.delete_outline,
                                         size: 16,
-                                        color: AppColors.statusErrorText,
+                                        color: sem.danger.fg,
                                       ),
-                                      label: const Text(
+                                      label: Text(
                                         'Delete',
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: AppColors.statusErrorText,
+                                          color: sem.danger.fg,
                                         ),
                                       ),
                                     ),
@@ -813,7 +794,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
         fontWeight: FontWeight.w700,
         fontSize: 11,
         letterSpacing: 0.5,
-        color: AppColors.textMuted,
+        color: sem.textMuted,
       ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
@@ -827,9 +808,9 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
   ) {
     final isDrawerOpen = state.isDrawerOpen;
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       padding: EdgeInsets.fromLTRB(
         AppSpacing.sm,
@@ -847,12 +828,12 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
               ? _handleSaveSubject
               : _handleAddNew,
           icon: state.isSaving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppColors.textOnPrimary,
+                    color: sem.onBrand,
                   ),
                 )
               : isDrawerOpen
@@ -864,8 +845,8 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
             overflow: TextOverflow.ellipsis,
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.accentStudents,
-            foregroundColor: AppColors.textOnPrimary,
+            backgroundColor: sem.brandPrimary,
+            foregroundColor: sem.onBrand,
           ),
         ),
       ),
@@ -900,7 +881,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                     'Academic Subject Catalog',
                     style: AppTypography.h2.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -912,15 +893,15 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.statusInfoBg,
+                      color: sem.info.bg,
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: Text(
                       '${state.subjectCount} Subjects Configured',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.statusInfoText,
+                        color: sem.info.fg,
                       ),
                     ),
                   ),
@@ -933,15 +914,15 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.statusSuccessBg,
+                      color: sem.success.bg,
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: Text(
                       '${state.totalMappedClasses} Classes Assigned',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.statusSuccessText,
+                        color: sem.success.fg,
                       ),
                     ),
                   ),
@@ -954,15 +935,15 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.statusWarningBg,
+                        color: sem.warning.bg,
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Read-only',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.statusWarningText,
+                          color: sem.warning.fg,
                         ),
                       ),
                     ),
@@ -997,8 +978,8 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
             icon: const Icon(Icons.add, size: 16),
             label: const Text('Add New Subject (Ctrl+N)'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandPrimary,
-              foregroundColor: AppColors.textOnPrimary,
+              backgroundColor: sem.brandPrimary,
+              foregroundColor: sem.onBrand,
               minimumSize: const Size(0, 36),
               padding: const EdgeInsets.symmetric(horizontal: 12),
             ),
@@ -1031,9 +1012,9 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: const BorderSide(color: AppColors.borderDefault),
+        side: BorderSide(color: sem.borderSubtle),
       ),
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -1050,10 +1031,10 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
               height: 36,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: AppColors.surfaceSubtle,
+                color: sem.surfaceSunken,
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   SizedBox(
                     width: 60,
@@ -1063,7 +1044,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                         fontFamily: 'monospace',
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                   ),
@@ -1074,7 +1055,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                     ),
                   ),
@@ -1085,7 +1066,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                   ),
@@ -1097,7 +1078,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                       ),
                     ),
@@ -1110,7 +1091,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                       ),
                     ),
@@ -1140,17 +1121,17 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
 
                           final isEditing = state.editingSubjectId == subjId;
                           final rowBg = isEditing
-                              ? AppColors.brandPrimary.withValues(alpha: 0.08)
+                              ? sem.brandPrimary.withValues(alpha: 0.08)
                               : (index.isEven
-                                    ? AppColors.surfaceRaised
-                                    : AppColors.surface);
+                                    ? sem.surfaceCard
+                                    : sem.surfaceCanvas);
 
                           return Container(
                             decoration: BoxDecoration(
                               color: rowBg,
-                              border: const Border(
+                              border: Border(
                                 bottom: BorderSide(
-                                  color: AppColors.borderSubtle,
+                                  color: sem.borderSubtle,
                                   width: 0.5,
                                 ),
                               ),
@@ -1163,10 +1144,10 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                                   width: 60,
                                   child: Text(
                                     '#$subjId',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: 'monospace',
                                       fontSize: 12,
-                                      color: AppColors.textSecondary,
+                                      color: sem.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -1178,7 +1159,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                                     subjName,
                                     style: AppTypography.body.copyWith(
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.textPrimary,
+                                      color: sem.textPrimary,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -1191,7 +1172,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                                   child: Text(
                                     subjDetail ?? '-',
                                     style: AppTypography.body.copyWith(
-                                      color: AppColors.textSecondary,
+                                      color: sem.textSecondary,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -1208,17 +1189,17 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: AppColors.statusInfoBg,
+                                        color: sem.info.bg,
                                         borderRadius: BorderRadius.circular(
                                           AppRadius.sm,
                                         ),
                                       ),
                                       child: Text(
                                         '$assignedClasses Cls',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
-                                          color: AppColors.statusInfoText,
+                                          color: sem.info.fg,
                                         ),
                                       ),
                                     ),
@@ -1259,10 +1240,10 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                                             context.go('/exams/subjects'),
                                       ),
                                       IconButton(
-                                        icon: const Icon(
+                                        icon: Icon(
                                           Icons.delete_outline,
                                           size: 16,
-                                          color: AppColors.statusErrorText,
+                                          color: sem.danger.fg,
                                         ),
                                         tooltip: 'Delete subject',
                                         style: IconButton.styleFrom(
@@ -1293,9 +1274,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text(
                 'Showing ${state.subjects.length} of ${state.subjects.length} Subjects',
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
-                ),
+                style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
               ),
             ),
           ],
@@ -1318,9 +1297,9 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: const BorderSide(color: AppColors.borderDefault),
+        side: BorderSide(color: sem.borderSubtle),
       ),
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Scrollbar(
@@ -1339,7 +1318,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                           : 'Edit Subject #${state.editingSubjectId}',
                       style: AppTypography.h3.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                     ),
                     const Spacer(),
@@ -1350,7 +1329,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                     ),
                   ],
                 ),
-                const Divider(color: AppColors.borderSubtle),
+                Divider(color: sem.borderSubtle),
                 const SizedBox(height: 12),
 
                 // Field 1: Subject ID
@@ -1361,10 +1340,10 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                   child: TextField(
                     controller: _subjIdDisplayCtrl,
                     readOnly: true,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'monospace',
                       fontSize: 13,
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                     decoration: InputDecoration(
                       contentPadding: const EdgeInsets.symmetric(
@@ -1372,18 +1351,14 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                         vertical: 8,
                       ),
                       filled: true,
-                      fillColor: AppColors.surfaceSubtle,
+                      fillColor: sem.surfaceSunken,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
-                        borderSide: const BorderSide(
-                          color: AppColors.borderDefault,
-                        ),
+                        borderSide: BorderSide(color: sem.borderSubtle),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
-                        borderSide: const BorderSide(
-                          color: AppColors.borderDefault,
-                        ),
+                        borderSide: BorderSide(color: sem.borderSubtle),
                       ),
                     ),
                   ),
@@ -1401,27 +1376,20 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                     style: const TextStyle(fontSize: 13),
                     decoration: InputDecoration(
                       hintText: 'e.g. Physics, Chemistry, Biology',
-                      hintStyle: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textMuted,
-                      ),
+                      hintStyle: TextStyle(fontSize: 12, color: sem.textMuted),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 8,
                       ),
                       filled: true,
-                      fillColor: AppColors.surfaceRaised,
+                      fillColor: sem.surfaceCard,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
-                        borderSide: const BorderSide(
-                          color: AppColors.borderDefault,
-                        ),
+                        borderSide: BorderSide(color: sem.borderSubtle),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
-                        borderSide: const BorderSide(
-                          color: AppColors.borderDefault,
-                        ),
+                        borderSide: BorderSide(color: sem.borderSubtle),
                       ),
                     ),
                   ),
@@ -1439,24 +1407,17 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                   style: const TextStyle(fontSize: 13),
                   decoration: InputDecoration(
                     hintText: 'Curriculum scope, syllabus notes',
-                    hintStyle: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textMuted,
-                    ),
+                    hintStyle: TextStyle(fontSize: 12, color: sem.textMuted),
                     contentPadding: const EdgeInsets.all(10),
                     filled: true,
-                    fillColor: AppColors.surfaceRaised,
+                    fillColor: sem.surfaceCard,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderDefault,
-                      ),
+                      borderSide: BorderSide(color: sem.borderSubtle),
                     ),
                   ),
                 ),
@@ -1488,12 +1449,12 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                     ),
                     ElevatedButton.icon(
                       icon: state.isSaving
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 14,
                               height: 14,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: sem.onBrand,
                               ),
                             )
                           : const Icon(Icons.save_outlined, size: 16),
@@ -1502,8 +1463,8 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
                         style: TextStyle(fontSize: 12),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.brandPrimary,
-                        foregroundColor: AppColors.textOnPrimary,
+                        backgroundColor: sem.brandPrimary,
+                        foregroundColor: sem.onBrand,
                         minimumSize: const Size(0, 36),
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
@@ -1528,7 +1489,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
       text,
       style: AppTypography.bodySmall.copyWith(
         fontWeight: FontWeight.w600,
-        color: AppColors.textSecondary,
+        color: sem.textSecondary,
       ),
     );
   }
@@ -1537,25 +1498,19 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.statusErrorBg,
+        color: sem.danger.bg,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: AppColors.statusErrorText.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: sem.danger.fg.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline,
-            size: 16,
-            color: AppColors.statusErrorText,
-          ),
+          Icon(Icons.error_outline, size: 16, color: sem.danger.fg),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusErrorText,
+                color: sem.danger.fg,
                 fontWeight: FontWeight.w600,
               ),
               maxLines: 2,
@@ -1563,11 +1518,7 @@ class _SubjectCatalogScreenState extends ConsumerState<SubjectCatalogScreen> {
             ),
           ),
           IconButton(
-            icon: const Icon(
-              Icons.close,
-              size: 16,
-              color: AppColors.statusErrorText,
-            ),
+            icon: Icon(Icons.close, size: 16, color: sem.danger.fg),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
             splashRadius: 16,

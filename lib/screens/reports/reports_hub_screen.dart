@@ -12,6 +12,7 @@ import '../../core/providers/shell_metadata_provider.dart';
 import '../../core/providers/student_list_provider.dart';
 import '../../core/providers/voucher_generation_provider.dart'
     show normalizeBillingMonthForStorage;
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../models/school_class.dart';
 import '../../widgets/reports/report_definition.dart';
@@ -30,6 +31,8 @@ class ReportsHubScreen extends ConsumerStatefulWidget {
 }
 
 class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
+  AppSemanticColors get sem => context.sem;
+
   @override
   void initState() {
     super.initState();
@@ -81,8 +84,8 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
     final branchName = dbBranchName.isNotEmpty
         ? dbBranchName
         : (BuildConfig.isAilyansEdition
-            ? "Ailyan's Higher Secondary School Mianwali"
-            : 'ByteWave School');
+              ? "Ailyan's Higher Secondary School Mianwali"
+              : 'ByteWave School');
     final branchAddress = dbBranchAddress;
 
     // Phase K-6 Run 2b: the Fee Defaulter List roster renders through the
@@ -91,20 +94,21 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
     // DefaulterListPdfGenerator), NOT the generic VB6 flex-table renderer.
     // The request locks the A4-landscape orientation (10-column roster).
     if (def.id == 'fee_defaulter_list') {
-      final classList = ref.read(classesProvider).valueOrNull ??
-          const <SchoolClass>[];
-      final sectionList = ref.read(sectionsProvider).valueOrNull ??
-          const <ClassSec>[];
+      final classList =
+          ref.read(classesProvider).valueOrNull ?? const <SchoolClass>[];
+      final sectionList =
+          ref.read(sectionsProvider).valueOrNull ?? const <ClassSec>[];
       // Map the hub's class/section IDs to the filters the shared builder
       // consumes (CName string / ClassSecID int); unresolvable selections
       // degrade to All — never an empty roster from a stale dropdown.
       final classFilter = filters.classId == null
           ? null
           : classList
-              .where((c) => c.classId == filters.classId)
-              .map((c) => c.cName)
-              .firstOrNull;
-      final sectionIdFilter = (filters.sectionId != null &&
+                .where((c) => c.classId == filters.classId)
+                .map((c) => c.cName)
+                .firstOrNull;
+      final sectionIdFilter =
+          (filters.sectionId != null &&
               sectionList.any((s) => s.classSecId == filters.sectionId))
           ? filters.sectionId
           : null;
@@ -156,19 +160,16 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
         naturalPageFormat: def.landscape
             ? PdfPageFormat.a4.landscape
             : PdfPageFormat.a4,
-        extraParams: {
-          'branchName': branchName,
-          'branchAddress': branchAddress,
-        },
+        extraParams: {'branchName': branchName, 'branchAddress': branchAddress},
         customBytesBuilderWithFormat: (PdfPageFormat? pageFormat) =>
             buildVb6ReportPdf(
-          reportId: def.id,
-          title: def.title,
-          filters: filters,
-          branchName: branchName,
-          branchAddress: branchAddress,
-          pageFormat: pageFormat,
-        ),
+              reportId: def.id,
+              title: def.title,
+              filters: filters,
+              branchName: branchName,
+              branchAddress: branchAddress,
+              pageFormat: pageFormat,
+            ),
       ),
     );
   }
@@ -179,8 +180,8 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
 
   List<String> _billingMonthsFor(String sessionYr, String selected) {
     final parts = sessionYr.split('-');
-    final startYear = int.tryParse(parts.isNotEmpty ? parts[0] : '') ??
-        DateTime.now().year;
+    final startYear =
+        int.tryParse(parts.isNotEmpty ? parts[0] : '') ?? DateTime.now().year;
     final months = <DateTime>[];
     // Academic year: July of startYear through June of startYear+1.
     for (int i = 0; i < 12; i++) {
@@ -223,9 +224,9 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
 
   BoxDecoration _cardDecoration() {
     return BoxDecoration(
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       borderRadius: BorderRadius.circular(AppRadius.md),
-      border: Border.all(color: AppColors.borderDefault),
+      border: Border.all(color: sem.borderSubtle),
     );
   }
 
@@ -261,15 +262,15 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
     final headerTitle = (meta?.branchName ?? '').isNotEmpty
         ? meta!.branchName
         : (BuildConfig.isAilyansEdition
-            ? "Ailyan's Higher Secondary School Mianwali"
-            : 'ByteWave School');
+              ? "Ailyan's Higher Secondary School Mianwali"
+              : 'ByteWave School');
 
     final dateLabel = filters.date == null
         ? DateFormat('yyyy-MM-dd').format(ref.read(clockProvider)())
         : DateFormat('yyyy-MM-dd').format(filters.date!);
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      backgroundColor: sem.surfaceCanvas,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -304,14 +305,12 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
       children: [
         Text(
           'Vouchers / Payment Analysis & Student Reports',
-          style: AppTypography.h1.copyWith(color: AppColors.textPrimary),
+          style: AppTypography.h1.copyWith(color: sem.textPrimary),
         ),
         const SizedBox(height: 2),
         Text(
           branchName,
-          style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
         ),
       ],
     );
@@ -332,9 +331,7 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
           children: [
             Text(
               label,
-              style: AppTypography.label.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.label.copyWith(color: sem.textSecondary),
             ),
             const SizedBox(height: 4),
             child,
@@ -346,8 +343,10 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
     // Phase K Shot 6: validate dropdown values against their items so the
     // form fields and the filter state can never desync (a stale selection
     // would otherwise crash Flutter's DropdownButton assert).
-    final availableMonths =
-        _billingMonthsFor(filters.sessionYr, filters.billingMonth);
+    final availableMonths = _billingMonthsFor(
+      filters.sessionYr,
+      filters.billingMonth,
+    );
     final validMonth = availableMonths.contains(filters.billingMonth)
         ? filters.billingMonth
         : (availableMonths.isNotEmpty ? availableMonths.first : null);
@@ -356,8 +355,8 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
         : null;
     final validSectionId =
         sections.any((s) => s.classSecId == filters.sectionId)
-            ? filters.sectionId
-            : null;
+        ? filters.sectionId
+        : null;
 
     return Container(
       decoration: _cardDecoration(),
@@ -430,7 +429,7 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
                 child: Text(
                   dateLabel,
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
               ),
@@ -503,32 +502,31 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
   Color _categoryAccentColor(String category) {
     switch (category) {
       case 'Student Records':
-        return AppColors.accentStudents;
+        return sem.brandPrimary;
       case 'Payment Analysis':
-        return AppColors.brandPrimary;
+        return sem.brandPrimary;
       case 'Defaulters':
-        return AppColors.statusErrorText;
+        return sem.danger.fg;
       default:
-        return AppColors.brandPrimary;
+        return sem.brandPrimary;
     }
   }
 
   Color _categoryAccentBg(String category) {
     switch (category) {
       case 'Student Records':
-        return AppColors.accentStudentsSoftBg;
+        return sem.brandSoft;
       case 'Payment Analysis':
-        return AppColors.statusInfoBg;
+        return sem.info.bg;
       case 'Defaulters':
-        return AppColors.statusErrorBg;
+        return sem.danger.bg;
       default:
-        return AppColors.surfaceSubtle;
+        return sem.surfaceSunken;
     }
   }
 
   Widget _buildCategorySection(String category) {
-    final reports =
-        kVb6Reports.where((r) => r.category == category).toList();
+    final reports = kVb6Reports.where((r) => r.category == category).toList();
     final accent = _categoryAccentColor(category);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -546,7 +544,7 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
             const SizedBox(width: AppSpacing.xs),
             Text(
               category,
-              style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+              style: AppTypography.h3.copyWith(color: sem.textPrimary),
             ),
           ],
         ),
@@ -597,11 +595,7 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
                   color: accentBg,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
-                child: Icon(
-                  report.icon,
-                  size: 18,
-                  color: accent,
-                ),
+                child: Icon(report.icon, size: 18, color: accent),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
@@ -611,16 +605,12 @@ class _ReportsHubScreenState extends ConsumerState<ReportsHubScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(
-                Icons.chevron_right,
-                size: 18,
-                color: AppColors.textSecondary,
-              ),
+              Icon(Icons.chevron_right, size: 18, color: sem.textSecondary),
             ],
           ),
         ),

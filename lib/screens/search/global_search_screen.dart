@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/providers/global_search_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../widgets/mobile/mobile_status_pill.dart';
@@ -26,6 +27,8 @@ class GlobalSearchScreen extends ConsumerStatefulWidget {
 }
 
 class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
+  AppSemanticColors get sem => context.sem;
+
   late final TextEditingController _searchCtrl;
   final ScrollController _scrollController = ScrollController();
   final NumberFormat _currencyFormat = NumberFormat('#,##0');
@@ -106,7 +109,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
 
     if (isMobile) {
       return Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: sem.surfaceCanvas,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -139,9 +142,9 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceRaised,
+                      color: sem.surfaceCard,
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      border: Border.all(color: AppColors.borderDefault),
+                      border: Border.all(color: sem.borderSubtle),
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadius.md),
@@ -153,7 +156,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                           child: Text(
                             'Error loading search results: $err',
                             style: AppTypography.body.copyWith(
-                              color: AppColors.statusErrorText,
+                              color: sem.danger.fg,
                             ),
                           ),
                         ),
@@ -169,7 +172,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: sem.surfaceCanvas,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
@@ -197,9 +200,9 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceRaised,
+                    color: sem.surfaceCard,
                     borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: AppColors.borderDefault),
+                    border: Border.all(color: sem.borderSubtle),
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -211,7 +214,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                         child: Text(
                           'Error loading search results: $err',
                           style: AppTypography.body.copyWith(
-                            color: AppColors.statusErrorText,
+                            color: sem.danger.fg,
                           ),
                         ),
                       ),
@@ -230,25 +233,21 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
     return Container(
       height: 44.0,
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.full),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
       child: Row(
         children: [
-          const Icon(
-            Icons.search,
-            size: 20.0,
-            color: AppColors.textMuted,
-          ),
+          Icon(Icons.search, size: 20.0, color: sem.textMuted),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: TextField(
               controller: _searchCtrl,
               autofocus: _activeQuery.isEmpty,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
                 fontSize: 14.0,
               ),
               textInputAction: TextInputAction.search,
@@ -257,7 +256,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
               decoration: InputDecoration(
                 hintText: 'Search students, vouchers, staff, books...',
                 hintStyle: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: sem.textMuted,
                   fontSize: 13.0,
                 ),
                 border: InputBorder.none,
@@ -271,11 +270,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
           ),
           if (_searchCtrl.text.isNotEmpty)
             IconButton(
-              icon: const Icon(
-                Icons.clear,
-                size: 18.0,
-                color: AppColors.textMuted,
-              ),
+              icon: Icon(Icons.clear, size: 18.0, color: sem.textMuted),
               splashRadius: 16.0,
               onPressed: _clearSearch,
             ),
@@ -292,21 +287,17 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.manage_search,
-                size: 48.0,
-                color: AppColors.textMuted,
-              ),
+              Icon(Icons.manage_search, size: 48.0, color: sem.textMuted),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'Search School Database',
-                style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+                style: AppTypography.h3.copyWith(color: sem.textPrimary),
               ),
               const SizedBox(height: 4.0),
               Text(
                 'Type a name, Registration ID, or Voucher ID (e.g. 2610-4808) to search across students, fee vouchers, staff, and library books.',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -323,21 +314,17 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.search_off_outlined,
-                size: 48.0,
-                color: AppColors.textMuted,
-              ),
+              Icon(Icons.search_off_outlined, size: 48.0, color: sem.textMuted),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'No Records Found',
-                style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+                style: AppTypography.h3.copyWith(color: sem.textPrimary),
               ),
               const SizedBox(height: 4.0),
               Text(
                 'No matching records found for "$_activeQuery". Try checking the spelling or searching by Reg ID.',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -441,10 +428,10 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
       items.add(rows[i]);
       if (i < rows.length - 1) {
         items.add(
-          const Divider(
+          Divider(
             height: 1,
             thickness: 1,
-            color: AppColors.borderSubtle,
+            color: sem.borderSubtle,
             indent: AppSpacing.sm,
             endIndent: AppSpacing.sm,
           ),
@@ -459,8 +446,8 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
     final statusVariant = v.isPaidStatus
         ? MobileStatusVariant.success
         : (v.isRolledOver
-            ? MobileStatusVariant.warning
-            : MobileStatusVariant.error);
+              ? MobileStatusVariant.warning
+              : MobileStatusVariant.error);
 
     return InkWell(
       onTap: () {
@@ -487,17 +474,17 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                 width: 34.0,
                 height: 34.0,
                 decoration: BoxDecoration(
-                  color: AppColors.accentFees.withValues(alpha: 0.12),
+                  color: sem.brandPrimary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                   border: Border.all(
-                    color: AppColors.accentFees.withValues(alpha: 0.25),
+                    color: sem.brandPrimary.withValues(alpha: 0.25),
                   ),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(
+                child: Icon(
                   Icons.receipt_long_outlined,
                   size: 18.0,
-                  color: AppColors.accentFees,
+                  color: sem.brandPrimary,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -512,7 +499,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2.0),
@@ -521,7 +508,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                         fontSize: 11.0,
                       ),
                     ),
@@ -539,9 +526,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                         : 'Rs. ${_currencyFormat.format(v.netDue)}',
                     style: AppTypography.monospace.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: v.isPaidStatus
-                          ? AppColors.statusSuccessText
-                          : AppColors.statusErrorText,
+                      color: v.isPaidStatus ? sem.success.fg : sem.danger.fg,
                       fontSize: 12.0,
                     ),
                   ),
@@ -579,17 +564,17 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                 width: 34.0,
                 height: 34.0,
                 decoration: BoxDecoration(
-                  color: AppColors.accentStudents.withValues(alpha: 0.12),
+                  color: sem.brandPrimary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                   border: Border.all(
-                    color: AppColors.accentStudents.withValues(alpha: 0.25),
+                    color: sem.brandPrimary.withValues(alpha: 0.25),
                   ),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(
+                child: Icon(
                   Icons.person_outline,
                   size: 18.0,
-                  color: AppColors.accentStudents,
+                  color: sem.brandPrimary,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -604,7 +589,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2.0),
@@ -613,7 +598,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                         fontSize: 11.0,
                       ),
                     ),
@@ -654,17 +639,17 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                 width: 34.0,
                 height: 34.0,
                 decoration: BoxDecoration(
-                  color: AppColors.accentStaff.withValues(alpha: 0.12),
+                  color: sem.brandPrimary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                   border: Border.all(
-                    color: AppColors.accentStaff.withValues(alpha: 0.25),
+                    color: sem.brandPrimary.withValues(alpha: 0.25),
                   ),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(
+                child: Icon(
                   Icons.badge_outlined,
                   size: 18.0,
-                  color: AppColors.accentStaff,
+                  color: sem.brandPrimary,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -679,7 +664,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2.0),
@@ -688,7 +673,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                         fontSize: 11.0,
                       ),
                     ),
@@ -729,17 +714,17 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                 width: 34.0,
                 height: 34.0,
                 decoration: BoxDecoration(
-                  color: AppColors.accentLibrary.withValues(alpha: 0.12),
+                  color: sem.brandPrimary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                   border: Border.all(
-                    color: AppColors.accentLibrary.withValues(alpha: 0.25),
+                    color: sem.brandPrimary.withValues(alpha: 0.25),
                   ),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(
+                child: Icon(
                   Icons.local_library_outlined,
                   size: 18.0,
-                  color: AppColors.accentLibrary,
+                  color: sem.brandPrimary,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -754,7 +739,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2.0),
@@ -763,7 +748,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                         fontSize: 11.0,
                       ),
                     ),
@@ -777,15 +762,11 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                   style: AppTypography.monospace.copyWith(
                     fontSize: 11.0,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 )
               else
-                const Icon(
-                  Icons.chevron_right,
-                  size: 18.0,
-                  color: AppColors.textMuted,
-                ),
+                Icon(Icons.chevron_right, size: 18.0, color: sem.textMuted),
             ],
           ),
         ),
@@ -798,9 +779,9 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
       height: 56.0,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Row(
         children: [
@@ -813,7 +794,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
           Text(
             'Global Omni-Search',
             style: AppTypography.h2.copyWith(
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -822,25 +803,21 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
             child: Container(
               height: 38.0,
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: sem.surfaceCanvas,
                 borderRadius: BorderRadius.circular(AppRadius.full),
-                border: Border.all(color: AppColors.borderDefault),
+                border: Border.all(color: sem.borderSubtle),
               ),
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.search,
-                    size: 18.0,
-                    color: AppColors.textMuted,
-                  ),
+                  Icon(Icons.search, size: 18.0, color: sem.textMuted),
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: TextField(
                       controller: _searchCtrl,
                       autofocus: true,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                       textInputAction: TextInputAction.search,
                       onChanged: _onSearchChanged,
@@ -848,7 +825,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                       decoration: InputDecoration(
                         hintText: 'Search by Student Name, Reg ID, Voucher ID (e.g. 2610-4808), Staff, or Book...',
                         hintStyle: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textMuted,
+                          color: sem.textMuted,
                         ),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
@@ -863,11 +840,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                   ),
                   if (_searchCtrl.text.isNotEmpty)
                     IconButton(
-                      icon: const Icon(
-                        Icons.clear,
-                        size: 16.0,
-                        color: AppColors.textMuted,
-                      ),
+                      icon: Icon(Icons.clear, size: 16.0, color: sem.textMuted),
                       splashRadius: 14.0,
                       onPressed: _clearSearch,
                     ),
@@ -909,18 +882,14 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
               isLoading ? c.label : '${c.label} (${c.count})',
               style: AppTypography.label.copyWith(
                 fontSize: 12.0,
-                color: isSelected
-                    ? AppColors.surfaceRaised
-                    : AppColors.textSecondary,
+                color: isSelected ? sem.surfaceCard : sem.textSecondary,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
               ),
             ),
-            backgroundColor: AppColors.surfaceRaised,
-            selectedColor: AppColors.brandPrimary,
+            backgroundColor: sem.surfaceCard,
+            selectedColor: sem.brandPrimary,
             side: BorderSide(
-              color: isSelected
-                  ? AppColors.brandPrimary
-                  : AppColors.borderDefault,
+              color: isSelected ? sem.brandPrimary : sem.borderSubtle,
             ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.full),
@@ -942,22 +911,16 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.manage_search,
-              size: 56.0,
-              color: AppColors.textMuted,
-            ),
+            Icon(Icons.manage_search, size: 56.0, color: sem.textMuted),
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Search School Database',
-              style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+              style: AppTypography.h3.copyWith(color: sem.textPrimary),
             ),
             const SizedBox(height: 4.0),
             Text(
               'Type a name, Registration ID, or Voucher ID (e.g. 2610-4808) to search across students, fee vouchers, staff, and library books.',
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
               textAlign: TextAlign.center,
             ),
           ],
@@ -970,22 +933,16 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.search_off_outlined,
-              size: 56.0,
-              color: AppColors.textMuted,
-            ),
+            Icon(Icons.search_off_outlined, size: 56.0, color: sem.textMuted),
             const SizedBox(height: AppSpacing.sm),
             Text(
               'No Records Found',
-              style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+              style: AppTypography.h3.copyWith(color: sem.textPrimary),
             ),
             const SizedBox(height: 4.0),
             Text(
               'No matching records found for "$_activeQuery". Try checking the spelling or searching by Reg ID.',
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
               textAlign: TextAlign.center,
             ),
           ],
@@ -1056,13 +1013,13 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
   Widget _buildSectionHeader(String title, IconData icon) {
     return Row(
       children: [
-        Icon(icon, size: 16.0, color: AppColors.brandPrimary),
+        Icon(icon, size: 16.0, color: sem.brandPrimary),
         const SizedBox(width: AppSpacing.xs),
         Text(
           title,
           style: AppTypography.label.copyWith(
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: sem.textPrimary,
             fontSize: 13.0,
           ),
         ),
@@ -1073,22 +1030,18 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
   Widget _buildVoucherRow(VoucherSearchHit v) {
     final returnUrl = Uri.encodeComponent(_currentSearchReturnUrl());
     final statusColor = v.isPaidStatus
-        ? AppColors.statusSuccessText
-        : (v.isRolledOver
-              ? AppColors.statusWarningText
-              : AppColors.statusErrorText);
+        ? sem.success.fg
+        : (v.isRolledOver ? sem.warning.fg : sem.danger.fg);
     final statusBg = v.isPaidStatus
-        ? AppColors.statusSuccessBg
-        : (v.isRolledOver
-              ? AppColors.statusWarningBg
-              : AppColors.statusErrorBg);
+        ? sem.success.bg
+        : (v.isRolledOver ? sem.warning.bg : sem.danger.bg);
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.xs),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: sem.surfaceCanvas,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -1114,10 +1067,10 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                   vertical: 4.0,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.brandPrimary.withValues(alpha: 0.10),
+                  color: sem.brandPrimary.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                   border: Border.all(
-                    color: AppColors.brandPrimary.withValues(alpha: 0.25),
+                    color: sem.brandPrimary.withValues(alpha: 0.25),
                   ),
                 ),
                 child: Text(
@@ -1125,7 +1078,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                   style: AppTypography.monospace.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 12.0,
-                    color: AppColors.brandPrimary,
+                    color: sem.brandPrimary,
                   ),
                 ),
               ),
@@ -1142,14 +1095,14 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                           v.studentName,
                           style: AppTypography.body.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: sem.textPrimary,
                           ),
                         ),
                         const SizedBox(width: AppSpacing.xs),
                         Text(
                           '#${v.stuRegId}',
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textMuted,
+                            color: sem.textMuted,
                           ),
                         ),
                         if (v.className != null) ...[
@@ -1157,7 +1110,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                           Text(
                             '(${v.className})',
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                           ),
                         ],
@@ -1167,7 +1120,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                     Text(
                       'Billing Month: ${v.forMonth}${v.sessionYr != null ? " • Session ${v.sessionYr}" : ""}',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                         fontSize: 11.0,
                       ),
                     ),
@@ -1208,8 +1161,8 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                         style: AppTypography.label.copyWith(
                           fontWeight: FontWeight.w700,
                           color: v.isPaidStatus
-                              ? AppColors.statusSuccessText
-                              : AppColors.statusErrorText,
+                              ? sem.success.fg
+                              : sem.danger.fg,
                           fontSize: 13.0,
                         ),
                       ),
@@ -1219,7 +1172,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                   Text(
                     'Gross: ${_currencyFormat.format(v.subTotal)} • Disc: ${_currencyFormat.format(v.discount)}',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textMuted,
+                      color: sem.textMuted,
                       fontSize: 11.0,
                     ),
                   ),
@@ -1272,9 +1225,9 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.xs),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: sem.surfaceCanvas,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -1291,16 +1244,16 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                 alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(vertical: 4.0),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
+                  color: sem.surfaceSunken,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Text(
                   '#${s.stuRegId}',
                   style: AppTypography.monospace.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 11.0,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
               ),
@@ -1317,7 +1270,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                           s.fullName,
                           style: AppTypography.body.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: sem.textPrimary,
                           ),
                         ),
                         const SizedBox(width: AppSpacing.xs),
@@ -1328,8 +1281,8 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: s.isPresent
-                                ? AppColors.statusSuccessBg
-                                : AppColors.surfaceSubtle,
+                                ? sem.success.bg
+                                : sem.surfaceSunken,
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Text(
@@ -1338,8 +1291,8 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                               fontSize: 10.0,
                               fontWeight: FontWeight.w600,
                               color: s.isPresent
-                                  ? AppColors.statusSuccessText
-                                  : AppColors.textMuted,
+                                  ? sem.success.fg
+                                  : sem.textMuted,
                             ),
                           ),
                         ),
@@ -1349,7 +1302,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                     Text(
                       '${s.classSectionDisplay}${s.fatherName != null ? " • S/O ${s.fatherName}" : ""}${s.mobile != null ? " • Mob: ${s.mobile}" : ""}',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                         fontSize: 11.0,
                       ),
                     ),
@@ -1402,9 +1355,9 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.xs),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: sem.surfaceCanvas,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -1420,16 +1373,16 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                 alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(vertical: 4.0),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
+                  color: sem.surfaceSunken,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Text(
                   '#${t.teacherId}',
                   style: AppTypography.monospace.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 11.0,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
               ),
@@ -1444,7 +1397,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                           t.name,
                           style: AppTypography.body.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: sem.textPrimary,
                           ),
                         ),
                         const SizedBox(width: AppSpacing.xs),
@@ -1454,9 +1407,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                             vertical: 1.0,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.brandPrimary.withValues(
-                              alpha: 0.10,
-                            ),
+                            color: sem.brandPrimary.withValues(alpha: 0.10),
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Text(
@@ -1464,7 +1415,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                             style: AppTypography.bodySmall.copyWith(
                               fontSize: 10.0,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.brandPrimary,
+                              color: sem.brandPrimary,
                             ),
                           ),
                         ),
@@ -1474,7 +1425,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                     Text(
                       '${t.subject != null ? "Subject: ${t.subject}" : ""}${t.fatherName != null ? " • S/O ${t.fatherName}" : ""}${t.phone != null ? " • Phone: ${t.phone}" : ""}',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                         fontSize: 11.0,
                       ),
                     ),
@@ -1508,9 +1459,9 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.xs),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: sem.surfaceCanvas,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -1526,16 +1477,16 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                 alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(vertical: 4.0),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
+                  color: sem.surfaceSunken,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(color: AppColors.borderDefault),
+                  border: Border.all(color: sem.borderSubtle),
                 ),
                 child: Text(
                   b.bookId,
                   style: AppTypography.monospace.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 11.0,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
               ),
@@ -1550,7 +1501,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                           b.bookName,
                           style: AppTypography.body.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: sem.textPrimary,
                           ),
                         ),
                         if (b.categoryName != null) ...[
@@ -1561,14 +1512,14 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                               vertical: 1.0,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceSubtle,
+                              color: sem.surfaceSunken,
                               borderRadius: BorderRadius.circular(AppRadius.sm),
                             ),
                             child: Text(
                               b.categoryName!,
                               style: AppTypography.bodySmall.copyWith(
                                 fontSize: 10.0,
-                                color: AppColors.textSecondary,
+                                color: sem.textSecondary,
                               ),
                             ),
                           ),
@@ -1579,7 +1530,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                     Text(
                       '${b.author != null ? "Author: ${b.author}" : ""}${b.publisher != null ? " • Publisher: ${b.publisher}" : ""}${b.price != null ? " • Price: Rs. ${_currencyFormat.format(b.price)}" : ""}',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                         fontSize: 11.0,
                       ),
                     ),

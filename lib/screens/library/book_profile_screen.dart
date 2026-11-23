@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers/book_profile_provider.dart';
 import '../../core/providers/session_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../widgets/mobile/mobile_status_pill.dart';
@@ -21,6 +22,8 @@ class BookProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
+  AppSemanticColors get sem => context.sem;
+
   final TextEditingController _titleCtrl = TextEditingController();
   final TextEditingController _authorCtrl = TextEditingController();
   final TextEditingController _publisherCtrl = TextEditingController();
@@ -96,8 +99,8 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.statusErrorText,
-                foregroundColor: Colors.white,
+                backgroundColor: sem.danger.fg,
+                foregroundColor: sem.onBrand,
               ),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: const Text('Discard Changes'),
@@ -176,8 +179,8 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.statusErrorText,
-                foregroundColor: Colors.white,
+                backgroundColor: sem.danger.fg,
+                foregroundColor: sem.onBrand,
               ),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: const Text('Delete Book'),
@@ -273,50 +276,50 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
         child: ResponsiveBreakpoints.isMobile(context)
             ? _buildMobileLayout(context, state, notifier)
             : Container(
-                color: AppColors.surface,
+                color: sem.surfaceCanvas,
                 padding: const EdgeInsets.all(AppSpacing.md),
                 child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // =============================================================
-              // REGION A: Header & Action Bar (~52px)
-              // =============================================================
-              _buildHeader(context, state, notifier),
-              if (state.errorMessage != null) ...[
-                const SizedBox(height: 8),
-                _buildErrorBanner(state.errorMessage!, notifier),
-              ],
-              const SizedBox(height: 12),
-
-              // =============================================================
-              // REGION B: Two-Column Body (Expanded)
-              // =============================================================
-              Expanded(
-                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Left Column (Cover Card & Live Summary)
-                    SizedBox(
-                      width: 310,
-                      child: _buildLeftCoverCard(
-                        state,
-                        liveTitle,
-                        liveAuthor,
-                        livePrice,
-                        livePages,
-                        livePubYear,
+                    // =============================================================
+                    // REGION A: Header & Action Bar (~52px)
+                    // =============================================================
+                    _buildHeader(context, state, notifier),
+                    if (state.errorMessage != null) ...[
+                      const SizedBox(height: 8),
+                      _buildErrorBanner(state.errorMessage!, notifier),
+                    ],
+                    const SizedBox(height: 12),
+
+                    // =============================================================
+                    // REGION B: Two-Column Body (Expanded)
+                    // =============================================================
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Left Column (Cover Card & Live Summary)
+                          SizedBox(
+                            width: 310,
+                            child: _buildLeftCoverCard(
+                              state,
+                              liveTitle,
+                              liveAuthor,
+                              livePrice,
+                              livePages,
+                              livePubYear,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+
+                          // Right Column (Bibliographic Form)
+                          Expanded(child: _buildRightFormCard(state, notifier)),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 16),
-
-                    // Right Column (Bibliographic Form)
-                    Expanded(child: _buildRightFormCard(state, notifier)),
                   ],
                 ),
               ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -342,7 +345,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
         // Title
         Text(
           'Book Accession Dossier',
-          style: AppTypography.h2.copyWith(color: AppColors.textPrimary),
+          style: AppTypography.h2.copyWith(color: sem.textPrimary),
         ),
         const SizedBox(width: 12),
 
@@ -350,16 +353,16 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.statusInfoBg,
+            color: sem.info.bg,
             borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
           child: Text(
             '#${state.isNew ? "NEW" : state.bookId}',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'monospace',
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppColors.statusInfoText,
+              color: sem.info.fg,
             ),
           ),
         ),
@@ -369,7 +372,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
+            color: sem.surfaceSunken,
             borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
           child: Text(
@@ -377,7 +380,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                 ? 'Uncategorized'
                 : state.currentCategoryName,
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -389,15 +392,15 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.statusWarningBg,
+              color: sem.warning.bg,
               borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
-            child: const Text(
+            child: Text(
               'Unsaved Changes',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.statusWarningText,
+                color: sem.warning.fg,
               ),
             ),
           ),
@@ -453,21 +456,18 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                   ),
                   OutlinedButton.icon(
                     onPressed: _handleDelete,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.delete_outline,
                       size: 16,
-                      color: AppColors.statusErrorText,
+                      color: sem.danger.fg,
                     ),
-                    label: const Text(
+                    label: Text(
                       'Delete Book',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.statusErrorText,
-                      ),
+                      style: TextStyle(fontSize: 12, color: sem.danger.fg),
                     ),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 36),
-                      side: const BorderSide(color: AppColors.statusErrorText),
+                      side: BorderSide(color: sem.danger.fg),
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                     ),
                   ),
@@ -511,23 +511,18 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                   if (!state.isNew)
                     OutlinedButton.icon(
                       onPressed: _handleDelete,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.delete_outline,
                         size: 16,
-                        color: AppColors.statusErrorText,
+                        color: sem.danger.fg,
                       ),
-                      label: const Text(
+                      label: Text(
                         'Delete Book',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.statusErrorText,
-                        ),
+                        style: TextStyle(fontSize: 12, color: sem.danger.fg),
                       ),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 36),
-                        side: const BorderSide(
-                          color: AppColors.statusErrorText,
-                        ),
+                        side: BorderSide(color: sem.danger.fg),
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
                     ),
@@ -545,25 +540,19 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
       height: 34,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: AppColors.statusErrorBg,
+        color: sem.danger.bg,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: AppColors.statusErrorText.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: sem.danger.fg.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline,
-            size: 16,
-            color: AppColors.statusErrorText,
-          ),
+          Icon(Icons.error_outline, size: 16, color: sem.danger.fg),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
-                color: AppColors.statusErrorText,
+              style: TextStyle(
+                color: sem.danger.fg,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -572,11 +561,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
             ),
           ),
           IconButton(
-            icon: const Icon(
-              Icons.close,
-              size: 16,
-              color: AppColors.statusErrorText,
-            ),
+            icon: Icon(Icons.close, size: 16, color: sem.danger.fg),
             splashRadius: 12,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
@@ -601,9 +586,9 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -613,9 +598,9 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.surfaceSubtle,
+                color: sem.surfaceSunken,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.borderDefault),
+                border: Border.all(color: sem.borderSubtle),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -623,14 +608,12 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                   Icon(
                     Icons.menu_book_rounded,
                     size: 64,
-                    color: AppColors.brandPrimary.withValues(alpha: 0.4),
+                    color: sem.brandPrimary.withValues(alpha: 0.4),
                   ),
                   const SizedBox(height: 12),
                   Text(
                     liveTitle.isEmpty ? 'Untitled Book' : liveTitle,
-                    style: AppTypography.h3.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
+                    style: AppTypography.h3.copyWith(color: sem.textPrimary),
                     textAlign: TextAlign.center,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
@@ -639,7 +622,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                   Text(
                     liveAuthor.isEmpty ? '(no author)' : liveAuthor,
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                     textAlign: TextAlign.center,
                     maxLines: 2,
@@ -652,17 +635,17 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.statusInfoBg,
+                      color: sem.info.bg,
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: Text(
                       state.currentCategoryName.isEmpty
                           ? 'Uncategorized'
                           : state.currentCategoryName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.statusInfoText,
+                        color: sem.info.fg,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -672,7 +655,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
               ),
             ),
           ),
-          const Divider(height: 20, color: AppColors.borderSubtle),
+          Divider(height: 20, color: sem.borderSubtle),
 
           // Summary Rows
           _buildSummaryRow(
@@ -708,9 +691,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
         Flexible(
           child: Text(
             label,
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -723,7 +704,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
               fontFamily: 'monospace',
               fontSize: 12,
               fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
             ),
             overflow: TextOverflow.ellipsis,
           ),
@@ -742,9 +723,9 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Scrollbar(
         controller: _scrollController,
@@ -758,7 +739,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
               Text(
                 'BIBLIOGRAPHIC & PUBLICATION METADATA',
                 style: AppTypography.label.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                   letterSpacing: 0.5,
                 ),
               ),
@@ -777,7 +758,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                           'Book Title *',
                           style: AppTypography.bodySmall.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -786,9 +767,9 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                           child: TextField(
                             controller: _titleCtrl,
                             readOnly: !state.isEditMode,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                             decoration: InputDecoration(
                               isDense: true,
@@ -806,9 +787,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.md,
                                 ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
+                                borderSide: BorderSide(color: sem.borderSubtle),
                               ),
                             ),
                             onChanged: (v) {
@@ -830,7 +809,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                           'Subject Category *',
                           style: AppTypography.bodySmall.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -842,9 +821,9 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                             isExpanded: true,
                             isDense: true,
                             menuMaxHeight: 400,
-                            dropdownColor: AppColors.surfaceRaised,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
+                            dropdownColor: sem.surfaceCard,
+                            style: TextStyle(
+                              color: sem.textPrimary,
                               fontSize: 13,
                             ),
                             decoration: InputDecoration(
@@ -862,16 +841,14 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.md,
                                 ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
+                                borderSide: BorderSide(color: sem.borderSubtle),
                               ),
                             ),
-                            hint: const Text(
+                            hint: Text(
                               'Select Subject',
                               style: TextStyle(
                                 fontSize: 13,
-                                color: AppColors.textMuted,
+                                color: sem.textMuted,
                               ),
                             ),
                             items: state.subjects.map((s) {
@@ -879,8 +856,8 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                                 value: (s['SubjID'] as num?)?.toInt(),
                                 child: Text(
                                   s['SubjName'] as String? ?? '',
-                                  style: const TextStyle(
-                                    color: AppColors.textPrimary,
+                                  style: TextStyle(
+                                    color: sem.textPrimary,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -910,7 +887,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                           'Author / Editor',
                           style: AppTypography.bodySmall.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -919,9 +896,9 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                           child: TextField(
                             controller: _authorCtrl,
                             readOnly: !state.isEditMode,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                             decoration: InputDecoration(
                               isDense: true,
@@ -939,9 +916,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.md,
                                 ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
+                                borderSide: BorderSide(color: sem.borderSubtle),
                               ),
                             ),
                             onChanged: (v) {
@@ -962,7 +937,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                           'Publisher',
                           style: AppTypography.bodySmall.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -971,9 +946,9 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                           child: TextField(
                             controller: _publisherCtrl,
                             readOnly: !state.isEditMode,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                             decoration: InputDecoration(
                               isDense: true,
@@ -991,9 +966,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.md,
                                 ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
+                                borderSide: BorderSide(color: sem.borderSubtle),
                               ),
                             ),
                             onChanged: (v) {
@@ -1021,7 +994,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                           'Publication Year',
                           style: AppTypography.bodySmall.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -1031,9 +1004,9 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                             controller: _pubYearCtrl,
                             readOnly: !state.isEditMode,
                             keyboardType: TextInputType.number,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                             decoration: InputDecoration(
                               isDense: true,
@@ -1051,9 +1024,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.md,
                                 ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
+                                borderSide: BorderSide(color: sem.borderSubtle),
                               ),
                             ),
                             onChanged: (v) {
@@ -1074,7 +1045,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                           'Total Pages',
                           style: AppTypography.bodySmall.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -1084,9 +1055,9 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                             controller: _pagesCtrl,
                             readOnly: !state.isEditMode,
                             keyboardType: TextInputType.number,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                             decoration: InputDecoration(
                               isDense: true,
@@ -1104,9 +1075,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.md,
                                 ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
+                                borderSide: BorderSide(color: sem.borderSubtle),
                               ),
                             ),
                             onChanged: (v) {
@@ -1127,7 +1096,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                           'Price (Rs.)',
                           style: AppTypography.bodySmall.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -1137,9 +1106,9 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                             controller: _priceCtrl,
                             readOnly: !state.isEditMode,
                             keyboardType: TextInputType.number,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                             decoration: InputDecoration(
                               isDense: true,
@@ -1157,9 +1126,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.md,
                                 ),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderDefault,
-                                ),
+                                borderSide: BorderSide(color: sem.borderSubtle),
                               ),
                             ),
                             onChanged: (v) {
@@ -1179,7 +1146,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
               Text(
                 'NARRATIVE REMARKS / CONDITION NOTES',
                 style: AppTypography.label.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                   letterSpacing: 0.5,
                 ),
               ),
@@ -1190,7 +1157,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                 'Remarks',
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -1200,10 +1167,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                 minLines: 3,
                 maxLines: 4,
                 maxLength: 255,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textPrimary,
-                ),
+                style: TextStyle(fontSize: 13, color: sem.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Optional notes on edition, shelf location, or condition...',
                   contentPadding: const EdgeInsets.all(10),
@@ -1212,9 +1176,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    borderSide: const BorderSide(
-                      color: AppColors.borderDefault,
-                    ),
+                    borderSide: BorderSide(color: sem.borderSubtle),
                   ),
                 ),
                 onChanged: (v) {
@@ -1238,7 +1200,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
     BookProfileNotifier notifier,
   ) {
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      backgroundColor: sem.surfaceCanvas,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -1292,7 +1254,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
             title,
             style: AppTypography.h2.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -1318,16 +1280,17 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
     final displayTitle = liveTitle.isNotEmpty
         ? liveTitle
         : (state.bookName.isNotEmpty
-            ? state.bookName
-            : (state.isNew ? 'New Book Record' : 'Untitled Book'));
+              ? state.bookName
+              : (state.isNew ? 'New Book Record' : 'Untitled Book'));
     final displayAuthor = liveAuthor.isNotEmpty
         ? liveAuthor
         : (state.bAuthor.isNotEmpty ? state.bAuthor : '—');
-    final categoryName = state.subjects
-        .firstWhere(
-          (c) => (c['SubjID'] as num?)?.toInt() == state.bookCatSubj,
-          orElse: () => {'SubjName': 'Unassigned'},
-        )['SubjName'] as String? ??
+    final categoryName =
+        state.subjects.firstWhere(
+              (c) => (c['SubjID'] as num?)?.toInt() == state.bookCatSubj,
+              orElse: () => {'SubjName': 'Unassigned'},
+            )['SubjName']
+            as String? ??
         'Unassigned';
 
     return Card(
@@ -1335,18 +1298,15 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(color: AppColors.borderDefault),
+        side: BorderSide(color: sem.borderSubtle),
       ),
       elevation: 0,
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              width: 3.5,
-              color: AppColors.accentLibrary,
-            ),
+            Container(width: 3.5, color: sem.brandPrimary),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.md),
@@ -1357,13 +1317,13 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                       width: 48,
                       height: 60,
                       decoration: BoxDecoration(
-                        color: AppColors.accentLibrarySoftBg,
+                        color: sem.brandSoft,
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.menu_book,
                         size: 28,
-                        color: AppColors.accentLibrary,
+                        color: sem.brandPrimary,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
@@ -1377,7 +1337,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                             style: AppTypography.body.copyWith(
                               fontWeight: FontWeight.w700,
                               fontSize: 15,
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -1386,7 +1346,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                           Text(
                             'Author: $displayAuthor',
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1400,7 +1360,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                                 'Accession #${state.bookId ?? "NEW"}',
                                 style: AppTypography.monospace.copyWith(
                                   fontSize: 11,
-                                  color: AppColors.textMuted,
+                                  color: sem.textMuted,
                                 ),
                               ),
                               MobileStatusPill(
@@ -1430,9 +1390,9 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1440,7 +1400,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
           Text(
             'BIBLIOGRAPHIC & PUBLICATION METADATA',
             style: AppTypography.label.copyWith(
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
               letterSpacing: 0.5,
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -1454,7 +1414,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
           TextField(
             controller: _titleCtrl,
             readOnly: !state.isEditMode,
-            style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 13, color: sem.textPrimary),
             decoration: _mobileInputDecoration('Enter book title'),
             onChanged: (v) {
               notifier.updateField('bookName', v);
@@ -1471,27 +1431,29 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
             alignment: AlignmentDirectional.centerStart,
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
-              color: AppColors.surfaceRaised,
+              color: sem.surfaceCard,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.borderDefault),
+              border: Border.all(color: sem.borderSubtle),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<int?>(
                 key: ValueKey(state.bookCatSubj),
-                value: state.subjects.any(
-                  (s) => (s['SubjID'] as num?)?.toInt() == state.bookCatSubj,
-                )
+                value:
+                    state.subjects.any(
+                      (s) =>
+                          (s['SubjID'] as num?)?.toInt() == state.bookCatSubj,
+                    )
                     ? state.bookCatSubj
                     : null,
                 isExpanded: true,
                 isDense: true,
-                dropdownColor: AppColors.surfaceRaised,
-                hint: const Text(
+                dropdownColor: sem.surfaceCard,
+                hint: Text(
                   'Select Subject',
-                  style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: 13, color: sem.textMuted),
                 ),
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
+                style: TextStyle(
+                  color: sem.textPrimary,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1502,8 +1464,8 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                       s['SubjName'] as String? ?? '',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: sem.textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1515,10 +1477,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                     value: (s['SubjID'] as num?)?.toInt(),
                     child: Text(
                       s['SubjName'] as String? ?? '',
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: sem.textPrimary, fontSize: 13),
                     ),
                   );
                 }).toList(),
@@ -1536,7 +1495,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
           TextField(
             controller: _authorCtrl,
             readOnly: !state.isEditMode,
-            style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 13, color: sem.textPrimary),
             decoration: _mobileInputDecoration('Author or editor name'),
             onChanged: (v) {
               notifier.updateField('bAuthor', v);
@@ -1551,7 +1510,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
           TextField(
             controller: _publisherCtrl,
             readOnly: !state.isEditMode,
-            style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 13, color: sem.textPrimary),
             decoration: _mobileInputDecoration('Publisher name'),
             onChanged: (v) {
               notifier.updateField('pulishedBy', v);
@@ -1573,10 +1532,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                       controller: _pubYearCtrl,
                       readOnly: !state.isEditMode,
                       keyboardType: TextInputType.number,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: TextStyle(fontSize: 13, color: sem.textPrimary),
                       decoration: _mobileInputDecoration('e.g. 2017'),
                       onChanged: (v) {
                         notifier.updateField('publishedYr', v);
@@ -1597,10 +1553,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                       controller: _pagesCtrl,
                       readOnly: !state.isEditMode,
                       keyboardType: TextInputType.number,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: TextStyle(fontSize: 13, color: sem.textPrimary),
                       decoration: _mobileInputDecoration('e.g. 280'),
                       onChanged: (v) {
                         notifier.updateField('pages', v);
@@ -1621,7 +1574,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
             controller: _priceCtrl,
             readOnly: !state.isEditMode,
             keyboardType: TextInputType.number,
-            style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 13, color: sem.textPrimary),
             decoration: _mobileInputDecoration('e.g. 350'),
             onChanged: (v) {
               notifier.updateField('bookPrice', v);
@@ -1634,7 +1587,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
           Text(
             'NARRATIVE REMARKS / CONDITION NOTES',
             style: AppTypography.label.copyWith(
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
               letterSpacing: 0.5,
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -1649,7 +1602,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
             minLines: 3,
             maxLines: 4,
             maxLength: 255,
-            style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 13, color: sem.textPrimary),
             decoration: _mobileInputDecoration(
               'Additional details or condition notes...',
             ),
@@ -1668,7 +1621,7 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
       label,
       style: AppTypography.bodySmall.copyWith(
         fontWeight: FontWeight.w600,
-        color: AppColors.textSecondary,
+        color: sem.textSecondary,
       ),
     );
   }
@@ -1678,17 +1631,17 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
       isDense: true,
       hintText: hint,
       hintStyle: AppTypography.bodySmall.copyWith(
-        color: AppColors.textMuted,
+        color: sem.textMuted,
         fontSize: 13,
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: const BorderSide(color: AppColors.borderDefault),
+        borderSide: BorderSide(color: sem.borderSubtle),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: const BorderSide(color: AppColors.borderDefault),
+        borderSide: BorderSide(color: sem.borderSubtle),
       ),
     );
   }
@@ -1705,9 +1658,9 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
         AppSpacing.md,
         MediaQuery.of(context).padding.bottom + AppSpacing.xs,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: state.isEditMode || state.isNew
           ? Row(
@@ -1737,8 +1690,8 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                         ),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.accentLibrary,
-                        foregroundColor: AppColors.textOnPrimary,
+                        backgroundColor: sem.brandPrimary,
+                        foregroundColor: sem.onBrand,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -1767,19 +1720,17 @@ class _BookProfileScreenState extends ConsumerState<BookProfileScreen> {
                     height: 44,
                     child: OutlinedButton.icon(
                       onPressed: _handleDelete,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.delete_outline,
                         size: 16,
-                        color: AppColors.statusErrorText,
+                        color: sem.danger.fg,
                       ),
-                      label: const Text(
+                      label: Text(
                         'Delete Book',
-                        style: TextStyle(color: AppColors.statusErrorText),
+                        style: TextStyle(color: sem.danger.fg),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(
-                          color: AppColors.statusErrorText,
-                        ),
+                        side: BorderSide(color: sem.danger.fg),
                       ),
                     ),
                   ),

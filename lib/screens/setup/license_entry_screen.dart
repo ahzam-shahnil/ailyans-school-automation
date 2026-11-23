@@ -9,6 +9,7 @@ import '../../core/config/build_config.dart';
 import '../../core/providers/billing_config_provider.dart';
 import '../../core/providers/license_provider.dart';
 import '../../core/sync/sync_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 
 /// G-10 Shot 4: SaaS license activation gate, shown between the setup wizard
@@ -18,11 +19,12 @@ class LicenseEntryScreen extends ConsumerStatefulWidget {
   const LicenseEntryScreen({super.key});
 
   @override
-  ConsumerState<LicenseEntryScreen> createState() =>
-      _LicenseEntryScreenState();
+  ConsumerState<LicenseEntryScreen> createState() => _LicenseEntryScreenState();
 }
 
 class _LicenseEntryScreenState extends ConsumerState<LicenseEntryScreen> {
+  AppSemanticColors get sem => context.sem;
+
   final TextEditingController _keyCtrl = TextEditingController();
   bool _isValidating = false;
   String? _error;
@@ -102,11 +104,11 @@ class _LicenseEntryScreenState extends ConsumerState<LicenseEntryScreen> {
     final config = ref.read(billingConfigProvider);
     if (config.whatsappDigits.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
+        SnackBar(
+          content: const Text(
             'Connect to the internet to load ByteWave support contact.',
           ),
-          backgroundColor: AppColors.brandPrimary,
+          backgroundColor: sem.brandPrimary,
         ),
       );
       return;
@@ -128,7 +130,7 @@ class _LicenseEntryScreenState extends ConsumerState<LicenseEntryScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Contact ByteWave on WhatsApp: ${config.whatsapp}'),
-            backgroundColor: AppColors.brandPrimary,
+            backgroundColor: sem.brandPrimary,
           ),
         );
       }
@@ -137,7 +139,7 @@ class _LicenseEntryScreenState extends ConsumerState<LicenseEntryScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Contact ByteWave on WhatsApp: ${config.whatsapp}'),
-            backgroundColor: AppColors.brandPrimary,
+            backgroundColor: sem.brandPrimary,
           ),
         );
       }
@@ -156,10 +158,10 @@ class _LicenseEntryScreenState extends ConsumerState<LicenseEntryScreen> {
             width: 80,
             height: 80,
             decoration: BoxDecoration(
-              color: AppColors.brandPrimary,
+              color: sem.brandPrimary,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Icon(Icons.waves, color: Colors.white, size: 40),
+            child: Icon(Icons.waves, color: sem.onBrand, size: 40),
           ),
         ),
       ),
@@ -169,7 +171,7 @@ class _LicenseEntryScreenState extends ConsumerState<LicenseEntryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      backgroundColor: sem.surfaceCanvas,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -184,26 +186,22 @@ class _LicenseEntryScreenState extends ConsumerState<LicenseEntryScreen> {
                 Text(
                   'Activate Your License',
                   textAlign: TextAlign.center,
-                  style: AppTypography.h1.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTypography.h1.copyWith(color: sem.textPrimary),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   'Enter the license key provided by ByteWave to activate '
                   'your school.',
                   textAlign: TextAlign.center,
-                  style: AppTypography.body.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTypography.body.copyWith(color: sem.textSecondary),
                 ),
                 const SizedBox(height: 24),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceRaised,
+                    color: sem.surfaceCard,
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(color: AppColors.borderDefault),
+                    border: Border.all(color: sem.borderSubtle),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -211,7 +209,7 @@ class _LicenseEntryScreenState extends ConsumerState<LicenseEntryScreen> {
                       Text(
                         'License Key',
                         style: AppTypography.label.copyWith(
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                           fontSize: 11,
                         ),
                       ),
@@ -222,7 +220,7 @@ class _LicenseEntryScreenState extends ConsumerState<LicenseEntryScreen> {
                         autocorrect: false,
                         enableSuggestions: false,
                         style: AppTypography.monospace.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                         ),
                         decoration: const InputDecoration(
                           isDense: true,
@@ -238,14 +236,14 @@ class _LicenseEntryScreenState extends ConsumerState<LicenseEntryScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.statusErrorBg,
+                      color: sem.danger.bg,
                       borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: Text(
                       _error!,
                       textAlign: TextAlign.center,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.statusErrorText,
+                        color: sem.danger.fg,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -258,8 +256,8 @@ class _LicenseEntryScreenState extends ConsumerState<LicenseEntryScreen> {
                   child: ElevatedButton(
                     onPressed: _isValidating ? null : _onActivate,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandPrimary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: sem.brandPrimary,
+                      foregroundColor: sem.onBrand,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
@@ -286,7 +284,7 @@ class _LicenseEntryScreenState extends ConsumerState<LicenseEntryScreen> {
                 TextButton(
                   onPressed: _isValidating ? null : _onContactByteWave,
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.textSecondary,
+                    foregroundColor: sem.textSecondary,
                   ),
                   child: const Text(
                     "Don't have a key? Contact ByteWave",
