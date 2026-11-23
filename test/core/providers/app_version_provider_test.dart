@@ -10,7 +10,7 @@ void main() {
     test('1. Falls back gracefully to kDefaultAppVersion when platform channel is unmocked', () async {
       PackageInfo.setMockInitialValues(
         appName: 'School Automation',
-        packageName: 'com.example.schoolAutomation',
+        packageName: 'com.bytewaves.schoolManager',
         version: '',
         buildNumber: '',
         buildSignature: '',
@@ -26,7 +26,7 @@ void main() {
     test('2. Formats version and buildNumber cleanly (vX.Y.Z+B)', () async {
       PackageInfo.setMockInitialValues(
         appName: 'School Automation',
-        packageName: 'com.example.schoolAutomation',
+        packageName: 'com.bytewaves.schoolManager',
         version: '2.1.0',
         buildNumber: '3',
         buildSignature: '',
@@ -44,7 +44,7 @@ void main() {
       () async {
         PackageInfo.setMockInitialValues(
           appName: 'School Automation',
-          packageName: 'com.example.schoolAutomation',
+          packageName: 'com.bytewaves.schoolManager',
           version: '1.5.0',
           buildNumber: '',
           buildSignature: '',
