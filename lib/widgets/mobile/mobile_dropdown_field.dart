@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 
 class MobileDropdownField<T> extends StatelessWidget {
@@ -20,15 +21,14 @@ class MobileDropdownField<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           label,
-          style: AppTypography.label.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: AppTypography.label.copyWith(color: sem.textSecondary),
         ),
         const SizedBox(height: 6),
         Container(
@@ -36,9 +36,9 @@ class MobileDropdownField<T> extends StatelessWidget {
           alignment: Alignment.centerLeft,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<T>(
@@ -47,12 +47,12 @@ class MobileDropdownField<T> extends StatelessWidget {
               onChanged: onChanged,
               isExpanded: true,
               isDense: true,
-              dropdownColor: AppColors.surfaceRaised,
-              iconEnabledColor: AppColors.textPrimary,
-              iconDisabledColor: AppColors.textMuted,
+              dropdownColor: sem.surfaceCard,
+              iconEnabledColor: sem.textPrimary,
+              iconDisabledColor: sem.textMuted,
               style: AppTypography.body.copyWith(
                 fontSize: 13,
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
               ),
               hint: hintText != null
                   ? Text(
@@ -61,7 +61,7 @@ class MobileDropdownField<T> extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.body.copyWith(
                         fontSize: 13,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     )
                   : null,
@@ -79,7 +79,7 @@ class MobileDropdownField<T> extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.body.copyWith(
                         fontSize: 13,
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                     ),
                   );

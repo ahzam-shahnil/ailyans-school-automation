@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 
 enum VoucherImpactState { normal, zero, error }
@@ -19,6 +20,7 @@ class VoucherImpactBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     final Color bg;
     final Color border;
     final Color fg;
@@ -27,23 +29,23 @@ class VoucherImpactBanner extends StatelessWidget {
 
     switch (state) {
       case VoucherImpactState.normal:
-        bg = AppColors.statusInfoBg;
-        border = AppColors.statusInfoBorder;
-        fg = AppColors.statusInfoText;
+        bg = sem.info.bg;
+        border = sem.info.border;
+        fg = sem.info.fg;
         icon = Icons.info_outline;
         text = '$count vouchers will be created in VoucharMas + VoucharDet';
         break;
       case VoucherImpactState.zero:
-        bg = AppColors.statusWarningBg;
-        border = AppColors.statusWarningBorder;
-        fg = AppColors.statusWarningText;
+        bg = sem.warning.bg;
+        border = sem.warning.border;
+        fg = sem.warning.fg;
         icon = Icons.warning_amber_rounded;
         text = '0 vouchers will be created';
         break;
       case VoucherImpactState.error:
-        bg = AppColors.statusErrorBg;
-        border = AppColors.statusErrorBorder;
-        fg = AppColors.statusErrorText;
+        bg = sem.danger.bg;
+        border = sem.danger.border;
+        fg = sem.danger.fg;
         icon = Icons.error_outline;
         text = errorText ?? 'Fix fields to continue';
         break;

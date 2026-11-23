@@ -1,14 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 
-enum MobileStatusVariant {
-  success,
-  warning,
-  error,
-  info,
-  neutral,
-}
+enum MobileStatusVariant { success, warning, error, info, neutral }
 
 class MobileStatusPill extends StatelessWidget {
   const MobileStatusPill({
@@ -22,31 +17,32 @@ class MobileStatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     final Color bg;
     final Color border;
     final Color text;
 
     switch (variant) {
       case MobileStatusVariant.success:
-        bg = AppColors.statusSuccessBg;
-        border = AppColors.statusSuccessBorder;
-        text = AppColors.statusSuccessText;
+        bg = sem.success.bg;
+        border = sem.success.border;
+        text = sem.success.fg;
       case MobileStatusVariant.warning:
-        bg = AppColors.statusWarningBg;
-        border = AppColors.statusWarningBorder;
-        text = AppColors.statusWarningText;
+        bg = sem.warning.bg;
+        border = sem.warning.border;
+        text = sem.warning.fg;
       case MobileStatusVariant.error:
-        bg = AppColors.statusErrorBg;
-        border = AppColors.statusErrorBorder;
-        text = AppColors.statusErrorText;
+        bg = sem.danger.bg;
+        border = sem.danger.border;
+        text = sem.danger.fg;
       case MobileStatusVariant.info:
-        bg = AppColors.statusInfoBg;
-        border = AppColors.statusInfoBorder;
-        text = AppColors.statusInfoText;
+        bg = sem.info.bg;
+        border = sem.info.border;
+        text = sem.info.fg;
       case MobileStatusVariant.neutral:
-        bg = AppColors.statusNeutralBg;
-        border = AppColors.statusNeutralBorder;
-        text = AppColors.statusNeutralText;
+        bg = sem.surfaceSunken;
+        border = sem.borderSubtle;
+        text = sem.textMuted;
     }
 
     return Container(
@@ -60,10 +56,7 @@ class MobileStatusPill extends StatelessWidget {
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: AppTypography.label.copyWith(
-          fontSize: 11,
-          color: text,
-        ),
+        style: AppTypography.label.copyWith(fontSize: 11, color: text),
       ),
     );
   }

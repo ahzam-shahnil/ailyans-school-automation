@@ -10,6 +10,7 @@ import '../../core/providers/session_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
 import '../../core/providers/voucher_generation_provider.dart'
     show voucherClassTariffsProvider;
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/fee_head_display.dart';
 import '../../core/utils/responsive_breakpoints.dart';
@@ -30,6 +31,7 @@ class FeeParameterScreen extends ConsumerStatefulWidget {
 }
 
 class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
+  AppSemanticColors get sem => context.sem;
   final FocusNode _keyboardFocusNode = FocusNode();
 
   @override
@@ -120,7 +122,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(next.toast!),
-            backgroundColor: AppColors.statusSuccessText,
+            backgroundColor: sem.success.fg,
             duration: const Duration(seconds: 3),
           ),
         );
@@ -131,7 +133,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(next.errorMessage!),
-            backgroundColor: AppColors.statusErrorText,
+            backgroundColor: sem.danger.fg,
             duration: const Duration(seconds: 4),
           ),
         );
@@ -145,7 +147,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(next.toast!),
-            backgroundColor: AppColors.statusSuccessText,
+            backgroundColor: sem.success.fg,
             duration: const Duration(seconds: 3),
           ),
         );
@@ -156,7 +158,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(next.errorMessage!),
-            backgroundColor: AppColors.statusErrorText,
+            backgroundColor: sem.danger.fg,
             duration: const Duration(seconds: 4),
           ),
         );
@@ -196,7 +198,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
         focusNode: _keyboardFocusNode,
         autofocus: true,
         child: Scaffold(
-          backgroundColor: AppColors.surface,
+          backgroundColor: sem.surfaceCanvas,
           body: SafeArea(
             child: Column(
               children: [
@@ -206,7 +208,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
                   ),
-                  color: AppColors.surfaceRaised,
+                  color: sem.surfaceCard,
                   child: Row(
                     children: [
                       IconButton(
@@ -225,19 +227,11 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                     ],
                   ),
                 ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: AppColors.borderDefault,
-                ),
+                Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
                 // Horizontal Tabs (Height: 40px)
                 _buildTabSwitcher(feeParamState.selectedTab, feeParamNotifier),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: AppColors.borderDefault,
-                ),
+                Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
                 // Main Workspace
                 Expanded(
@@ -278,7 +272,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
     final isBanksTab = state.selectedTab == 1;
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      backgroundColor: sem.surfaceCanvas,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -287,7 +281,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
           children: [
             // Header strip: back button + title
             Container(
-              color: AppColors.surface,
+              color: sem.surfaceCanvas,
               padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
               child: Row(
                 children: [
@@ -313,19 +307,11 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                 ],
               ),
             ),
-            const Divider(
-              height: 1,
-              thickness: 1,
-              color: AppColors.borderDefault,
-            ),
+            Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
             // Horizontal tab switcher (horizontal scroll on narrow screens)
             _buildMobileTabSwitcher(state.selectedTab),
-            const Divider(
-              height: 1,
-              thickness: 1,
-              color: AppColors.borderDefault,
-            ),
+            Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
             // Scrollable body
             Expanded(
@@ -343,11 +329,11 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                       const SizedBox(height: 8),
                       if (bankState.banks.isEmpty)
                         _buildMobileAccentCard(
-                          accentColor: AppColors.textMuted,
+                          accentColor: sem.textMuted,
                           child: Text(
                             'No bank accounts registered yet. Use the add button below to create one.',
                             style: AppTypography.body.copyWith(
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                           ),
                         )
@@ -358,7 +344,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                       // Tab 1: Class Fee Structure
                       _buildMobileSessionSelector(state, notifier),
                       const SizedBox(height: 12),
-                      const Text('CLASSES', style: _mobileSectionLabelStyle),
+                      Text('CLASSES', style: _mobileSectionLabelStyle),
                       const SizedBox(height: 8),
                       for (final c in state.classSummaries)
                         _buildMobileClassCard(c, state, notifier),
@@ -373,11 +359,11 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                         const SizedBox(height: 8),
                         if (state.currentClassRows.isEmpty)
                           _buildMobileAccentCard(
-                            accentColor: AppColors.textMuted,
+                            accentColor: sem.textMuted,
                             child: Text(
                               'No fee parameters defined for ${selectedClass.cName} in session ${state.selectedFeeYr}.',
                               style: AppTypography.body.copyWith(
-                                color: AppColors.textSecondary,
+                                color: sem.textSecondary,
                               ),
                             ),
                           )
@@ -403,11 +389,11 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
     );
   }
 
-  static const TextStyle _mobileSectionLabelStyle = TextStyle(
+  TextStyle get _mobileSectionLabelStyle => TextStyle(
     fontSize: 11,
     fontWeight: FontWeight.w700,
     letterSpacing: 0.4,
-    color: AppColors.textSecondary,
+    color: sem.textSecondary,
   );
 
   /// Safe left-strip accent card: clip + uniform border + 3.5px strip Row.
@@ -425,7 +411,9 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(width: 3.5, color: accentColor),
-          Expanded(child: Padding(padding: padding, child: child)),
+          Expanded(
+            child: Padding(padding: padding, child: child),
+          ),
         ],
       ),
     );
@@ -433,9 +421,9 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
       margin: margin,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: backgroundColor ?? AppColors.surfaceRaised,
+        color: backgroundColor ?? sem.surfaceCard,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: onTap != null
           ? Material(
@@ -482,7 +470,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: isSelected ? AppColors.accentFees : Colors.transparent,
+              color: isSelected ? sem.brandPrimary : Colors.transparent,
               width: 3.0,
             ),
           ),
@@ -492,7 +480,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
           label,
           style: AppTypography.bodySmall.copyWith(
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? AppColors.accentFees : AppColors.textSecondary,
+            color: isSelected ? sem.brandPrimary : sem.textSecondary,
           ),
         ),
       ),
@@ -521,9 +509,9 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: DropdownButton<String>(
         value: currentValue,
@@ -531,16 +519,14 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
         isDense: true,
         underline: const SizedBox.shrink(),
         icon: const Icon(Icons.keyboard_arrow_down, size: 20),
-        style: AppTypography.body.copyWith(color: AppColors.textPrimary),
-        dropdownColor: AppColors.surface,
+        style: AppTypography.body.copyWith(color: sem.textPrimary),
+        dropdownColor: sem.surfaceCanvas,
         items: effectiveSessions.map((s) {
           return DropdownMenuItem(
             value: s,
             child: Text(
               s,
-              style: AppTypography.body.copyWith(
-                color: AppColors.textPrimary,
-              ),
+              style: AppTypography.body.copyWith(color: sem.textPrimary),
             ),
           );
         }).toList(),
@@ -560,8 +546,8 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
   ) {
     final isSelected = c.classId == state.selectedClassId;
     return _buildMobileAccentCard(
-      accentColor: AppColors.accentFees,
-      backgroundColor: isSelected ? AppColors.accentFeesSoftBg : null,
+      accentColor: sem.brandPrimary,
+      backgroundColor: isSelected ? sem.brandSoft : null,
       onTap: () => notifier.setSelectedClassId(c.classId),
       child: Row(
         children: [
@@ -575,7 +561,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.body.copyWith(
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
                 if (c.headCount > 0) ...[
@@ -583,7 +569,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                   Text(
                     'Rs. ${NumberFormat('#,##0.00').format(c.totalFee)} total',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ),
                 ],
@@ -600,16 +586,19 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
           Icon(
             Icons.chevron_right,
             size: 20,
-            color: isSelected ? AppColors.accentFees : AppColors.textMuted,
+            color: isSelected ? sem.brandPrimary : sem.textMuted,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildMobileFeeParamCard(FeeParameterRow row, ClassFeeSummary selectedClass) {
+  Widget _buildMobileFeeParamCard(
+    FeeParameterRow row,
+    ClassFeeSummary selectedClass,
+  ) {
     return _buildMobileAccentCard(
-      accentColor: AppColors.accentFees,
+      accentColor: sem.brandPrimary,
       child: Row(
         children: [
           Expanded(
@@ -619,7 +608,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
               overflow: TextOverflow.ellipsis,
               style: AppTypography.body.copyWith(
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
               ),
             ),
           ),
@@ -628,7 +617,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
             row.formatAmount(),
             style: AppTypography.monospace.copyWith(
               fontWeight: FontWeight.bold,
-              color: AppColors.accentFees,
+              color: sem.brandPrimary,
             ),
           ),
           IconButton(
@@ -639,11 +628,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
           ),
           IconButton(
-            icon: const Icon(
-              Icons.delete_outline,
-              size: 18,
-              color: AppColors.statusErrorText,
-            ),
+            icon: Icon(Icons.delete_outline, size: 18, color: sem.danger.fg),
             tooltip: 'Remove Tariff',
             onPressed: () =>
                 _showDeleteFeeParamModal(context, row, selectedClass.cName),
@@ -662,9 +647,9 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.accentFeesSoftBg,
+        color: sem.brandSoft,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.accentFees.withValues(alpha: 0.3)),
+        border: Border.all(color: sem.brandPrimary.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
@@ -673,7 +658,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
               'Total Class Package',
               style: AppTypography.bodySmall.copyWith(
                 fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
               ),
             ),
           ),
@@ -682,7 +667,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
             'Rs. ${NumberFormat('#,##0.00').format(total)}',
             style: AppTypography.monospace.copyWith(
               fontWeight: FontWeight.bold,
-              color: AppColors.accentFees,
+              color: sem.brandPrimary,
             ),
           ),
         ],
@@ -692,7 +677,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
 
   Widget _buildMobileBankCard(BankAccountRow bank) {
     return _buildMobileAccentCard(
-      accentColor: AppColors.accentFees,
+      accentColor: sem.brandPrimary,
       child: Row(
         children: [
           Expanded(
@@ -705,7 +690,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.body.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -714,14 +699,14 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
                 Text(
                   bank.acctNo,
                   style: AppTypography.monospace.copyWith(
                     fontSize: 12,
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                   ),
                 ),
               ],
@@ -753,9 +738,9 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
   ) {
     final isBanksTab = state.selectedTab == 1;
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       padding: EdgeInsets.fromLTRB(
         12,
@@ -776,9 +761,9 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.accentFees,
-            foregroundColor: AppColors.textOnPrimary,
-            iconColor: AppColors.textOnPrimary,
+            backgroundColor: sem.brandPrimary,
+            foregroundColor: sem.onBrand,
+            iconColor: sem.onBrand,
           ),
         ),
       ),
@@ -792,9 +777,9 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
   ) {
     if (state.selectedClassId == null || selectedClass.classId == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Select a class first to add a fee parameter.'),
-          backgroundColor: AppColors.statusErrorText,
+        SnackBar(
+          content: const Text('Select a class first to add a fee parameter.'),
+          backgroundColor: sem.danger.fg,
         ),
       );
       return;
@@ -814,7 +799,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
     return Container(
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      color: AppColors.surfaceRaised,
+      color: sem.surfaceCard,
       child: Row(
         children: [
           _buildTabButton(
@@ -849,7 +834,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: isSelected ? AppColors.brandPrimary : Colors.transparent,
+              color: isSelected ? sem.brandPrimary : Colors.transparent,
               width: 3.0,
             ),
           ),
@@ -859,9 +844,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
           label,
           style: AppTypography.body.copyWith(
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected
-                ? AppColors.brandPrimary
-                : AppColors.textSecondary,
+            color: isSelected ? sem.brandPrimary : sem.textSecondary,
           ),
         ),
       ),
@@ -908,7 +891,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                   horizontal: AppSpacing.md,
                   vertical: 8,
                 ),
-                color: AppColors.surfaceRaised,
+                color: sem.surfaceCard,
                 child: SizedBox(
                   height: 40,
                   child: DropdownButtonFormField<String>(
@@ -939,11 +922,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                   ),
                 ),
               ),
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: AppColors.borderDefault,
-              ),
+              Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
               // Class List
               Expanded(
@@ -961,17 +940,17 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? AppColors.brandPrimary.withValues(alpha: 0.1)
+                              ? sem.brandPrimary.withValues(alpha: 0.1)
                               : Colors.transparent,
                           border: Border(
                             left: BorderSide(
                               color: isSelected
-                                  ? AppColors.brandPrimary
+                                  ? sem.brandPrimary
                                   : Colors.transparent,
                               width: 3.0,
                             ),
-                            bottom: const BorderSide(
-                              color: AppColors.borderSubtle,
+                            bottom: BorderSide(
+                              color: sem.borderSubtle,
                               width: 1.0,
                             ),
                           ),
@@ -979,10 +958,10 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                         child: Row(
                           children: [
                             if (isSelected)
-                              const Icon(
+                              Icon(
                                 Icons.arrow_right,
                                 size: 16,
-                                color: AppColors.brandPrimary,
+                                color: sem.brandPrimary,
                               ),
                             Expanded(
                               child: Text(
@@ -992,8 +971,8 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                                       ? FontWeight.bold
                                       : FontWeight.normal,
                                   color: isSelected
-                                      ? AppColors.brandPrimary
-                                      : AppColors.textPrimary,
+                                      ? sem.brandPrimary
+                                      : sem.textPrimary,
                                 ),
                               ),
                             ),
@@ -1004,10 +983,8 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                               ),
                               decoration: BoxDecoration(
                                 color: item.headCount > 0
-                                    ? AppColors.brandPrimary.withValues(
-                                        alpha: 0.08,
-                                      )
-                                    : AppColors.surfaceSubtle,
+                                    ? sem.brandPrimary.withValues(alpha: 0.08)
+                                    : sem.surfaceSunken,
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.sm,
                                 ),
@@ -1017,8 +994,8 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                                 style: AppTypography.bodySmall.copyWith(
                                   fontWeight: FontWeight.w600,
                                   color: item.headCount > 0
-                                      ? AppColors.brandPrimary
-                                      : AppColors.textMuted,
+                                      ? sem.brandPrimary
+                                      : sem.textMuted,
                                 ),
                               ),
                             ),
@@ -1032,11 +1009,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
             ],
           ),
         ),
-        const VerticalDivider(
-          width: 1,
-          thickness: 1,
-          color: AppColors.borderDefault,
-        ),
+        VerticalDivider(width: 1, thickness: 1, color: sem.borderSubtle),
 
         // Right Pane: Active Fee Schedule (Expanded)
         Expanded(
@@ -1046,7 +1019,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
               Container(
                 height: 56,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                color: AppColors.surfaceRaised,
+                color: sem.surfaceCard,
                 child: Row(
                   children: [
                     Expanded(
@@ -1069,8 +1042,8 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                       icon: const Icon(Icons.add, size: 16),
                       label: const Text('Add Fee Parameter (Ctrl+N)'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.brandPrimary,
-                        foregroundColor: AppColors.textOnPrimary,
+                        backgroundColor: sem.brandPrimary,
+                        foregroundColor: sem.onBrand,
                         minimumSize: const Size(0, 40),
                       ),
                     ),
@@ -1105,24 +1078,20 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                       icon: const Icon(Icons.print_outlined, size: 16),
                       label: const Text('Print Fee Schedule'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(color: AppColors.borderDefault),
+                        foregroundColor: sem.textPrimary,
+                        side: BorderSide(color: sem.borderSubtle),
                         minimumSize: const Size(0, 40),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: AppColors.borderDefault,
-              ),
+              Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
               // Data Table Header
               Container(
                 height: 40,
-                color: AppColors.surfaceSubtle,
+                color: sem.surfaceSunken,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                 child: const Row(
                   children: [
@@ -1173,11 +1142,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                   ],
                 ),
               ),
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: AppColors.borderDefault,
-              ),
+              Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
               // Table Body or Empty State
               Expanded(
@@ -1186,16 +1151,16 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.receipt_long_outlined,
                               size: 48,
-                              color: AppColors.textDisabled,
+                              color: sem.textMuted,
                             ),
                             const SizedBox(height: AppSpacing.sm),
                             Text(
                               'No fee parameters defined for ${selectedClass.cName} in session ${state.selectedFeeYr}.',
                               style: AppTypography.body.copyWith(
-                                color: AppColors.textSecondary,
+                                color: sem.textSecondary,
                               ),
                             ),
                             const SizedBox(height: AppSpacing.md),
@@ -1209,8 +1174,8 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                               icon: const Icon(Icons.add, size: 16),
                               label: const Text('+ Add Fee Parameter'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.brandPrimary,
-                                foregroundColor: AppColors.textOnPrimary,
+                                backgroundColor: sem.brandPrimary,
+                                foregroundColor: sem.onBrand,
                               ),
                             ),
                           ],
@@ -1218,10 +1183,10 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                       )
                     : ListView.separated(
                         itemCount: state.currentClassRows.length,
-                        separatorBuilder: (_, __) => const Divider(
+                        separatorBuilder: (_, __) => Divider(
                           height: 1,
                           thickness: 1,
-                          color: AppColors.borderSubtle,
+                          color: sem.borderSubtle,
                         ),
                         itemBuilder: (context, index) {
                           final row = state.currentClassRows[index];
@@ -1229,7 +1194,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                           return Container(
                             height: 48,
                             color: isAlternate
-                                ? AppColors.surfaceSubtle.withValues(alpha: 0.5)
+                                ? sem.surfaceSunken.withValues(alpha: 0.5)
                                 : Colors.transparent,
                             padding: const EdgeInsets.symmetric(
                               horizontal: AppSpacing.md,
@@ -1293,10 +1258,10 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                                         ),
                                       ),
                                       IconButton(
-                                        icon: const Icon(
+                                        icon: Icon(
                                           Icons.delete_outline,
                                           size: 16,
-                                          color: AppColors.statusErrorText,
+                                          color: sem.danger.fg,
                                         ),
                                         tooltip: 'Remove Tariff',
                                         onPressed: () =>
@@ -1315,24 +1280,20 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                         },
                       ),
               ),
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: AppColors.borderDefault,
-              ),
+              Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
               // Pinned Footer Strip
               Container(
                 height: 48,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                color: AppColors.surfaceRaised,
+                color: sem.surfaceCard,
                 child: Row(
                   children: [
                     Text(
                       '${state.currentClassRows.length} Fee Parameter(s) Configured',
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                     const Spacer(),
@@ -1341,7 +1302,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                       style: AppTypography.body.copyWith(
                         fontFamily: 'monospace',
                         fontWeight: FontWeight.bold,
-                        color: AppColors.brandPrimary,
+                        color: sem.brandPrimary,
                       ),
                     ),
                   ],
@@ -1364,7 +1325,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
         Container(
           height: 56,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           child: Row(
             children: [
               Expanded(
@@ -1380,20 +1341,20 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                 icon: const Icon(Icons.add, size: 16),
                 label: const Text('+ Add Bank Account'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.brandPrimary,
-                  foregroundColor: AppColors.textOnPrimary,
+                  backgroundColor: sem.brandPrimary,
+                  foregroundColor: sem.onBrand,
                   minimumSize: const Size(0, 40),
                 ),
               ),
             ],
           ),
         ),
-        const Divider(height: 1, thickness: 1, color: AppColors.borderDefault),
+        Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
         // Table Header
         Container(
           height: 40,
-          color: AppColors.surfaceSubtle,
+          color: sem.surfaceSunken,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: const Row(
             children: [
@@ -1479,17 +1440,14 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
             ],
           ),
         ),
-        const Divider(height: 1, thickness: 1, color: AppColors.borderDefault),
+        Divider(height: 1, thickness: 1, color: sem.borderSubtle),
 
         // Table Body
         Expanded(
           child: ListView.separated(
             itemCount: state.banks.length,
-            separatorBuilder: (_, __) => const Divider(
-              height: 1,
-              thickness: 1,
-              color: AppColors.borderSubtle,
-            ),
+            separatorBuilder: (_, __) =>
+                Divider(height: 1, thickness: 1, color: sem.borderSubtle),
             itemBuilder: (context, index) {
               final bank = state.banks[index];
               return Container(
@@ -1533,8 +1491,8 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: bank.isActive
-                                ? AppColors.statusSuccessBg
-                                : AppColors.statusErrorBg,
+                                ? sem.success.bg
+                                : sem.danger.bg,
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Text(
@@ -1542,8 +1500,8 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                             style: AppTypography.bodySmall.copyWith(
                               fontWeight: FontWeight.bold,
                               color: bank.isActive
-                                  ? AppColors.statusSuccessText
-                                  : AppColors.statusErrorText,
+                                  ? sem.success.fg
+                                  : sem.danger.fg,
                             ),
                           ),
                         ),
@@ -1560,7 +1518,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.statusWarningBg,
+                                  color: sem.warning.bg,
                                   borderRadius: BorderRadius.circular(
                                     AppRadius.sm,
                                   ),
@@ -1569,7 +1527,7 @@ class _FeeParameterScreenState extends ConsumerState<FeeParameterScreen> {
                                   'Default',
                                   style: AppTypography.bodySmall.copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: AppColors.statusWarningText,
+                                    color: sem.warning.fg,
                                   ),
                                 ),
                               )
@@ -1617,6 +1575,7 @@ class _AddFeeParamDialog extends ConsumerStatefulWidget {
 }
 
 class _AddFeeParamDialogState extends ConsumerState<_AddFeeParamDialog> {
+  AppSemanticColors get sem => context.sem;
   int? _selectedParamId;
   final TextEditingController _amountCtrl = TextEditingController();
 
@@ -1721,8 +1680,8 @@ class _AddFeeParamDialogState extends ConsumerState<_AddFeeParamDialog> {
                   OutlinedButton(
                     onPressed: () => Navigator.of(context).pop(),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textPrimary,
-                      side: const BorderSide(color: AppColors.borderDefault),
+                      foregroundColor: sem.textPrimary,
+                      side: BorderSide(color: sem.borderSubtle),
                     ),
                     child: const Text('Cancel'),
                   ),
@@ -1745,8 +1704,8 @@ class _AddFeeParamDialogState extends ConsumerState<_AddFeeParamDialog> {
                       }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandPrimary,
-                      foregroundColor: AppColors.textOnPrimary,
+                      backgroundColor: sem.brandPrimary,
+                      foregroundColor: sem.onBrand,
                     ),
                     child: const Text('Save'),
                   ),
@@ -1775,6 +1734,7 @@ class _EditFeeParamDialog extends ConsumerStatefulWidget {
 }
 
 class _EditFeeParamDialogState extends ConsumerState<_EditFeeParamDialog> {
+  AppSemanticColors get sem => context.sem;
   late final TextEditingController _amountCtrl;
 
   @override
@@ -1870,8 +1830,8 @@ class _EditFeeParamDialogState extends ConsumerState<_EditFeeParamDialog> {
                   OutlinedButton(
                     onPressed: () => Navigator.of(context).pop(),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textPrimary,
-                      side: const BorderSide(color: AppColors.borderDefault),
+                      foregroundColor: sem.textPrimary,
+                      side: BorderSide(color: sem.borderSubtle),
                     ),
                     child: const Text('Cancel'),
                   ),
@@ -1894,8 +1854,8 @@ class _EditFeeParamDialogState extends ConsumerState<_EditFeeParamDialog> {
                       }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandPrimary,
-                      foregroundColor: AppColors.textOnPrimary,
+                      backgroundColor: sem.brandPrimary,
+                      foregroundColor: sem.onBrand,
                     ),
                     child: const Text('Save'),
                   ),
@@ -1920,6 +1880,7 @@ class _DeleteFeeParamDialog extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sem = context.sem;
     final userLevel = ref.watch(sessionProvider)?.user.userLevel ?? 1;
 
     return Dialog(
@@ -1939,7 +1900,7 @@ class _DeleteFeeParamDialog extends ConsumerWidget {
                 'Removing a Parameter from Class',
                 style: AppTypography.h3.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.statusErrorText,
+                  color: sem.danger.fg,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -1957,8 +1918,8 @@ class _DeleteFeeParamDialog extends ConsumerWidget {
                   OutlinedButton(
                     onPressed: () => Navigator.of(context).pop(),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textPrimary,
-                      side: const BorderSide(color: AppColors.borderDefault),
+                      foregroundColor: sem.textPrimary,
+                      side: BorderSide(color: sem.borderSubtle),
                     ),
                     child: const Text('Cancel'),
                   ),
@@ -1979,8 +1940,8 @@ class _DeleteFeeParamDialog extends ConsumerWidget {
                       }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.statusErrorText,
-                      foregroundColor: AppColors.textOnPrimary,
+                      backgroundColor: sem.danger.fg,
+                      foregroundColor: sem.onBrand,
                     ),
                     child: const Text('Remove'),
                   ),
@@ -2007,6 +1968,7 @@ class _BankEditorDialog extends ConsumerStatefulWidget {
 }
 
 class _BankEditorDialogState extends ConsumerState<_BankEditorDialog> {
+  AppSemanticColors get sem => context.sem;
   late final TextEditingController _nameCtrl;
   late final TextEditingController _branchCtrl;
   late final TextEditingController _addrCtrl;
@@ -2174,8 +2136,8 @@ class _BankEditorDialogState extends ConsumerState<_BankEditorDialog> {
                     OutlinedButton(
                       onPressed: () => Navigator.of(context).pop(),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(color: AppColors.borderDefault),
+                        foregroundColor: sem.textPrimary,
+                        side: BorderSide(color: sem.borderSubtle),
                       ),
                       child: const Text('Cancel'),
                     ),
@@ -2201,8 +2163,8 @@ class _BankEditorDialogState extends ConsumerState<_BankEditorDialog> {
                         }
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.brandPrimary,
-                        foregroundColor: AppColors.textOnPrimary,
+                        backgroundColor: sem.brandPrimary,
+                        foregroundColor: sem.onBrand,
                       ),
                       child: const Text('Save'),
                     ),

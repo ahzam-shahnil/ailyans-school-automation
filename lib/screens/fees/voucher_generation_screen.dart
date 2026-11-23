@@ -12,6 +12,7 @@ import '../../core/providers/available_sessions_provider.dart';
 import '../../core/providers/clock_provider.dart';
 import '../../core/providers/student_list_provider.dart';
 import '../../core/providers/voucher_generation_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/platform_compat.dart';
 import '../../core/utils/responsive_breakpoints.dart';
@@ -37,27 +38,46 @@ import '../../widgets/voucher/voucher.dart';
 /// dashboard KPI strip, zebra table with sticky header + pill status badges.
 
 // Refined institutional palette for the voucher engine mapped to canonical tokens.
-const Color _vgInkPrimary = AppColors.textPrimary;
-const Color _vgInputBorderRest = AppColors.borderHover;
-const Color _vgInputBorderFocus = AppColors.borderFocus;
-const Color _vgDeepNavy = AppColors.brandPrimary;
-const Color _vgOxfordBlue = AppColors.statusInfoText;
-const Color _vgBlueTint = AppColors.statusInfoBg;
-const Color _vgTeal = AppColors.brandSecondaryHover;
-const Color _vgTealTint = AppColors.surfaceSubtle;
-const Color _vgIndigoTint = AppColors.surfaceSubtle;
-const Color _vgBlueBorder = AppColors.borderFocus;
-const Color _vgVioletBorder = AppColors.chartViolet;
-const Color _vgVioletDeep = AppColors.chartViolet;
-const Color _vgVioletTint = AppColors.surfaceSubtle;
-const Color _vgEmeraldBorder = AppColors.chartEmerald;
-const Color _vgEmerald = AppColors.statusSuccessText;
-const Color _vgEmeraldTint = AppColors.statusSuccessBg;
-const Color _vgAmberBorder = AppColors.chartAmber;
-const Color _vgAmberTint = AppColors.statusWarningBorder;
-const Color _vgAmberTintLight = AppColors.statusWarningBg;
-const Color _vgSlateHeader = AppColors.borderDefault;
-const Color _vgRowBorder = AppColors.borderHover;
+mixin _VoucherPalette {
+  AppSemanticColors get sem;
+
+  Color get _vgInkPrimary => sem.textPrimary;
+  Color get _vgInputBorderRest => sem.borderSubtle;
+  Color get _vgDeepNavy => sem.brandPrimary;
+  Color get _vgOxfordBlue => sem.info.fg;
+  Color get _vgBlueTint => sem.info.bg;
+  Color get _vgTeal => sem.accentVouchers;
+  Color get _vgTealTint => sem.surfaceSunken;
+  Color get _vgIndigoTint => sem.surfaceSunken;
+  Color get _vgBlueBorder => sem.borderStrong;
+  Color get _vgVioletBorder => sem.borderSubtle;
+  Color get _vgVioletDeep => sem.brandPrimary;
+  Color get _vgVioletTint => sem.surfaceSunken;
+  Color get _vgEmeraldBorder => sem.success.border;
+  Color get _vgEmerald => sem.success.fg;
+  Color get _vgEmeraldTint => sem.success.bg;
+  Color get _vgAmberBorder => sem.warning.border;
+  Color get _vgAmberTint => sem.warning.border;
+  Color get _vgAmberTintLight => sem.warning.bg;
+  Color get _vgSlateHeader => sem.surfaceSunken;
+  Color get _vgRowBorder => sem.borderSubtle;
+
+  InputDecoration _vgInputDecoration({
+    String? labelText,
+    Widget? prefixIcon,
+    Widget? suffixIcon,
+    bool dense = true,
+    EdgeInsetsGeometry? contentPadding,
+  }) => _buildVgInputDecoration(
+    sem,
+    labelText: labelText,
+    prefixIcon: prefixIcon,
+    suffixIcon: suffixIcon,
+    dense: dense,
+    contentPadding: contentPadding,
+  );
+}
+
 class VoucherGenerationScreen extends ConsumerStatefulWidget {
   const VoucherGenerationScreen({super.key});
 
@@ -67,7 +87,11 @@ class VoucherGenerationScreen extends ConsumerStatefulWidget {
 }
 
 class _VoucherGenerationScreenState
-    extends ConsumerState<VoucherGenerationScreen> {
+    extends ConsumerState<VoucherGenerationScreen>
+    with _VoucherPalette {
+  @override
+  AppSemanticColors get sem => context.sem;
+
   final currencyFormat = NumberFormat('#,##0');
   final dateFormat = DateFormat('dd-MMM-yyyy');
   late final TextEditingController _lateFineController;
@@ -231,8 +255,8 @@ class _VoucherGenerationScreenState
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandPrimary,
-              foregroundColor: Colors.white,
+              backgroundColor: sem.brandPrimary,
+              foregroundColor: sem.onBrand,
             ),
             child: const Text('Create'),
           ),
@@ -263,9 +287,7 @@ class _VoucherGenerationScreenState
     List<VoucherPreviewRow> generatedRows,
   ) async {
     if (generatedRows.isEmpty) return;
-    await ref
-        .read(voucherGenExecutionProvider.notifier)
-        .deleteVouchersByIds({
+    await ref.read(voucherGenExecutionProvider.notifier).deleteVouchersByIds({
       for (final r in generatedRows) r.voucherId,
     });
   }
@@ -308,8 +330,8 @@ class _VoucherGenerationScreenState
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandPrimary,
-              foregroundColor: Colors.white,
+              backgroundColor: sem.brandPrimary,
+              foregroundColor: sem.onBrand,
             ),
             child: const Text('Regenerate'),
           ),
@@ -329,17 +351,14 @@ class _VoucherGenerationScreenState
           content: Text(
             'Regenerated ${summary.generatedCount} voucher(s) with current configuration.',
           ),
-          backgroundColor: AppColors.statusSuccessText,
+          backgroundColor: sem.success.fg,
         ),
       );
     } else {
       final error = ref.read(voucherGenExecutionProvider).error;
       if (error != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(error),
-            backgroundColor: AppColors.statusErrorText,
-          ),
+          SnackBar(content: Text(error), backgroundColor: sem.danger.fg),
         );
       }
     }
@@ -368,7 +387,8 @@ class _VoucherGenerationScreenState
   }) async {
     List<FeeReceiptView> receipts;
     try {
-      receipts = specific ?? await _loadGeneratedVouchers(wholeSchool: wholeSchool);
+      receipts =
+          specific ?? await _loadGeneratedVouchers(wholeSchool: wholeSchool);
       // Shot 2b fix: if the month-scoped query found nothing for the
       // single-student workspace, fall back to that student's latest
       // voucher regardless of billing month so Print never dead-ends
@@ -442,9 +462,8 @@ class _VoucherGenerationScreenState
     } catch (e, st) {
       debugPrint('Print voucher load failed: $e\n$st');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to load vouchers: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Failed to load vouchers: $e')));
       return;
     }
     if (receipts.isEmpty) {
@@ -472,9 +491,8 @@ class _VoucherGenerationScreenState
     } catch (e, st) {
       debugPrint('Share PDF voucher load failed: $e\n$st');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to load vouchers: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Failed to load vouchers: $e')));
       return;
     }
     if (receipts.isEmpty) {
@@ -512,9 +530,8 @@ class _VoucherGenerationScreenState
     } catch (e, st) {
       debugPrint('Share PDF failed: $e\n$st');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to share PDF: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Failed to share PDF: $e')));
     }
   }
 
@@ -526,7 +543,9 @@ class _VoucherGenerationScreenState
     final db = await DatabaseService.instance.database;
     final yyMm = billingMonthToYyMm(filters.billingMonth);
     final isSingle =
-        !wholeSchool && filters.mode == 'single' && filters.selectedStuRegId != null;
+        !wholeSchool &&
+        filters.mode == 'single' &&
+        filters.selectedStuRegId != null;
     final stuRegIdParam = isSingle ? filters.selectedStuRegId : null;
     final classIdParam = isSingle ? null : filters.classId;
     final stuInFilter = (stuRegIds == null || stuRegIds.isEmpty)
@@ -588,10 +607,6 @@ class _VoucherGenerationScreenState
     return out;
   }
 
-
-
-
-
   /// Shot 2b fix: loads each student's LATEST voucher (highest
   /// VoucherMasID) directly from SQLite, ignoring the billing-month filter.
   /// Used as the print fallback right after single-student generation.
@@ -601,8 +616,7 @@ class _VoucherGenerationScreenState
     if (stuRegIds.isEmpty) return const [];
     final db = await DatabaseService.instance.database;
     final ids = stuRegIds.join(',');
-    final rows = await db.rawQuery(
-      '''
+    final rows = await db.rawQuery('''
       SELECT vm.*, sr.NameFirst, sr.NameMiddle, sr.NameLast, sr.F_Name,
              c.CName AS class_name, cs.SecName AS section_name,
              sc.ClassRollNo, sc.SessionYr
@@ -620,8 +634,7 @@ class _VoucherGenerationScreenState
                COALESCE(cs.SecName, '') ASC,
                COALESCE(sc.ClassRollNo, 999999) ASC,
                vm.Student_Class_StuRegID ASC
-    ''',
-    );
+    ''');
 
     final out = <FeeReceiptView>[];
     for (final row in rows) {
@@ -706,10 +719,7 @@ class _VoucherGenerationScreenState
     ref.listen<VoucherGenState>(voucherGenExecutionProvider, (prev, next) {
       if (next.error != null && next.error != prev?.error) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.error!),
-            backgroundColor: AppColors.statusErrorText,
-          ),
+          SnackBar(content: Text(next.error!), backgroundColor: sem.danger.fg),
         );
       }
     });
@@ -755,7 +765,7 @@ class _VoucherGenerationScreenState
       final classList = classesAsync.valueOrNull ?? const <SchoolClass>[];
       final preSelected = filters.selectedStuRegId;
       return Container(
-        color: AppColors.surface,
+        color: sem.surfaceCanvas,
         child: _SingleVoucherWorkspace(
           sessionYr: filters.sessionYr,
           billingMonth: filters.billingMonth,
@@ -764,8 +774,9 @@ class _VoucherGenerationScreenState
               .toList(),
           initialStuRegId: filters.selectedStuRegId,
           onPrintVouchers: _printVouchersForStudents,
-          initialSelected:
-              preSelected != null ? <int>{preSelected} : const <int>{},
+          initialSelected: preSelected != null
+              ? <int>{preSelected}
+              : const <int>{},
           onBack: () {
             ref.read(voucherGenFiltersProvider.notifier).setMode('batch');
             setState(() => _isSingleStudentFullScreen = false);
@@ -815,7 +826,7 @@ class _VoucherGenerationScreenState
       child: Focus(
         autofocus: true,
         child: Container(
-          color: AppColors.surface,
+          color: sem.surfaceCanvas,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.md,
@@ -1047,9 +1058,9 @@ class _VoucherGenerationScreenState
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Row(
         children: [
@@ -1057,7 +1068,7 @@ class _VoucherGenerationScreenState
             child: Text(
               summaryText,
               style: AppTypography.body.copyWith(
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
               maxLines: 1,
@@ -1078,9 +1089,9 @@ class _VoucherGenerationScreenState
   // ---------------------------------------------------------------------------
 
   BoxDecoration _cardDecoration() => BoxDecoration(
-    color: AppColors.surfaceRaised,
+    color: sem.surfaceCard,
     borderRadius: BorderRadius.circular(AppRadius.lg),
-    border: Border.all(color: AppColors.borderDefault),
+    border: Border.all(color: sem.borderSubtle),
     boxShadow: const [
       BoxShadow(color: Color(0x0A0F172A), blurRadius: 8, offset: Offset(0, 2)),
     ],
@@ -1102,7 +1113,7 @@ class _VoucherGenerationScreenState
       children: [
         Text(
           'Home  >  Fees  >  Monthly Voucher Generation',
-          style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+          style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
         ),
         const SizedBox(height: 6),
         Row(
@@ -1127,8 +1138,8 @@ class _VoucherGenerationScreenState
                           vertical: 6,
                         ),
                         minimumSize: const Size(0, 32),
-                        foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(color: AppColors.borderDefault),
+                        foregroundColor: sem.textPrimary,
+                        side: BorderSide(color: sem.borderSubtle),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
@@ -1136,9 +1147,7 @@ class _VoucherGenerationScreenState
                   Flexible(
                     child: Text(
                       'Monthly Voucher Generation Engine',
-                      style: AppTypography.h1.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
+                      style: AppTypography.h1.copyWith(color: sem.textPrimary),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1150,16 +1159,16 @@ class _VoucherGenerationScreenState
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceSubtle,
+                      color: sem.surfaceSunken,
                       borderRadius: BorderRadius.circular(AppRadius.full),
-                      border: Border.all(color: AppColors.borderDefault),
+                      border: Border.all(color: sem.borderSubtle),
                     ),
                     child: Text(
                       '$eligibleCount Eligible Students',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1187,9 +1196,7 @@ class _VoucherGenerationScreenState
         if (isMedium) ...[
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildModeSwitch(filters),
-            ],
+            children: [_buildModeSwitch(filters)],
           ),
           const SizedBox(height: AppSpacing.xs),
           SingleChildScrollView(
@@ -1212,9 +1219,9 @@ class _VoucherGenerationScreenState
     final isBatch = filters.mode == 'batch';
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceSubtle,
+        color: sem.surfaceSunken,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       padding: const EdgeInsets.all(2),
       child: Row(
@@ -1259,7 +1266,7 @@ class _VoucherGenerationScreenState
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.surfaceRaised : Colors.transparent,
+          color: isSelected ? sem.surfaceCard : Colors.transparent,
           borderRadius: BorderRadius.circular(AppRadius.md),
           boxShadow: isSelected
               ? const [
@@ -1277,18 +1284,14 @@ class _VoucherGenerationScreenState
             Icon(
               icon,
               size: 16,
-              color: isSelected
-                  ? AppColors.brandPrimary
-                  : AppColors.textSecondary,
+              color: isSelected ? sem.brandPrimary : sem.textSecondary,
             ),
             const SizedBox(width: 6),
             Text(
               label,
               style: AppTypography.bodySmall.copyWith(
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                color: isSelected
-                    ? AppColors.textPrimary
-                    : AppColors.textSecondary,
+                color: isSelected ? sem.textPrimary : sem.textSecondary,
               ),
             ),
           ],
@@ -1324,16 +1327,14 @@ class _VoucherGenerationScreenState
               child: Icon(
                 Icons.chevron_right,
                 size: 14,
-                color: i <= activeIndex
-                    ? AppColors.brandPrimary
-                    : AppColors.textMuted,
+                color: i <= activeIndex ? sem.brandPrimary : sem.textMuted,
               ),
             ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: i == activeIndex
-                  ? AppColors.brandPrimary.withAlpha(20)
+                  ? sem.brandPrimary.withAlpha(20)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
@@ -1346,27 +1347,27 @@ class _VoucherGenerationScreenState
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: i < activeIndex
-                        ? AppColors.brandPrimary
+                        ? sem.brandPrimary
                         : (i == activeIndex
-                              ? AppColors.brandPrimary
-                              : AppColors.surfaceSubtle),
+                              ? sem.brandPrimary
+                              : sem.surfaceSunken),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: i <= activeIndex
-                          ? AppColors.brandPrimary
-                          : AppColors.borderDefault,
+                          ? sem.brandPrimary
+                          : sem.borderSubtle,
                     ),
                   ),
                   child: i < activeIndex
-                      ? const Icon(Icons.check, size: 10, color: Colors.white)
+                      ? Icon(Icons.check, size: 10, color: sem.onBrand)
                       : Text(
                           '${i + 1}',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                             color: i == activeIndex
-                                ? Colors.white
-                                : AppColors.textSecondary,
+                                ? sem.onBrand
+                                : sem.textSecondary,
                           ),
                         ),
                 ),
@@ -1377,9 +1378,7 @@ class _VoucherGenerationScreenState
                     fontWeight: i == activeIndex
                         ? FontWeight.bold
                         : FontWeight.normal,
-                    color: i <= activeIndex
-                        ? AppColors.textPrimary
-                        : AppColors.textMuted,
+                    color: i <= activeIndex ? sem.textPrimary : sem.textMuted,
                   ),
                 ),
               ],
@@ -1449,10 +1448,10 @@ class _VoucherGenerationScreenState
             alignment: Alignment.center,
             child: Text(
               number,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
-                color: Colors.white,
+                color: sem.onBrand,
                 height: 1.0,
               ),
             ),
@@ -1542,92 +1541,106 @@ class _VoucherGenerationScreenState
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-            // VB6-style fast actions: 1-click whole-school batch and the
-            // Single / Selected Student voucher modal.
-            _buildFastActionsRow(context, filters, isGenerating),
-            const SizedBox(height: AppSpacing.sm),
-            VoucherParameterCard(
-              sessionYear: filters.sessionYr,
-              sessionYears: effectiveSessions,
-              sessionYearError: _hasValidated && filters.sessionYr.isEmpty
-                  ? 'Select a session year'
-                  : null,
-              billingMonth: filters.billingMonth,
-              billingMonths: effectiveBillingMonths,
-              billingMonthError: _hasValidated && filters.billingMonth.isEmpty
-                  ? 'Select a billing month'
-                  : null,
-              classId: filters.classId,
-              classes: classesData,
-              classError: _hasValidated && filters.classId == null
-                  ? 'Select a class to continue'
-                  : null,
-              sectionId: filters.classSecId,
-              sections: sectionsData,
-              issueDate: filters.issueDate,
-              issueDateError: null,
-              dueDate: filters.dueDate,
-              dueDateError: filters.dueDate.isBefore(filters.issueDate)
-                  ? 'Due date must be on or after the issue date'
-                  : null,
-              bankId: filters.bankId,
-              banks: banksData,
-              bankError: null,
-              lateFineAmount: filters.lateFineAmount,
-              includeArrears: filters.includeArrears,
-              onIncludeArrearsChanged: (val) {
-                ref
-                    .read(voucherGenFiltersProvider.notifier)
-                    .setIncludeArrears(val);
-              },
-              columnCount: columnCount,
-              // Shot 6e: on desktop the cohort filter lives in the right
-              // preview header — the left card stays scroll-free.
-              showCohortFilters: showCohortFilters,
-              onSessionYearChanged: (val) {
-                ref.read(voucherGenFiltersProvider.notifier).setSessionYr(val);
-              },
-              onBillingMonthChanged: (val) {
-                ref
-                    .read(voucherGenFiltersProvider.notifier)
-                    .setBillingMonth(val);
-              },
-              onClassChanged: (val) {
-                ref.read(voucherGenFiltersProvider.notifier).setClassId(val);
-              },
-              onSectionChanged: (val) {
-                ref.read(voucherGenFiltersProvider.notifier).setClassSecId(val);
-              },
-              onIssueDateChanged: (val) {
-                ref.read(voucherGenFiltersProvider.notifier).setIssueDate(val);
-              },
-              onDueDateChanged: (val) {
-                ref.read(voucherGenFiltersProvider.notifier).setDueDate(val);
-              },
-              onBankChanged: (val) {
-                if (val != null) {
-                  ref.read(voucherGenFiltersProvider.notifier).setBankId(val);
-                }
-              },
-              onLateFineChanged: (val) {
-                ref
-                    .read(voucherGenFiltersProvider.notifier)
-                    .setLateFineAmount(val);
-              },
-              onPickIssueDate: () => _pickDate(
-                context,
-                filters.issueDate,
-                (d) => ref
-                    .read(voucherGenFiltersProvider.notifier)
-                    .setIssueDate(d),
-              ),
-              onPickDueDate: () => _pickDate(
-                context,
-                filters.dueDate,
-                (d) =>
-                    ref.read(voucherGenFiltersProvider.notifier).setDueDate(d),
-              ),
-            ),
+                  // VB6-style fast actions: 1-click whole-school batch and the
+                  // Single / Selected Student voucher modal.
+                  _buildFastActionsRow(context, filters, isGenerating),
+                  const SizedBox(height: AppSpacing.sm),
+                  VoucherParameterCard(
+                    sessionYear: filters.sessionYr,
+                    sessionYears: effectiveSessions,
+                    sessionYearError: _hasValidated && filters.sessionYr.isEmpty
+                        ? 'Select a session year'
+                        : null,
+                    billingMonth: filters.billingMonth,
+                    billingMonths: effectiveBillingMonths,
+                    billingMonthError:
+                        _hasValidated && filters.billingMonth.isEmpty
+                        ? 'Select a billing month'
+                        : null,
+                    classId: filters.classId,
+                    classes: classesData,
+                    classError: _hasValidated && filters.classId == null
+                        ? 'Select a class to continue'
+                        : null,
+                    sectionId: filters.classSecId,
+                    sections: sectionsData,
+                    issueDate: filters.issueDate,
+                    issueDateError: null,
+                    dueDate: filters.dueDate,
+                    dueDateError: filters.dueDate.isBefore(filters.issueDate)
+                        ? 'Due date must be on or after the issue date'
+                        : null,
+                    bankId: filters.bankId,
+                    banks: banksData,
+                    bankError: null,
+                    lateFineAmount: filters.lateFineAmount,
+                    includeArrears: filters.includeArrears,
+                    onIncludeArrearsChanged: (val) {
+                      ref
+                          .read(voucherGenFiltersProvider.notifier)
+                          .setIncludeArrears(val);
+                    },
+                    columnCount: columnCount,
+                    // Shot 6e: on desktop the cohort filter lives in the right
+                    // preview header — the left card stays scroll-free.
+                    showCohortFilters: showCohortFilters,
+                    onSessionYearChanged: (val) {
+                      ref
+                          .read(voucherGenFiltersProvider.notifier)
+                          .setSessionYr(val);
+                    },
+                    onBillingMonthChanged: (val) {
+                      ref
+                          .read(voucherGenFiltersProvider.notifier)
+                          .setBillingMonth(val);
+                    },
+                    onClassChanged: (val) {
+                      ref
+                          .read(voucherGenFiltersProvider.notifier)
+                          .setClassId(val);
+                    },
+                    onSectionChanged: (val) {
+                      ref
+                          .read(voucherGenFiltersProvider.notifier)
+                          .setClassSecId(val);
+                    },
+                    onIssueDateChanged: (val) {
+                      ref
+                          .read(voucherGenFiltersProvider.notifier)
+                          .setIssueDate(val);
+                    },
+                    onDueDateChanged: (val) {
+                      ref
+                          .read(voucherGenFiltersProvider.notifier)
+                          .setDueDate(val);
+                    },
+                    onBankChanged: (val) {
+                      if (val != null) {
+                        ref
+                            .read(voucherGenFiltersProvider.notifier)
+                            .setBankId(val);
+                      }
+                    },
+                    onLateFineChanged: (val) {
+                      ref
+                          .read(voucherGenFiltersProvider.notifier)
+                          .setLateFineAmount(val);
+                    },
+                    onPickIssueDate: () => _pickDate(
+                      context,
+                      filters.issueDate,
+                      (d) => ref
+                          .read(voucherGenFiltersProvider.notifier)
+                          .setIssueDate(d),
+                    ),
+                    onPickDueDate: () => _pickDate(
+                      context,
+                      filters.dueDate,
+                      (d) => ref
+                          .read(voucherGenFiltersProvider.notifier)
+                          .setDueDate(d),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -1660,7 +1673,7 @@ class _VoucherGenerationScreenState
           label: const Text('Generate All School Vouchers (All Students)'),
           style: ElevatedButton.styleFrom(
             backgroundColor: _vgOxfordBlue,
-            foregroundColor: Colors.white,
+            foregroundColor: sem.onBrand,
             textStyle: const TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w800,
@@ -1683,7 +1696,7 @@ class _VoucherGenerationScreenState
           style: OutlinedButton.styleFrom(
             foregroundColor: _vgTeal,
             backgroundColor: _vgTealTint,
-            side: const BorderSide(color: _vgTeal, width: 1.5),
+            side: BorderSide(color: _vgTeal, width: 1.5),
             padding: const EdgeInsets.symmetric(
               vertical: 10,
               horizontal: AppSpacing.md,
@@ -1771,9 +1784,7 @@ class _VoucherGenerationScreenState
       final err =
           ref.read(voucherGenExecutionProvider).error ??
           'Whole-school generation failed.';
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(err)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
       return;
     }
 
@@ -1823,14 +1834,17 @@ class _VoucherGenerationScreenState
   /// single/selected-student modal agree with the visible check state.
   void _toggleFeeHeadUnified(int feeParamId) {
     final filters = ref.read(voucherGenFiltersProvider);
-    final allIds = (ref.read(allFeeParametersProvider).valueOrNull ??
-            const <FeeParamOption>[])
-        .map((e) => e.feeParamId)
-        .toSet();
+    final allIds =
+        (ref.read(allFeeParametersProvider).valueOrNull ??
+                const <FeeParamOption>[])
+            .map((e) => e.feeParamId)
+            .toSet();
 
     if (filters.classId != null) {
       ref.read(voucherGenFiltersProvider.notifier).toggleFeeHead(feeParamId);
-      final newExcluded = ref.read(voucherGenFiltersProvider).excludedFeeParamIds;
+      final newExcluded = ref
+          .read(voucherGenFiltersProvider)
+          .excludedFeeParamIds;
       ref
           .read(globalSelectedFeeParamIdsProvider.notifier)
           .replaceAll(allIds.difference(newExcluded));
@@ -1869,7 +1883,8 @@ class _VoucherGenerationScreenState
     final checkedIds = filters.classId != null
         ? {
             for (final r in rows)
-              if (!filters.excludedFeeParamIds.contains(r.feeParamId)) r.feeParamId,
+              if (!filters.excludedFeeParamIds.contains(r.feeParamId))
+                r.feeParamId,
           }
         : globalSelection;
 
@@ -1896,335 +1911,334 @@ class _VoucherGenerationScreenState
               borderRadius: BorderRadius.circular(8),
             ),
             child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onToggleHeader,
-            child: IgnorePointer(
-              ignoring: true,
-              child: FeeHeadsAccordion(
-              heads: [
-                for (final row in rows)
-                  FeeHeadItem(
-                    feeParamId: row.feeParamId,
-                    name: row.description.isEmpty
-                        ? 'Fee Head ${row.feeParamId}'
-                        : row.description,
-                    amount: row.classTariff?.toInt() ?? 0,
-                    isChecked: checkedIds.contains(row.feeParamId),
+              behavior: HitTestBehavior.opaque,
+              onTap: onToggleHeader,
+              child: IgnorePointer(
+                ignoring: true,
+                child: FeeHeadsAccordion(
+                  heads: [
+                    for (final row in rows)
+                      FeeHeadItem(
+                        feeParamId: row.feeParamId,
+                        name: row.description.isEmpty
+                            ? 'Fee Head ${row.feeParamId}'
+                            : row.description,
+                        amount: row.classTariff?.toInt() ?? 0,
+                        isChecked: checkedIds.contains(row.feeParamId),
+                      ),
+                  ],
+                  isLoading: false,
+                  errorMessage: null,
+                  noTariffMessage: null,
+                  onToggleHead: _toggleFeeHeadUnified,
+                  onRetry: () => ref.invalidate(
+                    voucherClassTariffsProvider(filters.classId),
                   ),
-              ],
-              isLoading: false,
-              errorMessage: null,
-              noTariffMessage: null,
-              onToggleHead: _toggleFeeHeadUnified,
-              onRetry: () =>
-                  ref.invalidate(voucherClassTariffsProvider(filters.classId)),
-              onOpenFeeParams: () => context.go('/fees/parameters'),
-                onEditTariffs: null,
+                  onOpenFeeParams: () => context.go('/fees/parameters'),
+                  onEditTariffs: null,
+                ),
               ),
             ),
-          ),
           ),
           // Shot 6g: the table rows + Edit tariffs footer only render when
           // the summary bar is expanded (collapsed by default on load).
           if (isExpanded) ...[
             // Column header.
             Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: compact ? 2 : 4,
-            ),
-            decoration: const BoxDecoration(
-              color: _vgSlateHeader,
-              border: Border(
-                bottom: BorderSide(color: AppColors.borderDefault),
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: compact ? 2 : 4,
               ),
-            ),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 30,
-                  child: Text(
-                    'ID',
-                    style: AppTypography.label.copyWith(
-                      color: _vgInkPrimary,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    'Fee Head',
-                    style: AppTypography.label.copyWith(
-                      color: _vgInkPrimary,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: compact ? 66 : 110,
-                  child: Text(
-                    'Class Tariff (Rs.)',
-                    textAlign: TextAlign.right,
-                    maxLines: 1,
-                    style: AppTypography.label.copyWith(
-                      color: _vgInkPrimary,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(
-                  width: 40,
-                  child: Center(
+              decoration: BoxDecoration(
+                color: _vgSlateHeader,
+                border: Border(bottom: BorderSide(color: sem.borderSubtle)),
+              ),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 30,
                     child: Text(
-                      'Check',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                      'ID',
+                      style: AppTypography.label.copyWith(
+                        color: _vgInkPrimary,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          // Bounded, internally-scrolling body. Height adapts to the number
-          // of CONFIGURED fee heads (typically 2-3 rows per class) so the
-          // card stays compact instead of reserving the full tableHeight.
-          SizedBox(
-            height: rows.isEmpty
-                ? 40.0
-                : (rows.length * (compact ? 30.0 : 36.0))
-                    .clamp(48.0, tableHeight),
-            child: rows.isEmpty
-                ? Center(
+                  Expanded(
                     child: Text(
-                      'Fee heads load from the FeeParameters table.',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                      'Fee Head',
+                      style: AppTypography.label.copyWith(
+                        color: _vgInkPrimary,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                  )
-                : ListView.builder(
-                    itemCount: rows.length,
-                    itemBuilder: (context, index) {
-                      final row = rows[index];
-                      final isChecked = checkedIds.contains(row.feeParamId);
-                      return InkWell(
-                        onTap: () => _toggleFeeHeadUnified(row.feeParamId),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: compact ? 1 : 2,
-                          ),
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                width: 30,
-                                child: Text(
-                                  '${row.feeParamId}',
-                                  style: AppTypography.monospace.copyWith(
-                                    fontSize: 12,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  row.description.isEmpty
-                                      ? 'Fee Head ${row.feeParamId}'
-                                      : row.description,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.bodySmall.copyWith(
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(
-                                width: compact ? 66 : 110,
-                                child: Text(
-                                  row.classTariff == null
-                                      ? '—'
-                                      : 'Rs. ${currencyFormat.format(row.classTariff!)}',
-                                  textAlign: TextAlign.right,
-                                  maxLines: 1,
-                                  style: AppTypography.monospace.copyWith(
-                                    fontSize: 12,
-                                    color: row.classTariff == null
-                                        ? AppColors.textMuted
-                                        : AppColors.textPrimary,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(
-                                width: 40,
-                                height: compact ? 28 : 32,
-                                child: Checkbox(
-                                  value: isChecked,
-                                  onChanged: (_) =>
-                                      _toggleFeeHeadUnified(row.feeParamId),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                              ),
-                            ],
-                          ),
+                  ),
+                  SizedBox(
+                    width: compact ? 66 : 110,
+                    child: Text(
+                      'Class Tariff (Rs.)',
+                      textAlign: TextAlign.right,
+                      maxLines: 1,
+                      style: AppTypography.label.copyWith(
+                        color: _vgInkPrimary,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 40,
+                    child: Center(
+                      child: Text(
+                        'Check',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: sem.textSecondary,
                         ),
-                      );
-                    },
-                  ),
-          ),
-          // Shot 6e: Previous Arrears + Late Fine live INSIDE the fee-heads
-          // checklist as dedicated toggleable rows (replaces the old
-          // 'Advanced Options' section in the parameter card).
-          Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: compact ? 1 : 2,
-            ),
-            decoration: const BoxDecoration(
-              border: Border(
-                top: BorderSide(color: AppColors.borderDefault),
-              ),
-            ),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 30,
-                  child: Text(
-                    '\u2014',
-                    style: AppTypography.monospace.copyWith(
-                      fontSize: 12,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    'Previous Arrears',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: compact ? 66 : 110,
-                  child: Text(
-                    'Auto (Unpaid)',
-                    textAlign: TextAlign.right,
-                    maxLines: 1,
-                    style: AppTypography.label.copyWith(
-                      fontSize: 11,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: 40,
-                  height: compact ? 28 : 32,
-                  child: Checkbox(
-                    value: filters.includeArrears,
-                    onChanged: _toggleIncludeArrears,
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: compact ? 1 : 2,
-            ),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 30,
-                  child: Text(
-                    '\u2014',
-                    style: AppTypography.monospace.copyWith(
-                      fontSize: 12,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    'Late Fine (Rs.)',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: compact ? 66 : 110,
-                  child: TextField(
-                    controller: _lateFineController,
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.right,
-                    style: AppTypography.monospace.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: _vgInkPrimary,
-                    ),
-                    decoration: _vgInputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 6,
                       ),
                     ),
-                    onChanged: (text) {
-                      final parsed = int.tryParse(text.trim());
-                      if (parsed != null) {
-                        if (parsed > 0) _lastNonZeroLateFine = parsed;
-                        ref
-                            .read(voucherGenFiltersProvider.notifier)
-                            .setLateFineAmount(parsed);
-                      }
-                    },
                   ),
-                ),
-                SizedBox(
-                  width: 40,
-                  height: compact ? 28 : 32,
-                  child: Checkbox(
-                    value: filters.lateFineAmount > 0,
-                    onChanged: _toggleLateFine,
+                ],
+              ),
+            ),
+            // Bounded, internally-scrolling body. Height adapts to the number
+            // of CONFIGURED fee heads (typically 2-3 rows per class) so the
+            // card stays compact instead of reserving the full tableHeight.
+            SizedBox(
+              height: rows.isEmpty
+                  ? 40.0
+                  : (rows.length * (compact ? 30.0 : 36.0)).clamp(
+                      48.0,
+                      tableHeight,
+                    ),
+              child: rows.isEmpty
+                  ? Center(
+                      child: Text(
+                        'Fee heads load from the FeeParameters table.',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: sem.textSecondary,
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: rows.length,
+                      itemBuilder: (context, index) {
+                        final row = rows[index];
+                        final isChecked = checkedIds.contains(row.feeParamId);
+                        return InkWell(
+                          onTap: () => _toggleFeeHeadUnified(row.feeParamId),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                              vertical: compact ? 1 : 2,
+                            ),
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: 30,
+                                  child: Text(
+                                    '${row.feeParamId}',
+                                    style: AppTypography.monospace.copyWith(
+                                      fontSize: 12,
+                                      color: sem.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    row.description.isEmpty
+                                        ? 'Fee Head ${row.feeParamId}'
+                                        : row.description,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: sem.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: compact ? 66 : 110,
+                                  child: Text(
+                                    row.classTariff == null
+                                        ? '—'
+                                        : 'Rs. ${currencyFormat.format(row.classTariff!)}',
+                                    textAlign: TextAlign.right,
+                                    maxLines: 1,
+                                    style: AppTypography.monospace.copyWith(
+                                      fontSize: 12,
+                                      color: row.classTariff == null
+                                          ? sem.textMuted
+                                          : sem.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: 40,
+                                  height: compact ? 28 : 32,
+                                  child: Checkbox(
+                                    value: isChecked,
+                                    onChanged: (_) =>
+                                        _toggleFeeHeadUnified(row.feeParamId),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            // Shot 6e: Previous Arrears + Late Fine live INSIDE the fee-heads
+            // checklist as dedicated toggleable rows (replaces the old
+            // 'Advanced Options' section in the parameter card).
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: compact ? 1 : 2,
+              ),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: sem.borderSubtle)),
+              ),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 30,
+                    child: Text(
+                      '\u2014',
+                      style: AppTypography.monospace.copyWith(
+                        fontSize: 12,
+                        color: sem.textMuted,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      'Previous Arrears',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: sem.textPrimary,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: compact ? 66 : 110,
+                    child: Text(
+                      'Auto (Unpaid)',
+                      textAlign: TextAlign.right,
+                      maxLines: 1,
+                      style: AppTypography.label.copyWith(
+                        fontSize: 11,
+                        color: sem.textSecondary,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 40,
+                    height: compact ? 28 : 32,
+                    child: Checkbox(
+                      value: filters.includeArrears,
+                      onChanged: _toggleIncludeArrears,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: compact ? 1 : 2,
+              ),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 30,
+                    child: Text(
+                      '\u2014',
+                      style: AppTypography.monospace.copyWith(
+                        fontSize: 12,
+                        color: sem.textMuted,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      'Late Fine (Rs.)',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: sem.textPrimary,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: compact ? 66 : 110,
+                    child: TextField(
+                      controller: _lateFineController,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.right,
+                      style: AppTypography.monospace.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _vgInkPrimary,
+                      ),
+                      decoration: _vgInputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 6,
+                        ),
+                      ),
+                      onChanged: (text) {
+                        final parsed = int.tryParse(text.trim());
+                        if (parsed != null) {
+                          if (parsed > 0) _lastNonZeroLateFine = parsed;
+                          ref
+                              .read(voucherGenFiltersProvider.notifier)
+                              .setLateFineAmount(parsed);
+                        }
+                      },
+                    ),
+                  ),
+                  SizedBox(
+                    width: 40,
+                    height: compact ? 28 : 32,
+                    child: Checkbox(
+                      value: filters.lateFineAmount > 0,
+                      onChanged: _toggleLateFine,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Always-visible Edit tariffs shortcut (single instance on screen).
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                0,
+                AppSpacing.xs,
+                compact ? 2 : 4,
+              ),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => context.go('/fees/parameters'),
+                  icon: const Icon(Icons.tune, size: 14),
+                  label: const Text('Edit tariffs'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: sem.brandPrimary,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     visualDensity: VisualDensity.compact,
                   ),
                 ),
-              ],
-            ),
-          ),
-          // Always-visible Edit tariffs shortcut (single instance on screen).
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.sm,
-              0,
-              AppSpacing.xs,
-              compact ? 2 : 4,
-            ),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: () => context.go('/fees/parameters'),
-                icon: const Icon(Icons.tune, size: 14),
-                label: const Text('Edit tariffs'),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.brandPrimary,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  visualDensity: VisualDensity.compact,
-                ),
               ),
             ),
-          ),
           ],
         ],
       ),
@@ -2246,14 +2260,14 @@ class _VoucherGenerationScreenState
         children: [
           Text(
             'Quick Actions',
-            style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+            style: AppTypography.h3.copyWith(color: sem.textPrimary),
           ),
           const SizedBox(height: AppSpacing.sm),
           _buildFastActionsRow(context, filters, execState.isGenerating),
           const SizedBox(height: AppSpacing.md),
           Text(
             'Fee Heads',
-            style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+            style: AppTypography.h3.copyWith(color: sem.textPrimary),
           ),
           const SizedBox(height: AppSpacing.xs),
           _buildFeeStructureTable(tableHeight: 200, compact: true),
@@ -2269,8 +2283,9 @@ class _VoucherGenerationScreenState
   VoucherResultKind _resultKindFor(BatchGenerationSummary s) {
     if (s.generatedCount == 0) return VoucherResultKind.cancelled;
     final total = ref.read(voucherGenExecutionProvider).totalToGenerate;
-    final effectiveTotal =
-        total > 0 ? total : (s.generatedCount + s.skippedCount);
+    final effectiveTotal = total > 0
+        ? total
+        : (s.generatedCount + s.skippedCount);
     if (s.generatedCount >= effectiveTotal) return VoucherResultKind.success;
     return VoucherResultKind.partial;
   }
@@ -2279,9 +2294,9 @@ class _VoucherGenerationScreenState
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2308,10 +2323,7 @@ class _VoucherGenerationScreenState
                 onPressed: () => ref
                     .read(voucherGenExecutionProvider.notifier)
                     .cancelGeneration(),
-                child: const Text(
-                  'Cancel',
-                  style: TextStyle(color: AppColors.statusErrorText),
-                ),
+                child: Text('Cancel', style: TextStyle(color: sem.danger.fg)),
               ),
             ],
           ),
@@ -2323,10 +2335,8 @@ class _VoucherGenerationScreenState
                   ? execState.generatedCount / execState.totalToGenerate
                   : 0.0,
               minHeight: 8,
-              backgroundColor: AppColors.surfaceSubtle,
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                AppColors.brandPrimary,
-              ),
+              backgroundColor: sem.surfaceSunken,
+              valueColor: AlwaysStoppedAnimation<Color>(sem.brandPrimary),
             ),
           ),
           const SizedBox(height: 4),
@@ -2335,9 +2345,7 @@ class _VoucherGenerationScreenState
               Expanded(
                 child: Text(
                   execState.currentProgressText ?? '',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textMuted,
-                  ),
+                  style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -2350,8 +2358,9 @@ class _VoucherGenerationScreenState
 
   Widget _buildVoucherResultPanel(BatchGenerationSummary s) {
     final total = ref.read(voucherGenExecutionProvider).totalToGenerate;
-    final effectiveTotal =
-        total > 0 ? total : (s.generatedCount + s.skippedCount);
+    final effectiveTotal = total > 0
+        ? total
+        : (s.generatedCount + s.skippedCount);
     return Container(
       decoration: _cardDecoration(),
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -2370,8 +2379,8 @@ class _VoucherGenerationScreenState
         onGenerateAnother: _onGenerateAnother,
         onResumeRemaining:
             (s.generatedCount > 0 && s.generatedCount < effectiveTotal)
-                ? _onGenerate
-                : null,
+            ? _onGenerate
+            : null,
       ),
     );
   }
@@ -2427,8 +2436,8 @@ class _VoucherGenerationScreenState
         : null;
     final effectiveSectionId =
         filteredSections.any((s) => s.classSecId == filters.classSecId)
-            ? filters.classSecId
-            : null;
+        ? filters.classSecId
+        : null;
 
     // Plain reactive DropdownButtons (not FormFields): the value must track
     // external filter changes (e.g. 'Generate another' resetting the class).
@@ -2443,7 +2452,7 @@ class _VoucherGenerationScreenState
         width: width,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: sem.surfaceCard,
           borderRadius: BorderRadius.circular(AppRadius.sm),
           border: Border.all(color: _vgInputBorderRest, width: 1.5),
         ),
@@ -2456,15 +2465,13 @@ class _VoucherGenerationScreenState
             allLabel,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textPrimary,
-            ),
+            style: AppTypography.bodySmall.copyWith(color: sem.textPrimary),
           ),
           isDense: true,
           isExpanded: true,
           underline: const SizedBox.shrink(),
-          style: AppTypography.bodySmall.copyWith(color: AppColors.textPrimary),
-          iconEnabledColor: AppColors.textSecondary,
+          style: AppTypography.bodySmall.copyWith(color: sem.textPrimary),
+          iconEnabledColor: sem.textSecondary,
           items: items,
           onChanged: onChanged,
         ),
@@ -2481,12 +2488,20 @@ class _VoucherGenerationScreenState
           items: [
             const DropdownMenuItem<int?>(
               value: null,
-              child: Text('All Classes', maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: Text(
+                'All Classes',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             ...classList.map(
               (c) => DropdownMenuItem<int?>(
                 value: c.classId,
-                child: Text(c.cName, maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Text(
+                  c.cName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ],
@@ -2501,12 +2516,20 @@ class _VoucherGenerationScreenState
           items: [
             const DropdownMenuItem<int?>(
               value: null,
-              child: Text('All Sections', maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: Text(
+                'All Sections',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             ...filteredSections.map(
               (s) => DropdownMenuItem<int?>(
                 value: s.classSecId,
-                child: Text(s.secName, maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Text(
+                  s.secName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ],
@@ -2562,8 +2585,9 @@ class _VoucherGenerationScreenState
         currentToggleSum != null &&
         currentToggleSum != persistedSum;
 
-    final cohortFilter =
-        showCohortFilter ? _buildCohortHeaderFilter(filters) : null;
+    final cohortFilter = showCohortFilter
+        ? _buildCohortHeaderFilter(filters)
+        : null;
 
     return Container(
       decoration: _cardDecoration(),
@@ -2579,263 +2603,263 @@ class _VoucherGenerationScreenState
               AppSpacing.md,
               AppSpacing.sm,
             ),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: _vgIndigoTint,
               border: Border(
                 bottom: BorderSide(color: _vgOxfordBlue, width: 2.5),
               ),
             ),
             child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 2,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Cohort Billing Audit & Ledger Preview',
-                      style: AppTypography.h2.copyWith(
-                        color: _vgDeepNavy,
-                        fontWeight: FontWeight.w800,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Cohort Billing Audit & Ledger Preview',
+                        style: AppTypography.h2.copyWith(
+                          color: _vgDeepNavy,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Live calculation state prior to permanent database commit',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                      const SizedBox(height: 2),
+                      Text(
+                        'Live calculation state prior to permanent database commit',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: sem.textSecondary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              // Shot 6e: compact cohort filter (desktop only).
-              if (cohortFilter != null) ...[
-                cohortFilter,
                 const SizedBox(width: AppSpacing.sm),
-              ],
-              // Actions share a bounded flex slice so the Wrap can flow onto
-              // a second line on narrow cards instead of overflowing.
-              Flexible(
-                flex: 3,
-                child: Wrap(
-                alignment: WrapAlignment.end,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  if (generatedCount > 0) ...[
-                    ElevatedButton.icon(
-                      onPressed: () => _openPrintPreview(),
-                      icon: const Icon(Icons.print, size: 16),
-                      label: Text('Print $generatedCount Vouchers (Ctrl+P)'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.brandPrimary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: execState.isGenerating
-                          ? null
-                          : () => _deleteGeneratedVouchers(generatedRows),
-                      icon: const Icon(Icons.delete_outline, size: 16),
-                      label: const Text('Delete Generated'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.statusErrorText,
-                        side: const BorderSide(
-                          color: AppColors.statusErrorBorder,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: execState.isGenerating
-                          ? null
-                          : _onRegenerateUnpaid,
-                      icon: const Icon(Icons.refresh, size: 16),
-                      label: const Text('Regenerate'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.brandPrimary,
-                        side: const BorderSide(color: AppColors.brandPrimary),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                      ),
-                    ),
-                  ] else ...[
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.refresh, size: 16),
-                      label: const Text('Re-calculate'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(color: AppColors.borderDefault),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                      ),
-                      onPressed: () => ref.invalidate(voucherGenPreviewProvider),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => context.go('/fees/ledger'),
-                      icon: const Icon(Icons.assessment_outlined, size: 16),
-                      label: const Text('View Full Ledger'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(color: AppColors.borderDefault),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                      ),
-                    ),
-                  ],
+                // Shot 6e: compact cohort filter (desktop only).
+                if (cohortFilter != null) ...[
+                  cohortFilter,
+                  const SizedBox(width: AppSpacing.sm),
                 ],
-              ),
-              ),
-            ],
-          ),
+                // Actions share a bounded flex slice so the Wrap can flow onto
+                // a second line on narrow cards instead of overflowing.
+                Flexible(
+                  flex: 3,
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      if (generatedCount > 0) ...[
+                        ElevatedButton.icon(
+                          onPressed: () => _openPrintPreview(),
+                          icon: const Icon(Icons.print, size: 16),
+                          label: Text(
+                            'Print $generatedCount Vouchers (Ctrl+P)',
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: sem.brandPrimary,
+                            foregroundColor: sem.onBrand,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                            ),
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: execState.isGenerating
+                              ? null
+                              : () => _deleteGeneratedVouchers(generatedRows),
+                          icon: const Icon(Icons.delete_outline, size: 16),
+                          label: const Text('Delete Generated'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: sem.danger.fg,
+                            side: BorderSide(color: sem.danger.border),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                            ),
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: execState.isGenerating
+                              ? null
+                              : _onRegenerateUnpaid,
+                          icon: const Icon(Icons.refresh, size: 16),
+                          label: const Text('Regenerate'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: sem.brandPrimary,
+                            side: BorderSide(color: sem.brandPrimary),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                            ),
+                          ),
+                        ),
+                      ] else ...[
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.refresh, size: 16),
+                          label: const Text('Re-calculate'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: sem.textPrimary,
+                            side: BorderSide(color: sem.borderSubtle),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                            ),
+                          ),
+                          onPressed: () =>
+                              ref.invalidate(voucherGenPreviewProvider),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => context.go('/fees/ledger'),
+                          icon: const Icon(Icons.assessment_outlined, size: 16),
+                          label: const Text('View Full Ledger'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: sem.textPrimary,
+                            side: BorderSide(color: sem.borderSubtle),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.md),
               child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // KPI strip
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildKpiCard(
-                          title: 'Eligible Students',
-                          value: '$eligibleCount students',
-                          icon: Icons.people_outline,
-                          color: _vgOxfordBlue,
-                          bg: _vgBlueTint,
-                          border: _vgBlueBorder,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // KPI strip
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildKpiCard(
+                            title: 'Eligible Students',
+                            value: '$eligibleCount students',
+                            icon: Icons.people_outline,
+                            color: _vgOxfordBlue,
+                            bg: _vgBlueTint,
+                            border: _vgBlueBorder,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Expanded(
-                        child: _buildKpiCard(
-                          title: 'Full Tuition Waiver',
-                          value: '$waiverCount students',
-                          icon: Icons.card_membership_outlined,
-                          color: _vgVioletDeep,
-                          bg: _vgVioletTint,
-                          border: _vgVioletBorder,
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: _buildKpiCard(
+                            title: 'Full Tuition Waiver',
+                            value: '$waiverCount students',
+                            icon: Icons.card_membership_outlined,
+                            color: _vgVioletDeep,
+                            bg: _vgVioletTint,
+                            border: _vgVioletBorder,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Expanded(
-                        child: _buildKpiCard(
-                          title: displayLabel,
-                          value: 'Rs. ${currencyFormat.format(displayBilled)}',
-                          icon: Icons.payments_outlined,
-                          color: _vgEmerald,
-                          bg: _vgEmeraldTint,
-                          border: _vgEmeraldBorder,
-                          emphasize: true,
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: _buildKpiCard(
+                            title: displayLabel,
+                            value:
+                                'Rs. ${currencyFormat.format(displayBilled)}',
+                            icon: Icons.payments_outlined,
+                            color: _vgEmerald,
+                            bg: _vgEmeraldTint,
+                            border: _vgEmeraldBorder,
+                            emphasize: true,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+
+                    // Unified VB6 fee structure table (`ID | Fee Head | Class
+                    // Tariff (Rs.) | Check`) — the ONE fee-head control on this
+                    // screen. Collapsed by default (Shot 6g); the
+                    // 'N fee heads · Rs X per student' bar toggles it.
+                    _buildFeeStructureTable(
+                      tableHeight: ResponsiveBreakpoints.isTablet(context)
+                          ? 110
+                          : 180,
+                      isExpanded: _isFeeStructureExpanded,
+                      onToggleHeader: () => setState(() {
+                        _isFeeStructureExpanded = !_isFeeStructureExpanded;
+                      }),
+                    ),
+
+                    const SizedBox(height: AppSpacing.sm),
+
+                    if (hasDrift) ...[
+                      Container(
+                        margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: sem.warning.bg,
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          border: Border.all(color: sem.warning.border),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              size: 16,
+                              color: sem.warning.fg,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Fee head configuration changed. Click Regenerate to apply.',
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: sem.warning.fg,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
 
-                  // Unified VB6 fee structure table (`ID | Fee Head | Class
-                  // Tariff (Rs.) | Check`) — the ONE fee-head control on this
-                  // screen. Collapsed by default (Shot 6g); the
-                  // 'N fee heads · Rs X per student' bar toggles it.
-                  _buildFeeStructureTable(
-                    tableHeight: ResponsiveBreakpoints.isTablet(context)
-                        ? 110
-                        : 180,
-                    isExpanded: _isFeeStructureExpanded,
-                    onToggleHeader: () => setState(() {
-                      _isFeeStructureExpanded = !_isFeeStructureExpanded;
-                    }),
-                  ),
-
-                  const SizedBox(height: AppSpacing.sm),
-
-                  if (hasDrift) ...[
-                    Container(
-                      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.statusWarningBg,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                        border: Border.all(
-                          color: AppColors.statusWarningBorder,
+                    // Preview table (shrinkWrap: it scrolls with the card body
+                    // instead of managing its own viewport).
+                    previewAsync.when(
+                      data: (rows) {
+                        if (rows.isEmpty) return _buildEmptyState();
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildCohortSummaryChips(rows),
+                            const SizedBox(height: AppSpacing.sm),
+                            _buildTable(
+                              rows,
+                              readyCount,
+                              generatedCount,
+                              shrinkWrap: true,
+                            ),
+                          ],
+                        );
+                      },
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (err, __) => Center(
+                        child: Text(
+                          'Error loading preview: $err',
+                          style: TextStyle(color: sem.danger.fg),
                         ),
                       ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.info_outline,
-                            size: 16,
-                            color: AppColors.statusWarningText,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'Fee head configuration changed. Click Regenerate to apply.',
-                              style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.statusWarningText,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
                     ),
+                    const SizedBox(height: AppSpacing.sm),
                   ],
-
-                  // Preview table (shrinkWrap: it scrolls with the card body
-                  // instead of managing its own viewport).
-                  previewAsync.when(
-                    data: (rows) {
-                      if (rows.isEmpty) return _buildEmptyState();
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _buildCohortSummaryChips(rows),
-                          const SizedBox(height: AppSpacing.sm),
-                          _buildTable(
-                            rows,
-                            readyCount,
-                            generatedCount,
-                            shrinkWrap: true,
-                          ),
-                        ],
-                      );
-                    },
-                    loading: () =>
-                        const Center(child: CircularProgressIndicator()),
-                    error: (err, __) => Center(
-                      child: Text(
-                        'Error loading preview: $err',
-                        style: const TextStyle(color: AppColors.statusErrorText),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                ],
+                ),
               ),
-            ),
             ),
           ),
         ],
@@ -2868,7 +2892,7 @@ class _VoucherGenerationScreenState
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: sem.surfaceSunken,
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Icon(icon, size: 18, color: color),
@@ -2925,7 +2949,7 @@ class _VoucherGenerationScreenState
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Column(
@@ -2934,7 +2958,7 @@ class _VoucherGenerationScreenState
             // Sticky header
             Container(
               height: 36,
-              color: AppColors.surfaceSubtle,
+              color: sem.surfaceSunken,
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               child: Row(
                 children: [
@@ -2957,7 +2981,7 @@ class _VoucherGenerationScreenState
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppColors.borderDefault),
+            Divider(height: 1, color: sem.borderSubtle),
 
             // Body (internal scroll only if the cohort is large). In
             // shrinkWrap mode the table scrolls with the surrounding card
@@ -2984,9 +3008,9 @@ class _VoucherGenerationScreenState
             Container(
               height: 34,
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              decoration: const BoxDecoration(
-                color: AppColors.surfaceSubtle,
-                border: Border(top: BorderSide(color: AppColors.borderDefault)),
+              decoration: BoxDecoration(
+                color: sem.surfaceSunken,
+                border: Border(top: BorderSide(color: sem.borderSubtle)),
               ),
               child: Row(
                 children: [
@@ -3003,7 +3027,7 @@ class _VoucherGenerationScreenState
                     maxLines: 1,
                     style: AppTypography.bodySmall.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ),
                 ],
@@ -3033,7 +3057,7 @@ class _VoucherGenerationScreenState
         fontSize: 11,
         letterSpacing: 0.5,
         fontWeight: FontWeight.w700,
-        color: AppColors.textMuted,
+        color: sem.textMuted,
       ),
     );
     if (width != null) return SizedBox(width: width, child: cell);
@@ -3041,16 +3065,18 @@ class _VoucherGenerationScreenState
   }
 
   Widget _buildCohortSummaryChips(List<VoucherPreviewRow> rows) {
-    final ready =
-        rows.where((r) => r.status == VoucherPreviewStatus.ready).length;
+    final ready = rows
+        .where((r) => r.status == VoucherPreviewStatus.ready)
+        .length;
     final generated = rows
         .where((r) => r.status == VoucherPreviewStatus.alreadyGenerated)
         .length;
     final arrears = rows
         .where((r) => r.status == VoucherPreviewStatus.arrearsRollover)
         .length;
-    final waiver =
-        rows.where((r) => r.status == VoucherPreviewStatus.fullWaiver).length;
+    final waiver = rows
+        .where((r) => r.status == VoucherPreviewStatus.fullWaiver)
+        .length;
 
     Widget chip(String text, Color bg, Color fg, Color border) {
       return Container(
@@ -3075,35 +3101,48 @@ class _VoucherGenerationScreenState
       spacing: 8,
       runSpacing: 6,
       children: [
-        chip('$ready Ready', AppStatusPill.readyBg, AppStatusPill.readyText,
-            AppStatusPill.readyBorder),
-        chip('$generated Generated', AppStatusPill.generatedBg,
-            AppStatusPill.generatedText, AppStatusPill.generatedBorder),
-        chip('$arrears Arrears', AppStatusPill.rolloverBg,
-            AppStatusPill.rolloverText, AppStatusPill.rolloverBorder),
-        chip('$waiver Waiver', AppStatusPill.waiverBg, AppStatusPill.waiverText,
-            AppStatusPill.waiverBorder),
+        chip(
+          '$ready Ready',
+          AppStatusPill.readyBg,
+          AppStatusPill.readyText,
+          AppStatusPill.readyBorder,
+        ),
+        chip(
+          '$generated Generated',
+          AppStatusPill.generatedBg,
+          AppStatusPill.generatedText,
+          AppStatusPill.generatedBorder,
+        ),
+        chip(
+          '$arrears Arrears',
+          AppStatusPill.rolloverBg,
+          AppStatusPill.rolloverText,
+          AppStatusPill.rolloverBorder,
+        ),
+        chip(
+          '$waiver Waiver',
+          AppStatusPill.waiverBg,
+          AppStatusPill.waiverText,
+          AppStatusPill.waiverBorder,
+        ),
       ],
     );
   }
 
   Widget _buildPreviewRow(VoucherPreviewRow row, int index) {
-    final rowBg =
-        index.isEven ? AppColors.surfaceRaised : AppColors.surfaceSubtle;
+    final rowBg = index.isEven ? sem.surfaceCard : sem.surfaceSunken;
 
     return Material(
       color: rowBg,
       child: InkWell(
-        hoverColor: AppColors.surfaceOverlay,
+        hoverColor: sem.surfaceCard,
         onTap: () {},
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: AppColors.surfaceSubtle),
-              ),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: sem.surfaceSunken)),
             ),
             child: Row(
               children: [
@@ -3114,7 +3153,7 @@ class _VoucherGenerationScreenState
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.monospace.copyWith(
-                      color: AppColors.brandPrimary,
+                      color: sem.brandPrimary,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
                     ),
@@ -3128,7 +3167,7 @@ class _VoucherGenerationScreenState
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.body.copyWith(
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -3138,24 +3177,20 @@ class _VoucherGenerationScreenState
                 _numCell(
                   currencyFormat.format(row.subtotal),
                   flex: 16,
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                 ),
                 const SizedBox(width: _kColGap),
                 _numCell(
                   currencyFormat.format(row.arrears),
                   flex: 13,
-                  color: row.arrears > 0
-                      ? AppColors.statusWarningText
-                      : AppColors.textMuted,
+                  color: row.arrears > 0 ? sem.warning.fg : sem.textMuted,
                   weight: row.arrears > 0 ? FontWeight.w600 : FontWeight.w400,
                 ),
                 const SizedBox(width: _kColGap),
                 _numCell(
                   currencyFormat.format(row.discount),
                   flex: 13,
-                  color: row.discount > 0
-                      ? AppColors.statusInfoText
-                      : AppColors.textMuted,
+                  color: row.discount > 0 ? sem.info.fg : sem.textMuted,
                   weight: row.discount > 0 ? FontWeight.w600 : FontWeight.w400,
                 ),
                 const SizedBox(width: _kColGap),
@@ -3171,7 +3206,7 @@ class _VoucherGenerationScreenState
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.monospace.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                           fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
@@ -3184,7 +3219,7 @@ class _VoucherGenerationScreenState
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.bodySmall.copyWith(
                             fontSize: 9.5,
-                            color: AppColors.statusWarningText,
+                            color: sem.warning.fg,
                             fontWeight: FontWeight.w600,
                           ),
                         )
@@ -3196,7 +3231,7 @@ class _VoucherGenerationScreenState
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.bodySmall.copyWith(
                             fontSize: 9.5,
-                            color: AppColors.statusSuccessText,
+                            color: sem.success.fg,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -3213,7 +3248,7 @@ class _VoucherGenerationScreenState
                   width: _kPrintColWidth,
                   child: IconButton(
                     icon: const Icon(Icons.print_outlined, size: 16),
-                    color: AppColors.textMuted,
+                    color: sem.textMuted,
                     tooltip: 'Print this voucher',
                     padding: EdgeInsets.zero,
                     onPressed: () async {
@@ -3238,7 +3273,7 @@ class _VoucherGenerationScreenState
                   child: row.status == VoucherPreviewStatus.alreadyGenerated
                       ? IconButton(
                           icon: const Icon(Icons.delete_outline, size: 16),
-                          color: AppColors.statusErrorText,
+                          color: sem.danger.fg,
                           tooltip: 'Delete Voucher',
                           padding: EdgeInsets.zero,
                           onPressed: () => ref
@@ -3337,30 +3372,21 @@ class _VoucherGenerationScreenState
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.school_outlined,
-            size: 48,
-            color: AppColors.textDisabled,
-          ),
+          Icon(Icons.school_outlined, size: 48, color: sem.textMuted),
           const SizedBox(height: AppSpacing.sm),
           Text(
             'No eligible students for this cohort',
-            style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+            style: AppTypography.h3.copyWith(color: sem.textPrimary),
           ),
           const SizedBox(height: 4),
           Text(
             'Try selecting a different academic class, section, or session year.',
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
           ),
         ],
       ),
     );
   }
-
-
-
 
   // ---------------------------------------------------------------------------
   // COMPACT (<600) LAYOUT
@@ -3380,7 +3406,7 @@ class _VoucherGenerationScreenState
     VoucherGenState execState,
   ) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: sem.surfaceCanvas,
       appBar: AppBar(
         title: const Text('Vouchers'),
         leading: IconButton(
@@ -3497,16 +3523,14 @@ class _VoucherGenerationScreenState
     );
   }
 
-
-
   Widget _buildCompactModeSwitch(VoucherGenFilters filters) {
     final isBatch = filters.mode == 'batch';
     return Container(
       height: 48,
       decoration: BoxDecoration(
-        color: AppColors.surfaceSubtle,
+        color: sem.surfaceSunken,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       padding: const EdgeInsets.all(3),
       child: Row(
@@ -3521,7 +3545,7 @@ class _VoucherGenerationScreenState
               child: Container(
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: isBatch ? AppColors.surfaceRaised : Colors.transparent,
+                  color: isBatch ? sem.surfaceCard : Colors.transparent,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                   boxShadow: isBatch
                       ? const [
@@ -3539,18 +3563,16 @@ class _VoucherGenerationScreenState
                     Icon(
                       Icons.dynamic_feed_outlined,
                       size: 16,
-                      color: isBatch
-                          ? AppColors.brandPrimary
-                          : AppColors.textSecondary,
+                      color: isBatch ? sem.brandPrimary : sem.textSecondary,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       'Batch',
                       style: AppTypography.bodySmall.copyWith(
-                        fontWeight: isBatch ? FontWeight.w600 : FontWeight.normal,
-                        color: isBatch
-                            ? AppColors.textPrimary
-                            : AppColors.textSecondary,
+                        fontWeight: isBatch
+                            ? FontWeight.w600
+                            : FontWeight.normal,
+                        color: isBatch ? sem.textPrimary : sem.textSecondary,
                       ),
                     ),
                   ],
@@ -3570,7 +3592,7 @@ class _VoucherGenerationScreenState
               child: Container(
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: !isBatch ? AppColors.surfaceRaised : Colors.transparent,
+                  color: !isBatch ? sem.surfaceCard : Colors.transparent,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                   boxShadow: !isBatch
                       ? const [
@@ -3588,18 +3610,16 @@ class _VoucherGenerationScreenState
                     Icon(
                       Icons.person_outline,
                       size: 16,
-                      color: !isBatch
-                          ? AppColors.brandPrimary
-                          : AppColors.textSecondary,
+                      color: !isBatch ? sem.brandPrimary : sem.textSecondary,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       'Single',
                       style: AppTypography.bodySmall.copyWith(
-                        fontWeight: !isBatch ? FontWeight.w600 : FontWeight.normal,
-                        color: !isBatch
-                            ? AppColors.textPrimary
-                            : AppColors.textSecondary,
+                        fontWeight: !isBatch
+                            ? FontWeight.w600
+                            : FontWeight.normal,
+                        color: !isBatch ? sem.textPrimary : sem.textSecondary,
                       ),
                     ),
                   ],
@@ -3641,22 +3661,16 @@ class _VoucherGenerationScreenState
               Container(
                 width: 16,
                 height: 2,
-                color: i <= activeIndex
-                    ? AppColors.brandPrimary
-                    : AppColors.borderDefault,
+                color: i <= activeIndex ? sem.brandPrimary : sem.borderSubtle,
               ),
             Container(
               width: 10,
               height: 10,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: i <= activeIndex
-                    ? AppColors.brandPrimary
-                    : AppColors.surfaceSubtle,
+                color: i <= activeIndex ? sem.brandPrimary : sem.surfaceSunken,
                 border: Border.all(
-                  color: i <= activeIndex
-                      ? AppColors.brandPrimary
-                      : AppColors.borderDefault,
+                  color: i <= activeIndex ? sem.brandPrimary : sem.borderSubtle,
                   width: 1.5,
                 ),
               ),
@@ -3667,7 +3681,7 @@ class _VoucherGenerationScreenState
             'Step ${activeIndex + 1}: ${steps[activeIndex]}',
             style: AppTypography.bodySmall.copyWith(
               fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
             ),
           ),
         ],
@@ -3719,9 +3733,9 @@ class _VoucherGenerationScreenState
           vertical: AppSpacing.sm,
         ),
         decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
         ),
         child: Row(
           children: [
@@ -3733,7 +3747,7 @@ class _VoucherGenerationScreenState
                   Text(
                     title,
                     style: AppTypography.body.copyWith(
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                     maxLines: 1,
@@ -3743,7 +3757,7 @@ class _VoucherGenerationScreenState
                   Text(
                     bankLabel,
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -3751,10 +3765,7 @@ class _VoucherGenerationScreenState
                 ],
               ),
             ),
-            TextButton(
-              onPressed: onEdit,
-              child: const Text('Edit'),
-            ),
+            TextButton(onPressed: onEdit, child: const Text('Edit')),
           ],
         ),
       ),
@@ -3792,9 +3803,7 @@ class _VoucherGenerationScreenState
                 children: [
                   Text(
                     'Preview (${previewList.length})',
-                    style: AppTypography.h3.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
+                    style: AppTypography.h3.copyWith(color: sem.textPrimary),
                   ),
                   IconButton(
                     icon: const Icon(Icons.refresh, size: 18),
@@ -3810,7 +3819,7 @@ class _VoucherGenerationScreenState
                     child: _buildCompactKpi(
                       label: 'Eligible',
                       value: '$eligibleCount',
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.xs),
@@ -3818,7 +3827,7 @@ class _VoucherGenerationScreenState
                     child: _buildCompactKpi(
                       label: 'Waivers',
                       value: '$waiverCount',
-                      color: AppColors.brandPrimary,
+                      color: sem.brandPrimary,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.xs),
@@ -3826,7 +3835,7 @@ class _VoucherGenerationScreenState
                     child: _buildCompactKpi(
                       label: 'Total',
                       value: 'Rs. ${currencyFormat.format(displayBilled)}',
-                      color: AppColors.statusSuccessText,
+                      color: sem.success.fg,
                     ),
                   ),
                 ],
@@ -3852,9 +3861,7 @@ class _VoucherGenerationScreenState
               filters.classId == null
                   ? 'Select a class to preview vouchers'
                   : 'No students found for selected criteria',
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
             ),
           ),
         ] else ...[
@@ -3879,9 +3886,9 @@ class _VoucherGenerationScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.surfaceSubtle,
+        color: sem.surfaceSunken,
         borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3889,7 +3896,7 @@ class _VoucherGenerationScreenState
           Text(
             label,
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textMuted,
+              color: sem.textMuted,
               fontSize: 11,
             ),
           ),
@@ -3920,9 +3927,9 @@ class _VoucherGenerationScreenState
             vertical: 10,
           ),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           child: Row(
             children: [
@@ -3945,7 +3952,7 @@ class _VoucherGenerationScreenState
                       row.voucherId,
                       style: AppTypography.monospace.copyWith(
                         fontSize: 11,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ),
                   ],
@@ -3964,7 +3971,7 @@ class _VoucherGenerationScreenState
                         style: AppTypography.monospace.copyWith(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -3977,7 +3984,7 @@ class _VoucherGenerationScreenState
                       '+Rs. ${currencyFormat.format(row.arrears)} Arrears',
                       style: AppTypography.bodySmall.copyWith(
                         fontSize: 10,
-                        color: AppColors.statusWarningText,
+                        color: sem.warning.fg,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -3987,7 +3994,7 @@ class _VoucherGenerationScreenState
                       '-Rs. ${currencyFormat.format(row.discount)} Disc',
                       style: AppTypography.bodySmall.copyWith(
                         fontSize: 10,
-                        color: AppColors.statusSuccessText,
+                        color: sem.success.fg,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -4015,9 +4022,9 @@ class _VoucherGenerationScreenState
       builder: (sheetContext) {
         return Container(
           height: MediaQuery.sizeOf(context).height * 0.9,
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceRaised,
-            borderRadius: BorderRadius.vertical(
+          decoration: BoxDecoration(
+            color: sheetContext.sem.surfaceCard,
+            borderRadius: const BorderRadius.vertical(
               top: Radius.circular(AppRadius.xl),
             ),
           ),
@@ -4030,7 +4037,7 @@ class _VoucherGenerationScreenState
                   height: 4,
                   margin: const EdgeInsets.only(top: 8, bottom: 8),
                   decoration: BoxDecoration(
-                    color: AppColors.borderDefault,
+                    color: sem.borderSubtle,
                     borderRadius: BorderRadius.circular(AppRadius.full),
                   ),
                 ),
@@ -4050,7 +4057,7 @@ class _VoucherGenerationScreenState
                       child: Text(
                         'Batch Generation Parameters',
                         style: AppTypography.h3.copyWith(
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -4063,14 +4070,15 @@ class _VoucherGenerationScreenState
                   ],
                 ),
               ),
-              const Divider(height: 1, color: AppColors.borderDefault),
+              Divider(height: 1, color: sem.borderSubtle),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   child: Consumer(
                     builder: (c, ref, _) {
-                      final currentFilters =
-                          ref.watch(voucherGenFiltersProvider);
+                      final currentFilters = ref.watch(
+                        voucherGenFiltersProvider,
+                      );
                       return _buildConfigurationCard(
                         c,
                         currentFilters,
@@ -4089,16 +4097,14 @@ class _VoucherGenerationScreenState
                   horizontal: AppSpacing.md,
                   vertical: 8,
                 ),
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceRaised,
-                  border: Border(
-                    top: BorderSide(color: AppColors.borderDefault),
-                  ),
+                decoration: BoxDecoration(
+                  color: sem.surfaceCard,
+                  border: Border(top: BorderSide(color: sem.borderSubtle)),
                 ),
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.brandPrimary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: sem.brandPrimary,
+                    foregroundColor: sem.onBrand,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
@@ -4169,7 +4175,11 @@ class _SingleVoucherWorkspace extends ConsumerStatefulWidget {
 }
 
 class _SingleVoucherWorkspaceState
-    extends ConsumerState<_SingleVoucherWorkspace> {
+    extends ConsumerState<_SingleVoucherWorkspace>
+    with _VoucherPalette {
+  @override
+  AppSemanticColors get sem => context.sem;
+
   int? _classFilter;
   String _query = '';
   final Set<int> _selected = {};
@@ -4357,10 +4367,7 @@ class _SingleVoucherWorkspaceState
           ref.read(voucherGenExecutionProvider).error ??
           'Voucher generation failed.';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(err),
-          backgroundColor: AppColors.statusErrorText,
-        ),
+        SnackBar(content: Text(err), backgroundColor: sem.danger.fg),
       );
       return;
     }
@@ -4437,12 +4444,12 @@ class _SingleVoucherWorkspaceState
     return Container(
       height: 38,
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: _vgBlueTint,
         border: Border(bottom: BorderSide(color: _vgOxfordBlue, width: 2.5)),
       ),
       alignment: Alignment.centerLeft,
-      child: const Text(
+      child: Text(
         'Voucher Options',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -4463,7 +4470,7 @@ class _SingleVoucherWorkspaceState
           width: 110,
           child: Text(
             label,
-            style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+            style: AppTypography.label.copyWith(color: sem.textSecondary),
           ),
         ),
         Expanded(
@@ -4473,7 +4480,7 @@ class _SingleVoucherWorkspaceState
             overflow: TextOverflow.ellipsis,
             style: AppTypography.bodySmall.copyWith(
               fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              color: sem.textPrimary,
             ),
           ),
         ),
@@ -4503,15 +4510,9 @@ class _SingleVoucherWorkspaceState
       ),
       decoration: _vgInputDecoration(labelText: 'Class'),
       items: [
-        const DropdownMenuItem<int?>(
-          value: null,
-          child: Text('All Classes'),
-        ),
+        const DropdownMenuItem<int?>(value: null, child: Text('All Classes')),
         ...widget.classes.map(
-          (c) => DropdownMenuItem<int?>(
-            value: c.id,
-            child: Text(c.label),
-          ),
+          (c) => DropdownMenuItem<int?>(value: c.id, child: Text(c.label)),
         ),
       ],
       onChanged: (v) {
@@ -4556,7 +4557,7 @@ class _SingleVoucherWorkspaceState
 
     final title = Text(
       'Generate Single / Selected Student Vouchers',
-      style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+      style: AppTypography.h3.copyWith(color: sem.textPrimary),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );
@@ -4581,7 +4582,7 @@ class _SingleVoucherWorkspaceState
           const SizedBox(height: AppSpacing.md),
           Text(
             'Configured Fee Heads',
-            style: AppTypography.h3.copyWith(color: AppColors.textPrimary),
+            style: AppTypography.h3.copyWith(color: sem.textPrimary),
           ),
           const SizedBox(height: AppSpacing.xs),
           Consumer(
@@ -4604,7 +4605,7 @@ class _SingleVoucherWorkspaceState
                         child: Text(
                           'No fee heads configured for this session.',
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                         ),
                       ),
@@ -4612,12 +4613,9 @@ class _SingleVoucherWorkspaceState
                       Container(
                         margin: const EdgeInsets.only(bottom: 4),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: sem.surfaceCard,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: _vgRowBorder,
-                            width: 1.5,
-                          ),
+                          border: Border.all(color: _vgRowBorder, width: 1.5),
                         ),
                         child: Material(
                           type: MaterialType.transparency,
@@ -4634,7 +4632,9 @@ class _SingleVoucherWorkspaceState
                             ),
                             value: selectedGlobal.contains(option.feeParamId),
                             onChanged: (_) => ref
-                                .read(globalSelectedFeeParamIdsProvider.notifier)
+                                .read(
+                                  globalSelectedFeeParamIdsProvider.notifier,
+                                )
                                 .toggle(option.feeParamId),
                           ),
                         ),
@@ -4643,7 +4643,7 @@ class _SingleVoucherWorkspaceState
                     Container(
                       margin: const EdgeInsets.only(bottom: 4),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: sem.surfaceCard,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: _vgRowBorder, width: 1.5),
                       ),
@@ -4661,7 +4661,7 @@ class _SingleVoucherWorkspaceState
                           subtitle: Text(
                             'Auto (Unpaid)',
                             style: AppTypography.label.copyWith(
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                           ),
                           value: filters.includeArrears,
@@ -4674,7 +4674,7 @@ class _SingleVoucherWorkspaceState
                     // Shot 1c: bordered, Material-backed Late Fine row.
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: sem.surfaceCard,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: _vgRowBorder, width: 1.5),
                       ),
@@ -4690,49 +4690,50 @@ class _SingleVoucherWorkspaceState
                             style: AppTypography.bodySmall,
                           ),
                           value: filters.lateFineAmount > 0,
-                      onChanged: (checked) {
-                        final notifier = ref
-                            .read(voucherGenFiltersProvider.notifier);
-                        if (checked == true) {
-                          final amount = _lastNonZeroLateFine ?? 100;
-                          notifier.setLateFineAmount(amount);
-                          _wsLateFineCtrl.text = amount.toString();
-                        } else {
-                          final current = filters.lateFineAmount;
-                          if (current > 0) _lastNonZeroLateFine = current;
-                          notifier.setLateFineAmount(0);
-                          _wsLateFineCtrl.text = '0';
-                        }
-                      },
-                      secondary: SizedBox(
-                        width: 72,
-                        child: TextField(
-                          controller: _wsLateFineCtrl,
-                          keyboardType: TextInputType.number,
-                          textAlign: TextAlign.right,
-                          style: AppTypography.monospace.copyWith(
-                            fontSize: 12,
-                          ),
-                          decoration: _vgInputDecoration(
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 6,
-                            ),
-                          ),
-                          onChanged: (text) {
-                            final parsed = int.tryParse(text.trim());
-                            if (parsed != null) {
-                              if (parsed > 0) _lastNonZeroLateFine = parsed;
-                              ref
-                                  .read(voucherGenFiltersProvider.notifier)
-                                  .setLateFineAmount(parsed);
+                          onChanged: (checked) {
+                            final notifier = ref.read(
+                              voucherGenFiltersProvider.notifier,
+                            );
+                            if (checked == true) {
+                              final amount = _lastNonZeroLateFine ?? 100;
+                              notifier.setLateFineAmount(amount);
+                              _wsLateFineCtrl.text = amount.toString();
+                            } else {
+                              final current = filters.lateFineAmount;
+                              if (current > 0) _lastNonZeroLateFine = current;
+                              notifier.setLateFineAmount(0);
+                              _wsLateFineCtrl.text = '0';
                             }
                           },
+                          secondary: SizedBox(
+                            width: 72,
+                            child: TextField(
+                              controller: _wsLateFineCtrl,
+                              keyboardType: TextInputType.number,
+                              textAlign: TextAlign.right,
+                              style: AppTypography.monospace.copyWith(
+                                fontSize: 12,
+                              ),
+                              decoration: _vgInputDecoration(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 6,
+                                ),
+                              ),
+                              onChanged: (text) {
+                                final parsed = int.tryParse(text.trim());
+                                if (parsed != null) {
+                                  if (parsed > 0) _lastNonZeroLateFine = parsed;
+                                  ref
+                                      .read(voucherGenFiltersProvider.notifier)
+                                      .setLateFineAmount(parsed);
+                                }
+                              },
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                        ),
-                      ),
                   ],
                 ),
               );
@@ -4746,11 +4747,9 @@ class _SingleVoucherWorkspaceState
     // Shot 1c: slate sticky header with high-contrast column titles.
     final tableHeader = Container(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: _vgSlateHeader,
-        border: Border(
-          bottom: BorderSide(color: AppColors.borderDefault),
-        ),
+        border: Border(bottom: BorderSide(color: sem.borderSubtle)),
       ),
       child: Row(
         children: [
@@ -4781,27 +4780,12 @@ class _SingleVoucherWorkspaceState
           const SizedBox(width: AppSpacing.xs),
           Expanded(child: Text('Father Name', style: headStyle)),
           const SizedBox(width: AppSpacing.xs),
-          SizedBox(
-            width: 84,
-            child: Text('Class', style: headStyle),
-          ),
-          SizedBox(
-            width: 72,
-            child: Text('Gross Fee', style: headStyle),
-          ),
-          SizedBox(
-            width: 64,
-            child: Text('Discount', style: headStyle),
-          ),
-          SizedBox(
-            width: 80,
-            child: Text('Net Payable', style: headStyle),
-          ),
+          SizedBox(width: 84, child: Text('Class', style: headStyle)),
+          SizedBox(width: 72, child: Text('Gross Fee', style: headStyle)),
+          SizedBox(width: 64, child: Text('Discount', style: headStyle)),
+          SizedBox(width: 80, child: Text('Net Payable', style: headStyle)),
           const SizedBox(width: AppSpacing.xs),
-          SizedBox(
-            width: 100,
-            child: Text('Status', style: headStyle),
-          ),
+          SizedBox(width: 100, child: Text('Status', style: headStyle)),
           const SizedBox(width: 84),
         ],
       ),
@@ -4816,197 +4800,184 @@ class _SingleVoucherWorkspaceState
             ),
           )
         : _rows.isEmpty
-            ? Center(
-                child: Text(
-                  'No students found.',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+        ? Center(
+            child: Text(
+              'No students found.',
+              style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
+            ),
+          )
+        : ListView.builder(
+            itemCount: _rows.length,
+            itemBuilder: (context, index) {
+              final row = _rows[index];
+              final hasVoucher = row.hasVoucherThisMonth;
+              final checked = _selected.contains(row.stuRegId);
+              final (gross, discount, net) = _feeBreakdownFor(
+                row,
+                checkedHeads,
+              );
+              return InkWell(
+                onTap: () => _toggleRow(row.stuRegId),
+                child: Container(
+                  // Shot 1c: #EFF6FF highlight for selected rows.
+                  color: checked ? _vgBlueTint : null,
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 24,
+                        child: Text(
+                          '${index + 1}',
+                          style: AppTypography.monospace.copyWith(
+                            fontSize: 11,
+                            color: sem.textMuted,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 40,
+                        child: Checkbox(
+                          value: checked,
+                          onChanged: (_) => _toggleRow(row.stuRegId),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 56,
+                        child: Text(
+                          '${row.stuRegId}',
+                          style: AppTypography.monospace,
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          row.fullName,
+                          maxLines: 2,
+                          style: AppTypography.bodySmall.copyWith(
+                            color: hasVoucher
+                                ? sem.textSecondary
+                                : sem.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          row.fatherName ?? '\u2014',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodySmall.copyWith(
+                            color: sem.textSecondary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      SizedBox(
+                        width: 84,
+                        child: Text(
+                          row.className ?? 'Class ${row.classId}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodySmall.copyWith(
+                            color: sem.textPrimary,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 72,
+                        child: Text(
+                          _rs(gross),
+                          textAlign: TextAlign.right,
+                          style: AppTypography.monospace.copyWith(fontSize: 11),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 64,
+                        child: Text(
+                          discount > 0 ? _rs(discount) : '\u2014',
+                          textAlign: TextAlign.right,
+                          style: AppTypography.monospace.copyWith(
+                            fontSize: 11,
+                            color: discount > 0
+                                ? sem.warning.fg
+                                : sem.textMuted,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 80,
+                        child: Text(
+                          _rs(net),
+                          textAlign: TextAlign.right,
+                          style: AppTypography.bodySmall.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: sem.success.fg,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      SizedBox(
+                        width: 100,
+                        child: Text(
+                          hasVoucher ? 'Already Generated' : 'Ready',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.label.copyWith(
+                            color: hasVoucher ? sem.warning.fg : sem.success.fg,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 84,
+                        child: Row(
+                          children: [
+                            if (hasVoucher)
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.print_outlined,
+                                  size: 15,
+                                ),
+                                color: sem.brandPrimary,
+                                tooltip: 'Print Voucher',
+                                padding: EdgeInsets.zero,
+                                style: IconButton.styleFrom(
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  minimumSize: const Size(32, 32),
+                                  fixedSize: const Size(32, 32),
+                                ),
+                                onPressed: () =>
+                                    widget.onPrintVouchers({row.stuRegId}),
+                              ),
+                            if (hasVoucher)
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  size: 15,
+                                ),
+                                color: sem.danger.fg,
+                                tooltip: 'Delete Voucher',
+                                padding: EdgeInsets.zero,
+                                style: IconButton.styleFrom(
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  minimumSize: const Size(32, 32),
+                                  fixedSize: const Size(32, 32),
+                                ),
+                                onPressed: () => _deleteRow(row.stuRegId),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              )
-            : ListView.builder(
-                itemCount: _rows.length,
-                itemBuilder: (context, index) {
-                  final row = _rows[index];
-                  final hasVoucher = row.hasVoucherThisMonth;
-                  final checked = _selected.contains(row.stuRegId);
-                  final (gross, discount, net) = _feeBreakdownFor(
-                    row,
-                    checkedHeads,
-                  );
-                  return InkWell(
-                    onTap: () => _toggleRow(row.stuRegId),
-                    child: Container(
-                      // Shot 1c: #EFF6FF highlight for selected rows.
-                      color: checked ? _vgBlueTint : null,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 2,
-                      ),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 24,
-                            child: Text(
-                              '${index + 1}',
-                              style: AppTypography.monospace.copyWith(
-                                fontSize: 11,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ),
-                          SizedBox(
-                            width: 40,
-                            child: Checkbox(
-                              value: checked,
-                              onChanged: (_) => _toggleRow(row.stuRegId),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          ),
-                          SizedBox(
-                            width: 56,
-                            child: Text(
-                              '${row.stuRegId}',
-                              style: AppTypography.monospace,
-                            ),
-                          ),
-                          Expanded(
-                            child: Text(
-                              row.fullName,
-                              maxLines: 2,
-                              style: AppTypography.bodySmall.copyWith(
-                                color: hasVoucher
-                                    ? AppColors.textSecondary
-                                    : AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: Text(
-                              row.fatherName ?? '\u2014',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          SizedBox(
-                            width: 84,
-                            child: Text(
-                              row.className ?? 'Class ${row.classId}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          SizedBox(
-                            width: 72,
-                            child: Text(
-                              _rs(gross),
-                              textAlign: TextAlign.right,
-                              style: AppTypography.monospace.copyWith(
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                          SizedBox(
-                            width: 64,
-                            child: Text(
-                              discount > 0 ? _rs(discount) : '\u2014',
-                              textAlign: TextAlign.right,
-                              style: AppTypography.monospace.copyWith(
-                                fontSize: 11,
-                                color: discount > 0
-                                    ? AppColors.statusWarningText
-                                    : AppColors.textMuted,
-                              ),
-                            ),
-                          ),
-                          SizedBox(
-                            width: 80,
-                            child: Text(
-                              _rs(net),
-                              textAlign: TextAlign.right,
-                              style: AppTypography.bodySmall.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.statusSuccessText,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          SizedBox(
-                            width: 100,
-                            child: Text(
-                              hasVoucher
-                                  ? 'Already Generated'
-                                  : 'Ready',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.label.copyWith(
-                                color: hasVoucher
-                                    ? AppColors.statusWarningText
-                                    : AppColors.statusSuccessText,
-                              ),
-                            ),
-                          ),
-                          SizedBox(
-                            width: 84,
-                            child: Row(
-                              children: [
-                                if (hasVoucher)
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.print_outlined,
-                                      size: 15,
-                                    ),
-                                    color: AppColors.brandPrimary,
-                                    tooltip: 'Print Voucher',
-                                    padding: EdgeInsets.zero,
-                                    style: IconButton.styleFrom(
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                      minimumSize: const Size(32, 32),
-                                      fixedSize: const Size(32, 32),
-                                    ),
-                                    onPressed: () => widget.onPrintVouchers(
-                                      {row.stuRegId},
-                                    ),
-                                  ),
-                                if (hasVoucher)
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.delete_outline,
-                                      size: 15,
-                                    ),
-                                    color: AppColors.statusErrorText,
-                                    tooltip: 'Delete Voucher',
-                                    padding: EdgeInsets.zero,
-                                    style: IconButton.styleFrom(
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                      minimumSize: const Size(32, 32),
-                                      fixedSize: const Size(32, 32),
-                                    ),
-                                    onPressed: () => _deleteRow(row.stuRegId),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
               );
+            },
+          );
 
     final printableSelected = _rows
-        .where(
-          (r) => _selected.contains(r.stuRegId) && r.hasVoucherThisMonth,
-        )
+        .where((r) => _selected.contains(r.stuRegId) && r.hasVoucherThisMonth)
         .map((r) => r.stuRegId)
         .toSet();
     var totalNetPayable = 0.0;
@@ -5034,7 +5005,7 @@ class _SingleVoucherWorkspaceState
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -5048,7 +5019,7 @@ class _SingleVoucherWorkspaceState
       icon: const Icon(Icons.delete_outline, size: 16),
       label: const Text('Delete Selected Vouchers'),
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.statusErrorText,
+        foregroundColor: sem.danger.fg,
         visualDensity: VisualDensity.compact,
       ),
     );
@@ -5061,7 +5032,7 @@ class _SingleVoucherWorkspaceState
       icon: const Icon(Icons.print_outlined, size: 16),
       label: Text('Print Selected Vouchers (${printableSelected.length})'),
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.brandPrimary,
+        foregroundColor: sem.brandPrimary,
         visualDensity: VisualDensity.compact,
       ),
     );
@@ -5072,8 +5043,8 @@ class _SingleVoucherWorkspaceState
       icon: const Icon(Icons.receipt_long, size: 16),
       label: Text('Generate Selected (${_selected.length})'),
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.brandPrimary,
-        foregroundColor: Colors.white,
+        backgroundColor: sem.brandPrimary,
+        foregroundColor: sem.onBrand,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
@@ -5082,7 +5053,7 @@ class _SingleVoucherWorkspaceState
 
     return Container(
       key: const Key('single_voucher_dialog'),
-      color: AppColors.surface,
+      color: sem.surfaceCanvas,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final narrow = constraints.maxWidth < 760;
@@ -5134,7 +5105,10 @@ class _SingleVoucherWorkspaceState
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [tableHeader, Expanded(child: tableArea)],
+                        children: [
+                          tableHeader,
+                          Expanded(child: tableArea),
+                        ],
                       ),
                     ),
                   ],
@@ -5155,7 +5129,10 @@ class _SingleVoucherWorkspaceState
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [tableHeader, Expanded(child: tableArea)],
+                        children: [
+                          tableHeader,
+                          Expanded(child: tableArea),
+                        ],
                       ),
                     ),
                   ],
@@ -5196,11 +5173,9 @@ class _SingleVoucherWorkspaceState
                   AppSpacing.md,
                   AppSpacing.sm,
                 ),
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceRaised,
-                  border: Border(
-                    bottom: BorderSide(color: AppColors.borderDefault),
-                  ),
+                decoration: BoxDecoration(
+                  color: sem.surfaceCard,
+                  border: Border(bottom: BorderSide(color: sem.borderSubtle)),
                 ),
                 child: header,
               ),
@@ -5210,11 +5185,9 @@ class _SingleVoucherWorkspaceState
                   horizontal: AppSpacing.md,
                   vertical: AppSpacing.sm,
                 ),
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceRaised,
-                  border: Border(
-                    top: BorderSide(color: AppColors.borderDefault),
-                  ),
+                decoration: BoxDecoration(
+                  color: sem.surfaceCard,
+                  border: Border(top: BorderSide(color: sem.borderSubtle)),
                 ),
                 child: bottomBar,
               ),
@@ -5228,7 +5201,8 @@ class _SingleVoucherWorkspaceState
 
 /// Shot 1c — shared high-contrast input decoration (scoped to this file;
 /// the global InputDecorationTheme is untouched).
-InputDecoration _vgInputDecoration({
+InputDecoration _buildVgInputDecoration(
+  AppSemanticColors sem, {
   String? labelText,
   Widget? prefixIcon,
   Widget? suffixIcon,
@@ -5238,18 +5212,19 @@ InputDecoration _vgInputDecoration({
   final radius = BorderRadius.circular(8);
   final restBorder = OutlineInputBorder(
     borderRadius: radius,
-    borderSide: const BorderSide(color: _vgInputBorderRest, width: 1.5),
+    borderSide: BorderSide(color: sem.borderSubtle, width: 1.5),
   );
   final focusBorder = OutlineInputBorder(
     borderRadius: radius,
-    borderSide: const BorderSide(color: _vgInputBorderFocus, width: 2),
+    borderSide: BorderSide(color: sem.borderStrong, width: 2),
   );
   return InputDecoration(
     labelText: labelText,
+    labelStyle: TextStyle(color: sem.textSecondary),
     prefixIcon: prefixIcon,
     suffixIcon: suffixIcon,
     filled: true,
-    fillColor: Colors.white,
+    fillColor: sem.surfaceCard,
     isDense: dense,
     contentPadding: contentPadding,
     border: restBorder,

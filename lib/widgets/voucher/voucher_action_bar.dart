@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import 'voucher_impact_banner.dart';
 
@@ -22,14 +23,13 @@ class VoucherActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(
-          top: BorderSide(color: AppColors.borderDefault),
-        ),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -44,12 +44,12 @@ class VoucherActionBar extends StatelessWidget {
                   ? null
                   : (isDisabled ? () {} : onGenerate),
               icon: isGenerating
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                       ),
                     )
                   : const Icon(Icons.play_arrow, size: 20),
@@ -59,13 +59,11 @@ class VoucherActionBar extends StatelessWidget {
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: isDisabled
-                    ? AppColors.surfaceSubtle
-                    : AppColors.brandPrimary,
-                foregroundColor: isDisabled
-                    ? AppColors.textMuted
-                    : Colors.white,
-                disabledBackgroundColor: AppColors.surfaceSubtle,
-                disabledForegroundColor: AppColors.textMuted,
+                    ? sem.surfaceSunken
+                    : sem.brandPrimary,
+                foregroundColor: isDisabled ? sem.textMuted : sem.onBrand,
+                disabledBackgroundColor: sem.surfaceSunken,
+                disabledForegroundColor: sem.textMuted,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),

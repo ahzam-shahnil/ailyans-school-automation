@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 
 /// Presentation model representing an individual fee head in the accordion.
@@ -46,6 +47,7 @@ class FeeHeadsAccordion extends StatefulWidget {
 }
 
 class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
+  AppSemanticColors get sem => context.sem;
   bool _isExpanded = false;
 
   Widget _buildSkeletonRows() {
@@ -63,7 +65,7 @@ class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
                 child: Container(
                   height: 12,
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceSubtle,
+                    color: sem.surfaceSunken,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                 ),
@@ -74,7 +76,7 @@ class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
                 child: Container(
                   height: 12,
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceSubtle,
+                    color: sem.surfaceSunken,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                 ),
@@ -90,26 +92,24 @@ class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.statusErrorBg,
+        color: sem.danger.bg,
         borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.statusErrorBorder),
+        border: Border.all(color: sem.danger.border),
       ),
       child: Row(
         children: [
           Expanded(
             child: Text(
               widget.errorMessage!,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusErrorText,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.danger.fg),
             ),
           ),
           if (widget.onRetry != null)
             OutlinedButton(
               onPressed: widget.onRetry,
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.statusErrorBorder),
-                foregroundColor: AppColors.statusErrorText,
+                side: BorderSide(color: sem.danger.border),
+                foregroundColor: sem.danger.fg,
                 visualDensity: VisualDensity.compact,
               ),
               child: const Text('Retry'),
@@ -123,18 +123,16 @@ class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.statusInfoBg,
+        color: sem.info.bg,
         borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.statusInfoBorder),
+        border: Border.all(color: sem.info.border),
       ),
       child: Row(
         children: [
           Expanded(
             child: Text(
               widget.noTariffMessage!,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.statusInfoText,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.info.fg),
             ),
           ),
           if (widget.onOpenFeeParams != null)
@@ -158,16 +156,14 @@ class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
           children: [
             Checkbox(
               value: item.isChecked,
-              activeColor: AppColors.brandPrimary,
+              activeColor: sem.brandPrimary,
               onChanged: (_) => widget.onToggleHead(item.feeParamId),
             ),
             const SizedBox(width: AppSpacing.xxs),
             Expanded(
               child: Text(
                 item.name,
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textPrimary,
-                ),
+                style: AppTypography.bodySmall.copyWith(color: sem.textPrimary),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -178,7 +174,7 @@ class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
               style: AppTypography.monospace.copyWith(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
               ),
             ),
             const SizedBox(width: AppSpacing.xs),
@@ -190,9 +186,7 @@ class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
 
   Widget _buildHeadsGrid(BoxConstraints constraints) {
     if (constraints.maxWidth < 480) {
-      return Column(
-        children: widget.heads.map(_buildHeadRow).toList(),
-      );
+      return Column(children: widget.heads.map(_buildHeadRow).toList());
     }
 
     final rows = <Widget>[];
@@ -206,7 +200,9 @@ class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
             Expanded(child: _buildHeadRow(item1)),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
-              child: item2 != null ? _buildHeadRow(item2) : const SizedBox.shrink(),
+              child: item2 != null
+                  ? _buildHeadRow(item2)
+                  : const SizedBox.shrink(),
             ),
           ],
         ),
@@ -244,9 +240,9 @@ class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -258,7 +254,9 @@ class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
                 borderRadius: BorderRadius.circular(AppRadius.lg),
                 child: Container(
                   height: 48,
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
@@ -266,7 +264,7 @@ class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
                           '$count fee heads · Rs $formattedAmount per student',
                           style: AppTypography.bodySmall.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: sem.textPrimary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -275,7 +273,7 @@ class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
                       Icon(
                         _isExpanded ? Icons.expand_less : Icons.expand_more,
                         size: 20,
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                     ],
                   ),
@@ -283,21 +281,21 @@ class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
               ),
               reduceMotion
                   ? (_isExpanded
-                      ? Padding(
-                          padding: const EdgeInsets.only(
-                            left: AppSpacing.md,
-                            right: AppSpacing.md,
-                            bottom: AppSpacing.md,
-                          ),
-                          child: widget.isLoading
-                              ? _buildSkeletonRows()
-                              : widget.errorMessage != null
-                                  ? _buildErrorCard()
-                                  : widget.noTariffMessage != null
-                                      ? _buildNoTariffCard()
-                                      : _buildLoadedBody(constraints),
-                        )
-                      : const SizedBox.shrink())
+                        ? Padding(
+                            padding: const EdgeInsets.only(
+                              left: AppSpacing.md,
+                              right: AppSpacing.md,
+                              bottom: AppSpacing.md,
+                            ),
+                            child: widget.isLoading
+                                ? _buildSkeletonRows()
+                                : widget.errorMessage != null
+                                ? _buildErrorCard()
+                                : widget.noTariffMessage != null
+                                ? _buildNoTariffCard()
+                                : _buildLoadedBody(constraints),
+                          )
+                        : const SizedBox.shrink())
                   : AnimatedSize(
                       duration: AppDuration.normal,
                       curve: Curves.easeInOut,
@@ -311,10 +309,10 @@ class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
                               child: widget.isLoading
                                   ? _buildSkeletonRows()
                                   : widget.errorMessage != null
-                                      ? _buildErrorCard()
-                                      : widget.noTariffMessage != null
-                                          ? _buildNoTariffCard()
-                                          : _buildLoadedBody(constraints),
+                                  ? _buildErrorCard()
+                                  : widget.noTariffMessage != null
+                                  ? _buildNoTariffCard()
+                                  : _buildLoadedBody(constraints),
                             )
                           : const SizedBox.shrink(),
                     ),

@@ -10,6 +10,7 @@ import '../../core/providers/fee_collection_provider.dart';
 import '../../core/providers/fee_ledger_provider.dart';
 import '../../core/providers/session_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../core/utils/tenant_storage.dart';
@@ -32,6 +33,7 @@ class FeeLedgerScreen extends ConsumerStatefulWidget {
 }
 
 class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
+  AppSemanticColors get sem => context.sem;
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   final ScrollController _horizontalScrollController = ScrollController();
@@ -88,11 +90,11 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
       if (!session.hasAccess(18)) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
+            SnackBar(
+              content: const Text(
                 'Unauthorized: You do not have permission to access Fee Ledger (ObjID: 18).',
               ),
-              backgroundColor: AppColors.statusErrorText,
+              backgroundColor: sem.danger.fg,
             ),
           );
           context.go('/dashboard');
@@ -105,9 +107,9 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
     final state = ref.read(feeLedgerProvider);
     if (state.selectedMonth == null || state.selectedMonth == 'All Months') {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('select Month to Print'),
-          backgroundColor: AppColors.statusErrorText,
+        SnackBar(
+          content: const Text('select Month to Print'),
+          backgroundColor: sem.danger.fg,
         ),
       );
       return;
@@ -133,9 +135,9 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
 
     if (defaulterData.groups.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Record Not Found'),
-          backgroundColor: AppColors.statusWarningText,
+        SnackBar(
+          content: const Text('Record Not Found'),
+          backgroundColor: sem.warning.fg,
         ),
       );
       return;
@@ -195,9 +197,9 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
     final state = ref.read(feeLedgerProvider);
     if (state.selectedMonth == null || state.selectedMonth == 'All Months') {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('select Month to Print'),
-          backgroundColor: AppColors.statusErrorText,
+        SnackBar(
+          content: const Text('select Month to Print'),
+          backgroundColor: sem.danger.fg,
         ),
       );
       return;
@@ -209,15 +211,19 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
     if (!mounted) return;
 
     final meta = ref.read(shellMetadataProvider).value;
-    final summaryRows = summary.map((r) => {
-      'className': r['className'] ?? 'Unassigned',
-      'billedCount': r['billedCount'] ?? r['totalBilled'] ?? 0,
-      'gross': r['gross'] ?? r['grossReceivable'] ?? 0,
-      'discounts': r['discounts'] ?? r['totalDiscounts'] ?? 0,
-      'collected': r['collected'] ?? r['cashCollected'] ?? 0,
-      'dues': r['dues'] ?? r['outstandingDues'] ?? 0,
-      'recoveryPercent': r['recoveryPercent'] ?? '0.0',
-    }).toList();
+    final summaryRows = summary
+        .map(
+          (r) => {
+            'className': r['className'] ?? 'Unassigned',
+            'billedCount': r['billedCount'] ?? r['totalBilled'] ?? 0,
+            'gross': r['gross'] ?? r['grossReceivable'] ?? 0,
+            'discounts': r['discounts'] ?? r['totalDiscounts'] ?? 0,
+            'collected': r['collected'] ?? r['cashCollected'] ?? 0,
+            'dues': r['dues'] ?? r['outstandingDues'] ?? 0,
+            'recoveryPercent': r['recoveryPercent'] ?? '0.0',
+          },
+        )
+        .toList();
 
     await ReportPreviewModal.show(
       context,
@@ -240,24 +246,30 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
     final paidRows = state.rows.where((r) => r.isPaid == 'Y').toList();
     if (paidRows.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No paid records found to print.'),
-          backgroundColor: AppColors.statusWarningBorder,
+        SnackBar(
+          content: const Text('No paid records found to print.'),
+          backgroundColor: sem.warning.border,
         ),
       );
       return;
     }
 
     final meta = ref.read(shellMetadataProvider).value;
-    final collections = paidRows.map((r) => {
-      'time': r.paidDate != null ? DateFormat('dd-MMM-yyyy HH:mm').format(r.paidDate!) : '',
-      'studentName': r.studentName,
-      'className': r.className,
-      'voucherNo': r.voucherMasId,
-      'amount': r.paidAmt,
-      'bank': r.bankId != null ? 'Bank #${r.bankId}' : 'Cash',
-      'collectedBy': 'Admin',
-    }).toList();
+    final collections = paidRows
+        .map(
+          (r) => {
+            'time': r.paidDate != null
+                ? DateFormat('dd-MMM-yyyy HH:mm').format(r.paidDate!)
+                : '',
+            'studentName': r.studentName,
+            'className': r.className,
+            'voucherNo': r.voucherMasId,
+            'amount': r.paidAmt,
+            'bank': r.bankId != null ? 'Bank #${r.bankId}' : 'Cash',
+            'collectedBy': 'Admin',
+          },
+        )
+        .toList();
 
     await ReportPreviewModal.show(
       context,
@@ -293,7 +305,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
         content: Text(
           'Exported ${state.rows.length} vouchers to CSV (copied to clipboard)',
         ),
-        backgroundColor: AppColors.statusSuccessText,
+        backgroundColor: sem.success.fg,
       ),
     );
   }
@@ -392,9 +404,9 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
     if (!mounted) return;
     if (rows.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Voucher not found.'),
-          backgroundColor: AppColors.statusErrorText,
+        SnackBar(
+          content: const Text('Voucher not found.'),
+          backgroundColor: sem.danger.fg,
         ),
       );
       return;
@@ -459,8 +471,8 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.statusErrorText,
-              foregroundColor: Colors.white,
+              backgroundColor: sem.danger.fg,
+              foregroundColor: sem.onBrand,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Delete Voucher'),
@@ -495,7 +507,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to delete voucher: $e'),
-          backgroundColor: AppColors.statusErrorText,
+          backgroundColor: sem.danger.fg,
         ),
       );
       return;
@@ -510,9 +522,9 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
   void _reprintSlip(FeeLedgerRow row) async {
     if (row.isPaid != 'Y') {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Only paid vouchers have printable receipts.'),
-          backgroundColor: AppColors.statusWarningText,
+        SnackBar(
+          content: const Text('Only paid vouchers have printable receipts.'),
+          backgroundColor: sem.warning.fg,
         ),
       );
       return;
@@ -527,9 +539,9 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
 
     if (receiptData == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No receipt record found for this voucher.'),
-          backgroundColor: AppColors.statusErrorText,
+        SnackBar(
+          content: const Text('No receipt record found for this voucher.'),
+          backgroundColor: sem.danger.fg,
         ),
       );
       return;
@@ -563,7 +575,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('No mobile number registered for ${row.studentName}.'),
-          backgroundColor: AppColors.statusWarningText,
+          backgroundColor: sem.warning.fg,
         ),
       );
       return;
@@ -574,7 +586,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
         content: Text(
           'Reminder SMS dispatched to ${row.studentName}\'s guardian at $phone',
         ),
-        backgroundColor: AppColors.statusSuccessText,
+        backgroundColor: sem.success.fg,
       ),
     );
   }
@@ -606,9 +618,9 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
       child: Focus(
         autofocus: true,
         child: Material(
-          color: AppColors.surface,
+          color: sem.surfaceCanvas,
           child: Container(
-            color: AppColors.surface,
+            color: sem.surfaceCanvas,
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -629,17 +641,14 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: sem.surfaceCard,
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      border: Border.all(color: AppColors.borderDefault),
+                      border: Border.all(color: sem.borderSubtle),
                     ),
                     child: Column(
                       children: [
                         Expanded(child: _buildTable(state)),
-                        const Divider(
-                          height: 1,
-                          color: AppColors.borderDefault,
-                        ),
+                        Divider(height: 1, color: sem.borderSubtle),
                         _buildPaginationFooter(state),
                       ],
                     ),
@@ -685,35 +694,35 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                               vertical: 6,
                             ),
                             minimumSize: const Size(0, 32),
-                            foregroundColor: AppColors.textPrimary,
-                            side: const BorderSide(color: AppColors.borderDefault),
+                            foregroundColor: sem.textPrimary,
+                            side: BorderSide(color: sem.borderSubtle),
                           ),
                         ),
                         const SizedBox(width: AppSpacing.sm),
                       ],
-                      const Icon(
+                      Icon(
                         Icons.assessment_outlined,
                         size: 24,
-                        color: AppColors.brandPrimary,
+                        color: sem.brandPrimary,
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Text(
+                          Text(
                             'Fee Ledger & Receivables Analytics',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                           ),
                           Text(
                             'Session: ${state.selectedSessionYr} | Month: ${state.selectedMonth ?? "All Months"}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                           ),
                         ],
@@ -728,10 +737,8 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                         icon: const Icon(Icons.assignment_outlined, size: 15),
                         label: const Text('Export Defaulters Roster'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.textPrimary,
-                          side: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          foregroundColor: sem.textPrimary,
+                          side: BorderSide(color: sem.borderSubtle),
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           minimumSize: const Size(0, 36),
                         ),
@@ -742,10 +749,8 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                         icon: const Icon(Icons.bar_chart, size: 15),
                         label: const Text('Class Collection Summary'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.textPrimary,
-                          side: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          foregroundColor: sem.textPrimary,
+                          side: BorderSide(color: sem.borderSubtle),
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           minimumSize: const Size(0, 36),
                         ),
@@ -756,10 +761,8 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                         icon: const Icon(Icons.receipt_long, size: 15),
                         label: const Text('Daily Collection Ledger'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.textPrimary,
-                          side: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          foregroundColor: sem.textPrimary,
+                          side: BorderSide(color: sem.borderSubtle),
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           minimumSize: const Size(0, 36),
                         ),
@@ -773,10 +776,8 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                         ),
                         label: const Text('Export to Excel / CSV'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.textPrimary,
-                          side: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          foregroundColor: sem.textPrimary,
+                          side: BorderSide(color: sem.borderSubtle),
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           minimumSize: const Size(0, 36),
                         ),
@@ -809,7 +810,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
               title: 'GROSS RECEIVABLE',
               value: 'Rs. ${_currencyFormat.format(state.grossReceivable)}',
               subtitle: '${state.totalBilledCount} Billed Vouchers',
-              accentColor: AppColors.chartBlue,
+              accentColor: sem.info.fg,
               icon: Icons.receipt_outlined,
             ),
           ),
@@ -819,7 +820,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
               title: 'TOTAL CONCESSIONS',
               value: 'Rs. ${_currencyFormat.format(state.totalConcessions)}',
               subtitle: '${state.fullWaiversCount} Full Waivers',
-              accentColor: AppColors.chartAmber,
+              accentColor: sem.warning.fg,
               icon: Icons.card_giftcard,
             ),
           ),
@@ -829,7 +830,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
               title: 'CASH COLLECTED',
               value: 'Rs. ${_currencyFormat.format(state.cashCollected)}',
               subtitle: '${state.paidCount} Paid [$recoveryRate%]',
-              accentColor: AppColors.chartTeal,
+              accentColor: sem.success.fg,
               icon: Icons.check_circle_outline,
             ),
           ),
@@ -839,7 +840,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
               title: 'OUTSTANDING DUES',
               value: 'Rs. ${_currencyFormat.format(state.outstandingDues)}',
               subtitle: '${state.defaultersCount} Defaulters',
-              accentColor: AppColors.chartRose,
+              accentColor: sem.danger.fg,
               icon: Icons.warning_amber_rounded,
             ),
           ),
@@ -861,9 +862,9 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
         vertical: 8,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06000000),
@@ -890,11 +891,11 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -913,10 +914,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                 ),
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 10, color: sem.textSecondary),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -945,9 +943,9 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
       return Container(
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -958,18 +956,16 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
               child: TextField(
                 controller: _searchController,
                 focusNode: _searchFocusNode,
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textPrimary,
-                ),
+                style: AppTypography.bodySmall.copyWith(color: sem.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Search voucher or name...',
                   hintStyle: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textMuted,
+                    color: sem.textMuted,
                   ),
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.search,
                     size: 18,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
@@ -986,22 +982,15 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.sm),
-                    borderSide: const BorderSide(
-                      color: AppColors.borderDefault,
-                    ),
+                    borderSide: BorderSide(color: sem.borderSubtle),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.sm),
-                    borderSide: const BorderSide(
-                      color: AppColors.borderDefault,
-                    ),
+                    borderSide: BorderSide(color: sem.borderSubtle),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.sm),
-                    borderSide: const BorderSide(
-                      color: AppColors.accentFees,
-                      width: 1.5,
-                    ),
+                    borderSide: BorderSide(color: sem.brandPrimary, width: 1.5),
                   ),
                 ),
                 onChanged: (val) => notifier.setSearch(val),
@@ -1023,13 +1012,13 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                       isExpanded: true,
                       isDense: true,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                       decoration: InputDecoration(
                         labelText: 'Session',
                         labelStyle: AppTypography.label.copyWith(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -1037,34 +1026,31 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                       ),
-                      items: {
-                        if (state.selectedSessionYr.isNotEmpty)
-                          state.selectedSessionYr,
-                        ...state.sessionYears,
-                      }
-                          .map(
-                            (y) => DropdownMenuItem(
-                              value: y,
-                              child: Text(
-                                y,
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: AppColors.textPrimary,
+                      items:
+                          {
+                                if (state.selectedSessionYr.isNotEmpty)
+                                  state.selectedSessionYr,
+                                ...state.sessionYears,
+                              }
+                              .map(
+                                (y) => DropdownMenuItem(
+                                  value: y,
+                                  child: Text(
+                                    y,
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: sem.textPrimary,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
-                          )
-                          .toList(),
+                              )
+                              .toList(),
                       onChanged: (val) {
                         if (val != null) notifier.setSession(val);
                       },
@@ -1081,13 +1067,13 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                       isExpanded: true,
                       isDense: true,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                       decoration: InputDecoration(
                         labelText: 'Month',
                         labelStyle: AppTypography.label.copyWith(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -1095,15 +1081,11 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                       ),
                       items: [
@@ -1112,13 +1094,12 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                           child: Text(
                             'All Months',
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                           ),
                         ),
                         ...{
-                          if (state.selectedMonth != null)
-                            state.selectedMonth!,
+                          if (state.selectedMonth != null) state.selectedMonth!,
                           ...state.months,
                         }.map(
                           (m) => DropdownMenuItem<String?>(
@@ -1126,7 +1107,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                             child: Text(
                               m,
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textPrimary,
+                                color: sem.textPrimary,
                               ),
                             ),
                           ),
@@ -1152,13 +1133,13 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                       isExpanded: true,
                       isDense: true,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                       decoration: InputDecoration(
                         labelText: 'Class',
                         labelStyle: AppTypography.label.copyWith(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -1166,15 +1147,11 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                       ),
                       items: [
@@ -1183,7 +1160,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                           child: Text(
                             'All Classes',
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                           ),
                         ),
@@ -1193,7 +1170,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                             child: Text(
                               (c['CName'] as String?) ?? '',
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textPrimary,
+                                color: sem.textPrimary,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1214,13 +1191,13 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                       isExpanded: true,
                       isDense: true,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                       decoration: InputDecoration(
                         labelText: 'Section',
                         labelStyle: AppTypography.label.copyWith(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -1228,15 +1205,11 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                       ),
                       items: [
@@ -1245,7 +1218,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                           child: Text(
                             'All Sections',
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textPrimary,
+                              color: sem.textPrimary,
                             ),
                           ),
                         ),
@@ -1255,7 +1228,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                             child: Text(
                               (s['SecName'] as String?) ?? '',
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textPrimary,
+                                color: sem.textPrimary,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1284,13 +1257,13 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                       isExpanded: true,
                       isDense: true,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textPrimary,
+                        color: sem.textPrimary,
                       ),
                       decoration: InputDecoration(
                         labelText: 'Status',
                         labelStyle: AppTypography.label.copyWith(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -1298,26 +1271,16 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                            color: AppColors.borderDefault,
-                          ),
+                          borderSide: BorderSide(color: sem.borderSubtle),
                         ),
                       ),
                       items: const [
-                        DropdownMenuItem(
-                          value: 'All',
-                          child: Text('All'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Paid',
-                          child: Text('Paid'),
-                        ),
+                        DropdownMenuItem(value: 'All', child: Text('All')),
+                        DropdownMenuItem(value: 'Paid', child: Text('Paid')),
                         DropdownMenuItem(
                           value: 'Unpaid',
                           child: Text('Unpaid'),
@@ -1372,9 +1335,9 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
         vertical: 6,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -1539,16 +1502,16 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
               label: const Text('This Month', style: TextStyle(fontSize: 11)),
               padding: EdgeInsets.zero,
               backgroundColor: state.activePreset == 'thisMonth'
-                  ? AppColors.brandPrimary
+                  ? sem.brandPrimary
                   : null,
               labelStyle: TextStyle(
                 fontSize: 11,
                 color: state.activePreset == 'thisMonth'
-                    ? AppColors.surfaceRaised
-                    : AppColors.textPrimary,
+                    ? sem.surfaceCard
+                    : sem.textPrimary,
               ),
               side: state.activePreset == 'thisMonth'
-                  ? const BorderSide(color: AppColors.brandPrimary, width: 1)
+                  ? BorderSide(color: sem.brandPrimary, width: 1)
                   : null,
               onPressed: notifier.applyThisMonth,
             ),
@@ -1557,16 +1520,16 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
               label: const Text('Today', style: TextStyle(fontSize: 11)),
               padding: EdgeInsets.zero,
               backgroundColor: state.activePreset == 'today'
-                  ? AppColors.brandPrimary
+                  ? sem.brandPrimary
                   : null,
               labelStyle: TextStyle(
                 fontSize: 11,
                 color: state.activePreset == 'today'
-                    ? AppColors.surfaceRaised
-                    : AppColors.textPrimary,
+                    ? sem.surfaceCard
+                    : sem.textPrimary,
               ),
               side: state.activePreset == 'today'
-                  ? const BorderSide(color: AppColors.brandPrimary, width: 1)
+                  ? BorderSide(color: sem.brandPrimary, width: 1)
                   : null,
               onPressed: notifier.applyToday,
             ),
@@ -1598,9 +1561,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.sm),
-                    borderSide: const BorderSide(
-                      color: AppColors.borderDefault,
-                    ),
+                    borderSide: BorderSide(color: sem.borderSubtle),
                   ),
                 ),
                 onChanged: (val) => notifier.setSearch(val),
@@ -1629,27 +1590,24 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.receipt_long_outlined,
               size: 48,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               emptyTitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               emptyDesc,
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 13, color: sem.textSecondary),
             ),
             const SizedBox(height: AppSpacing.md),
             OutlinedButton(
@@ -1747,7 +1705,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
             Icon(
               state.sortAscending ? Icons.arrow_upward : Icons.arrow_downward,
               size: 13,
-              color: AppColors.brandPrimary,
+              color: sem.brandPrimary,
             ),
         ],
       ),
@@ -1809,16 +1767,11 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
             style: AppTypography.monospace.copyWith(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: r.netDue > 0
-                  ? AppColors.statusErrorText
-                  : AppColors.statusSuccessText,
+              color: r.netDue > 0 ? sem.danger.fg : sem.success.fg,
             ),
           ),
         ),
-        DataCell(
-          onTap: () => _showVoucherDossier(r),
-          _buildStatusBadge(r),
-        ),
+        DataCell(onTap: () => _showVoucherDossier(r), _buildStatusBadge(r)),
         DataCell(
           onTap: () => _showVoucherDossier(r),
           Text(
@@ -1866,16 +1819,16 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
     String label;
 
     if (r.isPaid == 'Y') {
-      bg = const Color(0xFFD1FAE5);
-      fg = AppColors.statusSuccessText;
+      bg = sem.success.bg;
+      fg = sem.success.fg;
       label = 'Paid';
     } else if (r.isPaid == 'O') {
-      bg = const Color(0xFFFFE4E6);
-      fg = AppColors.statusErrorText;
+      bg = sem.danger.bg;
+      fg = sem.danger.fg;
       label = 'Overdue';
     } else {
-      bg = const Color(0xFFFEF3C7);
-      fg = AppColors.statusWarningText;
+      bg = sem.warning.bg;
+      fg = sem.warning.fg;
       label = 'Unpaid';
     }
 
@@ -1908,10 +1861,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
         children: [
           Text(
             'Showing ${state.rows.length} of ${state.totalRowCount} records (Page ${state.page} of $totalPages)',
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 12, color: sem.textSecondary),
           ),
           Row(
             children: [
@@ -1967,7 +1917,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
 
   Widget _buildMobileScaffold(FeeLedgerState state) {
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      backgroundColor: sem.surfaceCanvas,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -2009,8 +1959,8 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
       label: 'GROSS RECEIVABLE',
       value: 'Rs. ${_currencyFormat.format(state.grossReceivable)}',
       icon: Icons.receipt_outlined,
-      accentColor: AppColors.accentFees,
-      accentSoftBg: AppColors.accentFeesSoftBg,
+      accentColor: sem.brandPrimary,
+      accentSoftBg: sem.brandSoft,
       statusPillText: '${state.totalBilledCount}',
       statusVariant: MobileStatusVariant.neutral,
     );
@@ -2018,8 +1968,8 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
       label: 'TOTAL CONCESSIONS',
       value: 'Rs. ${_currencyFormat.format(state.totalConcessions)}',
       icon: Icons.card_giftcard,
-      accentColor: AppColors.chartAmber,
-      accentSoftBg: AppColors.chartAmber.withValues(alpha: 0.12),
+      accentColor: sem.warning.fg,
+      accentSoftBg: sem.warning.fg.withValues(alpha: 0.12),
       statusPillText: '${state.fullWaiversCount}',
       statusVariant: MobileStatusVariant.warning,
     );
@@ -2027,8 +1977,8 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
       label: 'CASH COLLECTED',
       value: 'Rs. ${_currencyFormat.format(state.cashCollected)}',
       icon: Icons.check_circle_outline,
-      accentColor: AppColors.chartTeal,
-      accentSoftBg: AppColors.chartTeal.withValues(alpha: 0.12),
+      accentColor: sem.success.fg,
+      accentSoftBg: sem.success.fg.withValues(alpha: 0.12),
       statusPillText: '$recoveryRate%',
       statusVariant: MobileStatusVariant.success,
     );
@@ -2036,8 +1986,8 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
       label: 'OUTSTANDING DUES',
       value: 'Rs. ${_currencyFormat.format(state.outstandingDues)}',
       icon: Icons.warning_amber_rounded,
-      accentColor: AppColors.statusErrorText,
-      accentSoftBg: AppColors.statusErrorBg,
+      accentColor: sem.danger.fg,
+      accentSoftBg: sem.danger.bg,
       statusPillText: '${state.defaultersCount}',
       statusVariant: MobileStatusVariant.error,
     );
@@ -2078,20 +2028,20 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.receipt_long_outlined,
               size: 48,
-              color: AppColors.textSecondary,
+              color: sem.textSecondary,
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               state.selectedStatus == 'Paid'
                   ? 'No Paid Vouchar' // Verbatim [Sic]
                   : 'Record Not Found',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
@@ -2100,10 +2050,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
                   ? 'No paid vouchers recorded for this selection.'
                   : 'No vouchers match your filter criteria.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 13, color: sem.textSecondary),
             ),
             const SizedBox(height: AppSpacing.md),
             OutlinedButton(
@@ -2123,12 +2070,15 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
 
   Widget _buildMobileLedgerCard(FeeLedgerRow r) {
     final Color accentColor = switch (r.isPaid) {
-      'Y' => AppColors.statusSuccessText,
-      'O' => AppColors.statusInfoText,
-      _ => AppColors.statusErrorText,
+      'Y' => sem.success.fg,
+      'O' => sem.info.fg,
+      _ => sem.danger.fg,
     };
 
-    final (String statusLabel, MobileStatusVariant statusVariant) = switch (r.isPaid) {
+    final (
+      String statusLabel,
+      MobileStatusVariant statusVariant,
+    ) = switch (r.isPaid) {
       'Y' => ('Paid', MobileStatusVariant.success),
       'O' => ('Overdue', MobileStatusVariant.info),
       _ => ('Unpaid', MobileStatusVariant.error),
@@ -2138,154 +2088,158 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
     return GestureDetector(
       onTap: () => _showVoucherDossier(r),
       child: Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.borderDefault),
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 3.5, color: accentColor),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            r.voucherMasId,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.monospace.copyWith(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.accentFees,
-                            ),
-                          ),
-                        ),
-                        MobileStatusPill(
-                          label: statusLabel,
-                          variant: statusVariant,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      r.studentName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Reg ${r.stuRegId} · ${r.className}'
-                      '${r.sectionName.isNotEmpty ? " - ${r.sectionName}" : ""}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceSubtle,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                        border: Border.all(color: AppColors.borderSubtle),
-                      ),
-                      child: Row(
+        margin: const EdgeInsets.only(bottom: AppSpacing.xs),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: sem.surfaceCard,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: sem.borderSubtle),
+        ),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(width: 3.5, color: accentColor),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
                         children: [
                           Expanded(
-                            child: _mobileLedgerStat(
-                              'Gross',
-                              _currencyFormat.format(r.gross),
+                            child: Text(
+                              r.voucherMasId,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.monospace.copyWith(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: sem.brandPrimary,
+                              ),
                             ),
                           ),
-                          Expanded(
-                            child: _mobileLedgerStat(
-                              'Disc',
-                              _currencyFormat.format(r.discount),
-                            ),
-                          ),
-                          Expanded(
-                            child: _mobileLedgerStat(
-                              'Net',
-                              _currencyFormat.format(r.netDue),
-                              color: r.netDue > 0
-                                  ? AppColors.statusErrorText
-                                  : AppColors.statusSuccessText,
-                            ),
+                          MobileStatusPill(
+                            label: statusLabel,
+                            variant: statusVariant,
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            r.dueDate != null
-                                ? _dateFormat.format(r.dueDate!)
-                                : '-',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppColors.textSecondary,
+                      const SizedBox(height: 4),
+                      Text(
+                        r.studentName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: sem.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Reg ${r.stuRegId} · ${r.className}'
+                        '${r.sectionName.isNotEmpty ? " - ${r.sectionName}" : ""}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: sem.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: sem.surfaceSunken,
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          border: Border.all(color: sem.borderSubtle),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _mobileLedgerStat(
+                                'Gross',
+                                _currencyFormat.format(r.gross),
+                              ),
+                            ),
+                            Expanded(
+                              child: _mobileLedgerStat(
+                                'Disc',
+                                _currencyFormat.format(r.discount),
+                              ),
+                            ),
+                            Expanded(
+                              child: _mobileLedgerStat(
+                                'Net',
+                                _currencyFormat.format(r.netDue),
+                                color: r.netDue > 0
+                                    ? sem.danger.fg
+                                    : sem.success.fg,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              r.dueDate != null
+                                  ? _dateFormat.format(r.dueDate!)
+                                  : '-',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: sem.textSecondary,
+                              ),
                             ),
                           ),
-                        ),
-                        const Spacer(),
-                        IconButton(
-                          constraints: const BoxConstraints(
-                            minWidth: 44,
-                            minHeight: 44,
+                          const Spacer(),
+                          IconButton(
+                            constraints: const BoxConstraints(
+                              minWidth: 44,
+                              minHeight: 44,
+                            ),
+                            icon: const Icon(
+                              Icons.visibility_outlined,
+                              size: 18,
+                            ),
+                            onPressed: () => _showVoucherDetail(r),
                           ),
-                          icon: const Icon(Icons.visibility_outlined, size: 18),
-                          onPressed: () => _showVoucherDetail(r),
-                        ),
-                        IconButton(
-                          constraints: const BoxConstraints(
-                            minWidth: 44,
-                            minHeight: 44,
+                          IconButton(
+                            constraints: const BoxConstraints(
+                              minWidth: 44,
+                              minHeight: 44,
+                            ),
+                            icon: const Icon(Icons.print_outlined, size: 18),
+                            onPressed: r.isPaid == 'Y'
+                                ? () => _reprintSlip(r)
+                                : null,
                           ),
-                          icon: const Icon(Icons.print_outlined, size: 18),
-                          onPressed:
-                              r.isPaid == 'Y' ? () => _reprintSlip(r) : null,
-                        ),
-                        IconButton(
-                          constraints: const BoxConstraints(
-                            minWidth: 44,
-                            minHeight: 44,
+                          IconButton(
+                            constraints: const BoxConstraints(
+                              minWidth: 44,
+                              minHeight: 44,
+                            ),
+                            icon: const Icon(Icons.sms_outlined, size: 18),
+                            onPressed: () => _sendReminder(r),
                           ),
-                          icon: const Icon(Icons.sms_outlined, size: 18),
-                          onPressed: () => _sendReminder(r),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -2298,7 +2252,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+          style: TextStyle(fontSize: 10, color: sem.textMuted),
         ),
         Text(
           value,
@@ -2307,7 +2261,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
           style: AppTypography.monospace.copyWith(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: color ?? AppColors.textPrimary,
+            color: color ?? sem.textPrimary,
           ),
         ),
       ],
@@ -2326,9 +2280,9 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       child: Row(
         children: [
@@ -2337,9 +2291,7 @@ class _FeeLedgerScreenState extends ConsumerState<FeeLedgerScreen> {
               'Showing $start-$end of ${state.totalRowCount}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
             ),
           ),
           IconButton(
@@ -2397,6 +2349,7 @@ class _VoucherDetailDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     if (ResponsiveBreakpoints.isMobile(context)) {
       return Dialog(
         insetPadding: EdgeInsets.zero,
@@ -2413,7 +2366,7 @@ class _VoucherDetailDialog extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.receipt, color: AppColors.brandPrimary),
+                    Icon(Icons.receipt, color: sem.brandPrimary),
                     const SizedBox(width: AppSpacing.xs),
                     Expanded(
                       child: Text(
@@ -2436,9 +2389,9 @@ class _VoucherDetailDialog extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.sm),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: sem.surfaceCanvas,
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(color: AppColors.borderDefault),
+                    border: Border.all(color: sem.borderSubtle),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2463,8 +2416,8 @@ class _VoucherDetailDialog extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: row.isPaid == 'Y'
-                              ? AppColors.statusSuccessText
-                              : AppColors.statusErrorText,
+                              ? sem.success.fg
+                              : sem.danger.fg,
                         ),
                       ),
                     ],
@@ -2479,7 +2432,7 @@ class _VoucherDetailDialog extends StatelessWidget {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      border: Border.all(color: AppColors.borderDefault),
+                      border: Border.all(color: sem.borderSubtle),
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: items.isEmpty
@@ -2609,9 +2562,7 @@ class _VoucherDetailDialog extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: row.netDue > 0
-                            ? AppColors.statusErrorText
-                            : AppColors.statusSuccessText,
+                        color: row.netDue > 0 ? sem.danger.fg : sem.success.fg,
                       ),
                     ),
                   ],
@@ -2661,7 +2612,7 @@ class _VoucherDetailDialog extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.receipt, color: AppColors.brandPrimary),
+                    Icon(Icons.receipt, color: sem.brandPrimary),
                     const SizedBox(width: AppSpacing.xs),
                     Text(
                       'Voucher Details - ${row.voucherMasId}',
@@ -2684,9 +2635,9 @@ class _VoucherDetailDialog extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(AppSpacing.sm),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: sem.surfaceCanvas,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.borderDefault),
+                border: Border.all(color: sem.borderSubtle),
               ),
               child: Column(
                 children: [
@@ -2715,8 +2666,8 @@ class _VoucherDetailDialog extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: row.isPaid == 'Y'
-                              ? AppColors.statusSuccessText
-                              : AppColors.statusErrorText,
+                              ? sem.success.fg
+                              : sem.danger.fg,
                         ),
                       ),
                     ],
@@ -2735,7 +2686,7 @@ class _VoucherDetailDialog extends StatelessWidget {
             Container(
               constraints: const BoxConstraints(maxHeight: 220),
               decoration: BoxDecoration(
-                border: Border.all(color: AppColors.borderDefault),
+                border: Border.all(color: sem.borderSubtle),
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: items.isEmpty
@@ -2862,9 +2813,7 @@ class _VoucherDetailDialog extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: row.netDue > 0
-                        ? AppColors.statusErrorText
-                        : AppColors.statusSuccessText,
+                    color: row.netDue > 0 ? sem.danger.fg : sem.success.fg,
                   ),
                 ),
               ],
@@ -2928,6 +2877,7 @@ class _VoucherDossierDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     final screenWidth = MediaQuery.of(context).size.width;
     final dialogWidth = screenWidth < 720 ? screenWidth * 0.96 : 880.0;
 
@@ -2943,16 +2893,15 @@ class _VoucherDossierDialog extends StatelessWidget {
       totalPaid += (p['PaidAmount'] as num?)?.toInt() ?? 0;
     }
 
-    final statusLabel =
-        row.isPaid == 'Y' ? 'Paid' : (row.isPaid == 'O' ? 'Overdue' : 'Unpaid');
+    final statusLabel = row.isPaid == 'Y'
+        ? 'Paid'
+        : (row.isPaid == 'O' ? 'Overdue' : 'Unpaid');
     final statusColor = row.isPaid == 'Y'
-        ? AppColors.statusSuccessText
-        : (row.isPaid == 'O'
-              ? AppColors.statusErrorText
-              : AppColors.statusWarningText);
+        ? sem.success.fg
+        : (row.isPaid == 'O' ? sem.danger.fg : sem.warning.fg);
 
     return Dialog(
-      backgroundColor: AppColors.surfaceRaised,
+      backgroundColor: sem.surfaceCard,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
@@ -2973,13 +2922,13 @@ class _VoucherDossierDialog extends StatelessWidget {
             Container(
               height: 38,
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              color: const Color(0xFF1E3A8A),
+              color: sem.brandPrimary,
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.receipt_long_rounded,
                     size: 16,
-                    color: Colors.white,
+                    color: sem.onBrand,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -2990,14 +2939,14 @@ class _VoucherDossierDialog extends StatelessWidget {
                       style: AppTypography.label.copyWith(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: sem.onBrand,
                         letterSpacing: 0.6,
                       ),
                     ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded, size: 16),
-                    color: Colors.white,
+                    color: sem.onBrand,
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(minWidth: 28),
@@ -3011,11 +2960,9 @@ class _VoucherDossierDialog extends StatelessWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                border: Border(
-                  bottom: BorderSide(color: AppColors.borderDefault),
-                ),
+              decoration: BoxDecoration(
+                color: sem.surfaceCanvas,
+                border: Border(bottom: BorderSide(color: sem.borderSubtle)),
               ),
               child: Wrap(
                 spacing: 14,
@@ -3027,18 +2974,19 @@ class _VoucherDossierDialog extends StatelessWidget {
                     style: AppTypography.bodySmall.copyWith(
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                   ),
-                  _metaChip('Reg ID', row.stuRegId.toString()),
+                  _metaChip(sem, 'Reg ID', row.stuRegId.toString()),
                   _metaChip(
+                    sem,
                     'Class',
                     row.sectionName.isNotEmpty
                         ? '${row.className} - ${row.sectionName}'
                         : row.className,
                   ),
-                  _metaChip('Month', row.forMonth),
-                  _metaChip('Session', row.sessionYr),
+                  _metaChip(sem, 'Month', row.forMonth),
+                  _metaChip(sem, 'Session', row.sessionYr),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -3068,13 +3016,13 @@ class _VoucherDossierDialog extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _sectionLabel('FEE HEAD BREAKDOWN'),
+                    _sectionLabel(sem, 'FEE HEAD BREAKDOWN'),
                     const SizedBox(height: 6),
-                    _breakdownTable(totalGross, totalDiscount, totalNet),
+                    _breakdownTable(sem, totalGross, totalDiscount, totalNet),
                     const SizedBox(height: 16),
-                    _sectionLabel('PAYMENT RECEIPTS HISTORY'),
+                    _sectionLabel(sem, 'PAYMENT RECEIPTS HISTORY'),
                     const SizedBox(height: 6),
-                    _paymentsTable(totalPaid),
+                    _paymentsTable(sem, totalPaid),
                   ],
                 ),
               ),
@@ -3083,9 +3031,9 @@ class _VoucherDossierDialog extends StatelessWidget {
             // ── Action bar ──
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                border: Border(top: BorderSide(color: AppColors.borderDefault)),
+              decoration: BoxDecoration(
+                color: sem.surfaceCanvas,
+                border: Border(top: BorderSide(color: sem.borderSubtle)),
               ),
               child: Wrap(
                 spacing: 8,
@@ -3097,8 +3045,8 @@ class _VoucherDossierDialog extends StatelessWidget {
                     icon: const Icon(Icons.payments_outlined, size: 15),
                     label: const Text('Collect Fee'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF047857),
-                      side: const BorderSide(color: Color(0xFFA7F3D0)),
+                      foregroundColor: sem.success.fg,
+                      side: BorderSide(color: sem.success.border),
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       minimumSize: const Size(0, 32),
                     ),
@@ -3108,8 +3056,8 @@ class _VoucherDossierDialog extends StatelessWidget {
                     icon: const Icon(Icons.print_outlined, size: 15),
                     label: const Text('Print 3-Copy Challan'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF1E40AF),
-                      side: const BorderSide(color: Color(0xFFBFDBFE)),
+                      foregroundColor: sem.brandPrimary,
+                      side: BorderSide(color: sem.borderSubtle),
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       minimumSize: const Size(0, 32),
                     ),
@@ -3119,8 +3067,8 @@ class _VoucherDossierDialog extends StatelessWidget {
                     icon: const Icon(Icons.person_outline_rounded, size: 15),
                     label: const Text('Open Student Profile'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textSecondary,
-                      side: const BorderSide(color: AppColors.borderDefault),
+                      foregroundColor: sem.textSecondary,
+                      side: BorderSide(color: sem.borderSubtle),
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       minimumSize: const Size(0, 32),
                     ),
@@ -3130,8 +3078,8 @@ class _VoucherDossierDialog extends StatelessWidget {
                     icon: const Icon(Icons.delete_outline_rounded, size: 15),
                     label: const Text('Delete Voucher'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.statusErrorText,
-                      side: const BorderSide(color: AppColors.statusErrorBorder),
+                      foregroundColor: sem.danger.fg,
+                      side: BorderSide(color: sem.danger.border),
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       minimumSize: const Size(0, 32),
                     ),
@@ -3145,7 +3093,7 @@ class _VoucherDossierDialog extends StatelessWidget {
     );
   }
 
-  Widget _metaChip(String label, String value) {
+  Widget _metaChip(AppSemanticColors sem, String label, String value) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -3153,7 +3101,7 @@ class _VoucherDossierDialog extends StatelessWidget {
           '$label: ',
           style: AppTypography.bodySmall.copyWith(
             fontSize: 11.5,
-            color: AppColors.textSecondary,
+            color: sem.textSecondary,
           ),
         ),
         Text(
@@ -3161,43 +3109,48 @@ class _VoucherDossierDialog extends StatelessWidget {
           style: AppTypography.bodySmall.copyWith(
             fontSize: 11.5,
             fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
+            color: sem.textPrimary,
           ),
         ),
       ],
     );
   }
 
-  Widget _sectionLabel(String text) {
+  Widget _sectionLabel(AppSemanticColors sem, String text) {
     return Text(
       text,
       style: AppTypography.label.copyWith(
         fontSize: 11.5,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.8,
-        color: const Color(0xFF1E3A8A),
+        color: sem.brandPrimary,
       ),
     );
   }
 
-  Widget _breakdownTable(int totalGross, int totalDiscount, int totalNet) {
+  Widget _breakdownTable(
+    AppSemanticColors sem,
+    int totalGross,
+    int totalDiscount,
+    int totalNet,
+  ) {
     if (items.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: sem.surfaceCanvas,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
         ),
-        child: const Text(
+        child: Text(
           'No line item breakdown found.',
-          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 12, color: sem.textSecondary),
         ),
       );
     }
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       clipBehavior: Clip.antiAlias,
@@ -3205,33 +3158,31 @@ class _VoucherDossierDialog extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            color: const Color(0xFFF8FAFC),
+            color: sem.surfaceSunken,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   flex: 5,
                   child: Text(
                     'Fee Head',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ),
                 ),
-                _cell('Amount', right: true, bold: true),
-                _cell('Disc', right: true, bold: true),
-                _cell('Net', right: true, bold: true),
+                _cell(sem, 'Amount', right: true, bold: true),
+                _cell(sem, 'Disc', right: true, bold: true),
+                _cell(sem, 'Net', right: true, bold: true),
               ],
             ),
           ),
           for (final it in items)
             Container(
-              decoration: const BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: AppColors.borderSubtle),
-                ),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: sem.borderSubtle)),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               child: Row(
@@ -3242,18 +3193,17 @@ class _VoucherDossierDialog extends StatelessWidget {
                       it.paramDescription,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: TextStyle(fontSize: 12, color: sem.textPrimary),
                     ),
                   ),
-                  _cell(_money.format(it.amount), right: true),
+                  _cell(sem, _money.format(it.amount), right: true),
                   _cell(
+                    sem,
                     it.discount > 0 ? '-${_money.format(it.discount)}' : '-',
                     right: true,
                   ),
                   _cell(
+                    sem,
                     _money.format(it.amount - it.discount),
                     right: true,
                     bold: true,
@@ -3262,28 +3212,29 @@ class _VoucherDossierDialog extends StatelessWidget {
               ),
             ),
           Container(
-            color: const Color(0xFFF8FAFC),
+            color: sem.surfaceSunken,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   flex: 5,
                   child: Text(
                     'TOTAL',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                   ),
                 ),
-                _cell(_money.format(totalGross), right: true, bold: true),
+                _cell(sem, _money.format(totalGross), right: true, bold: true),
                 _cell(
+                  sem,
                   totalDiscount > 0 ? '-${_money.format(totalDiscount)}' : '-',
                   right: true,
                   bold: true,
                 ),
-                _cell(_money.format(totalNet), right: true, bold: true),
+                _cell(sem, _money.format(totalNet), right: true, bold: true),
               ],
             ),
           ),
@@ -3292,24 +3243,24 @@ class _VoucherDossierDialog extends StatelessWidget {
     );
   }
 
-  Widget _paymentsTable(int totalPaid) {
+  Widget _paymentsTable(AppSemanticColors sem, int totalPaid) {
     if (payments.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: sem.surfaceCanvas,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
         ),
-        child: const Text(
+        child: Text(
           'No payments recorded yet for this voucher.',
-          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 12, color: sem.textSecondary),
         ),
       );
     }
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       clipBehavior: Clip.antiAlias,
@@ -3317,32 +3268,30 @@ class _VoucherDossierDialog extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            color: const Color(0xFFF8FAFC),
+            color: sem.surfaceSunken,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   flex: 5,
                   child: Text(
                     'Submission Date',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ),
                 ),
-                _cell('Mode', bold: true),
-                _cell('Paid (Rs)', right: true, bold: true),
+                _cell(sem, 'Mode', bold: true),
+                _cell(sem, 'Paid (Rs)', right: true, bold: true),
               ],
             ),
           ),
           for (final p in payments)
             Container(
-              decoration: const BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: AppColors.borderSubtle),
-                ),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: sem.borderSubtle)),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               child: Row(
@@ -3351,18 +3300,17 @@ class _VoucherDossierDialog extends StatelessWidget {
                     flex: 5,
                     child: Text(
                       _formatDbDate(p['SubmissionDate'] as String?),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: TextStyle(fontSize: 12, color: sem.textPrimary),
                     ),
                   ),
                   _cell(
+                    sem,
                     ((p['Detail'] as String?) ?? '').trim().isEmpty
                         ? '-'
                         : (p['Detail'] as String).trim(),
                   ),
                   _cell(
+                    sem,
                     _money.format((p['PaidAmount'] as num?)?.toInt() ?? 0),
                     right: true,
                     bold: true,
@@ -3371,22 +3319,22 @@ class _VoucherDossierDialog extends StatelessWidget {
               ),
             ),
           Container(
-            color: const Color(0xFFF8FAFC),
+            color: sem.surfaceSunken,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   flex: 5,
                   child: Text(
                     'TOTAL RECEIVED',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                   ),
                 ),
-                _cell(_money.format(totalPaid), right: true, bold: true),
+                _cell(sem, _money.format(totalPaid), right: true, bold: true),
               ],
             ),
           ),
@@ -3396,6 +3344,7 @@ class _VoucherDossierDialog extends StatelessWidget {
   }
 
   Widget _cell(
+    AppSemanticColors sem,
     String text, {
     bool right = false,
     bool bold = false,
@@ -3410,7 +3359,7 @@ class _VoucherDossierDialog extends StatelessWidget {
         style: TextStyle(
           fontSize: 12,
           fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-          color: AppColors.textPrimary,
+          color: sem.textPrimary,
         ),
       ),
     );
@@ -3440,6 +3389,7 @@ class _ClassSummaryDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     if (ResponsiveBreakpoints.isMobile(context)) {
       return Dialog(
         insetPadding: EdgeInsets.zero,
@@ -3616,9 +3566,9 @@ class _ClassSummaryDialog extends StatelessWidget {
                                       DataCell(
                                         Text(
                                           _curr.format(dues),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 12,
-                                            color: AppColors.statusErrorText,
+                                            color: sem.danger.fg,
                                           ),
                                         ),
                                       ),
@@ -3815,9 +3765,9 @@ class _ClassSummaryDialog extends StatelessWidget {
                               DataCell(
                                 Text(
                                   _curr.format(dues),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    color: AppColors.statusErrorText,
+                                    color: sem.danger.fg,
                                   ),
                                 ),
                               ),
@@ -3871,6 +3821,7 @@ class _DailyLedgerDialog extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sem = context.sem;
     final totalCollected = paidRows.fold<int>(0, (sum, r) => sum + r.paidAmt);
 
     if (ResponsiveBreakpoints.isMobile(context)) {
@@ -4035,9 +3986,9 @@ class _DailyLedgerDialog extends ConsumerWidget {
                     const SizedBox(height: 4),
                     Text(
                       'Total Collected: Rs. ${_curr.format(totalCollected)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: AppColors.statusSuccessText,
+                        color: sem.success.fg,
                       ),
                     ),
                   ],
@@ -4263,9 +4214,9 @@ class _DailyLedgerDialog extends ConsumerWidget {
                 ),
                 Text(
                   'Total Collected: Rs. ${_curr.format(totalCollected)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: AppColors.statusSuccessText,
+                    color: sem.success.fg,
                   ),
                 ),
               ],

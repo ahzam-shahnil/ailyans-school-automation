@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import 'mobile_status_pill.dart';
 
@@ -27,13 +28,14 @@ class MobileKpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     final Widget card = Container(
       height: 76.0,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,11 +50,7 @@ class MobileKpiCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  icon,
-                  size: 14,
-                  color: accentColor,
-                ),
+                child: Icon(icon, size: 14, color: accentColor),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -62,7 +60,7 @@ class MobileKpiCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.label.copyWith(
                     fontSize: 11,
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
               ),
@@ -86,7 +84,7 @@ class MobileKpiCard extends StatelessWidget {
                 style: AppTypography.monospace.copyWith(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: sem.textPrimary,
                 ),
               ),
             ),

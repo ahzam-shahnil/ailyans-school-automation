@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 
 enum VoucherResultKind { success, cancelled, partial }
@@ -32,6 +33,7 @@ class VoucherResultPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sem = context.sem;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final currencyFormat = NumberFormat('#,##0');
 
@@ -44,17 +46,17 @@ class VoucherResultPanel extends StatelessWidget {
 
     switch (kind) {
       case VoucherResultKind.success:
-        bg = AppStatusPill.readyBg;
-        border = AppStatusPill.readyBorder;
-        fg = AppStatusPill.readyText;
+        bg = sem.success.bg;
+        border = sem.success.border;
+        fg = sem.success.fg;
         icon = Icons.check_circle_outline;
         title = '$createdCount vouchers created';
         actions = [
           ElevatedButton(
             onPressed: onPrintAll,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandPrimary,
-              foregroundColor: AppColors.textOnPrimary,
+              backgroundColor: sem.brandPrimary,
+              foregroundColor: sem.onBrand,
             ),
             child: const Text('Print all'),
           ),
@@ -88,9 +90,9 @@ class VoucherResultPanel extends StatelessWidget {
         break;
 
       case VoucherResultKind.cancelled:
-        bg = AppStatusPill.waiverBg;
-        border = AppStatusPill.waiverBorder;
-        fg = AppStatusPill.waiverText;
+        bg = sem.surfaceSunken;
+        border = sem.borderSubtle;
+        fg = sem.textSecondary;
         icon = Icons.info_outline;
         title = 'Stopped. $createdCount vouchers were created.';
         actions = [
@@ -98,8 +100,8 @@ class VoucherResultPanel extends StatelessWidget {
             ElevatedButton(
               onPressed: onResumeRemaining,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.brandPrimary,
-                foregroundColor: AppColors.textOnPrimary,
+                backgroundColor: sem.brandPrimary,
+                foregroundColor: sem.onBrand,
               ),
               child: const Text('Resume'),
             ),
@@ -115,9 +117,9 @@ class VoucherResultPanel extends StatelessWidget {
         break;
 
       case VoucherResultKind.partial:
-        bg = AppStatusPill.rolloverBg;
-        border = AppStatusPill.rolloverBorder;
-        fg = AppStatusPill.rolloverText;
+        bg = sem.warning.bg;
+        border = sem.warning.border;
+        fg = sem.warning.fg;
         icon = Icons.warning_amber_rounded;
         final notCreated = totalCount - createdCount;
         title =
@@ -127,8 +129,8 @@ class VoucherResultPanel extends StatelessWidget {
             ElevatedButton(
               onPressed: onResumeRemaining,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.brandPrimary,
-                foregroundColor: AppColors.textOnPrimary,
+                backgroundColor: sem.brandPrimary,
+                foregroundColor: sem.onBrand,
               ),
               child: const Text('Resume remaining'),
             ),

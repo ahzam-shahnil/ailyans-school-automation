@@ -15,6 +15,7 @@ import '../../core/providers/fee_collection_provider.dart';
 import '../../core/providers/fee_ledger_provider.dart';
 import '../../core/providers/school_leaving_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/defaulter_list_pdf_generator.dart';
 import '../../core/utils/responsive_breakpoints.dart';
@@ -37,6 +38,8 @@ class FeeCollectionScreen extends ConsumerStatefulWidget {
 }
 
 class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
+  AppSemanticColors get sem => context.sem;
+
   final TextEditingController _lookupController = TextEditingController();
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _remarksController = TextEditingController();
@@ -110,10 +113,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
     final warning = ref.read(feeCollectionProvider).lookupError;
     if (warning != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(warning),
-          backgroundColor: AppColors.statusWarningBg,
-        ),
+        SnackBar(content: Text(warning), backgroundColor: sem.warning.bg),
       );
     } else {
       final receipt = ref.read(feeCollectionProvider).currentReceipt;
@@ -154,20 +154,20 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
             content: const Text(
               'Payment posted. Return to School Leaving to issue SLC.',
             ),
-            backgroundColor: AppColors.statusSuccessBg,
+            backgroundColor: sem.success.bg,
             duration: const Duration(seconds: 6),
             action: SnackBarAction(
               label: 'Back to School Leaving',
-              textColor: AppColors.textPrimary,
+              textColor: sem.textPrimary,
               onPressed: () => context.go(backRoute),
             ),
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Payment Posted Successfully'),
-            backgroundColor: AppColors.statusSuccessBg,
+          SnackBar(
+            content: const Text('Payment Posted Successfully'),
+            backgroundColor: sem.success.bg,
           ),
         );
       }
@@ -184,10 +184,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
       final error = ref.read(feeCollectionProvider).postError;
       if (error != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(error),
-            backgroundColor: AppColors.statusErrorBg,
-          ),
+          SnackBar(content: Text(error), backgroundColor: sem.danger.bg),
         );
       }
     }
@@ -393,7 +390,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
       child: Focus(
         autofocus: true,
         child: Container(
-          color: AppColors.surface,
+          color: sem.surfaceCanvas,
           padding: const EdgeInsets.all(AppSpacing.lg),
           // Shot 1e: on short viewports (< 820px height) the entire screen
           // scrolls as one page instead of locking the workspace into a
@@ -445,9 +442,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               icon: const Icon(Icons.arrow_back, size: 16),
               label: Text(_originConfig[_originScreen!]!.label),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.brandPrimary,
-                side: const BorderSide(color: AppColors.borderDefault),
-                backgroundColor: AppColors.surfaceRaised,
+                foregroundColor: sem.brandPrimary,
+                side: BorderSide(color: sem.borderSubtle),
+                backgroundColor: sem.surfaceCard,
               ),
             ),
           ],
@@ -466,7 +463,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           child: Text(
             state.lookupError!,
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.statusErrorText,
+              color: sem.danger.fg,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -551,12 +548,10 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                 vertical: 6.0,
               ),
               decoration: BoxDecoration(
-                color: AppColors.surfaceRaised,
+                color: sem.surfaceCard,
                 borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(
-                  color: focused
-                      ? AppColors.borderFocus
-                      : AppColors.borderHover,
+                  color: focused ? sem.borderStrong : sem.borderStrong,
                   width: focused ? 2.0 : 1.5,
                 ),
                 boxShadow: const [
@@ -569,9 +564,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.qr_code_scanner_outlined,
-                    color: AppColors.textMuted,
+                    color: sem.textMuted,
                     size: 20,
                   ),
                   const SizedBox(width: AppSpacing.xs),
@@ -583,10 +578,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                       decoration: InputDecoration(
                         isDense: true,
                         border: InputBorder.none,
-                        hintText:
-                            'Scan barcode or enter Voucher ID / Reg ID (e.g. 1710-4411)',
+                        hintText: 'Scan barcode or enter Voucher ID / Reg ID (e.g. 1710-4411)',
                         hintStyle: AppTypography.monospace.copyWith(
-                          color: AppColors.textMuted,
+                          color: sem.textMuted,
                           fontSize: 13,
                         ),
                         contentPadding: const EdgeInsets.symmetric(vertical: 8),
@@ -595,18 +589,20 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                     ),
                   ),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceSubtle,
+                      color: sem.surfaceSunken,
                       borderRadius: BorderRadius.circular(AppRadius.sm),
-                      border: Border.all(color: AppColors.borderSubtle),
+                      border: Border.all(color: sem.borderSubtle),
                     ),
                     child: Text(
                       '[ENTER]',
                       style: AppTypography.monospace.copyWith(
                         fontSize: 10,
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -615,12 +611,12 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   ElevatedButton.icon(
                     onPressed: state.isLoadingLookup ? null : _onLookup,
                     icon: state.isLoadingLookup
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 14,
                             height: 14,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: sem.onBrand,
                             ),
                           )
                         : const Icon(Icons.search, size: 16),
@@ -629,8 +625,8 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                       style: TextStyle(fontSize: 13),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandPrimary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: sem.brandPrimary,
+                      foregroundColor: sem.onBrand,
                       minimumSize: const Size(0, 36),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       shape: RoundedRectangleBorder(
@@ -648,7 +644,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                 Text(
                   'QUICK ACTIONS:',
                   style: AppTypography.label.copyWith(
-                    color: AppColors.textMuted,
+                    color: sem.textMuted,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.3,
@@ -660,7 +656,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     minimumSize: const Size(0, 30),
-                    side: const BorderSide(color: AppColors.borderDefault),
+                    side: BorderSide(color: sem.borderSubtle),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
@@ -678,7 +674,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     minimumSize: const Size(0, 30),
-                    side: const BorderSide(color: AppColors.borderDefault),
+                    side: BorderSide(color: sem.borderSubtle),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
@@ -743,24 +739,21 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                       ),
                     );
                   },
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.assignment_late_outlined,
                     size: 14,
-                    color: AppColors.statusErrorText,
+                    color: sem.danger.fg,
                   ),
-                  label: const Text(
+                  label: Text(
                     'Defaulter Report',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.statusErrorText,
-                    ),
+                    style: TextStyle(fontSize: 12, color: sem.danger.fg),
                   ),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     minimumSize: const Size(0, 30),
-                    side: const BorderSide(color: AppColors.statusErrorBorder),
+                    side: BorderSide(color: sem.danger.border),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
@@ -779,7 +772,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     minimumSize: const Size(0, 30),
-                    side: const BorderSide(color: AppColors.borderDefault),
+                    side: BorderSide(color: sem.borderSubtle),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
@@ -805,9 +798,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
       return Container(
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
         ),
         child: _buildReceiptDossierMobile(receipt, state),
       );
@@ -815,9 +808,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -826,13 +819,13 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           Icon(
             Icons.receipt_long_outlined,
             size: 48,
-            color: AppColors.textMuted.withValues(alpha: 0.5),
+            color: sem.textMuted.withValues(alpha: 0.5),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
             'Scan a voucher to load details',
             textAlign: TextAlign.center,
-            style: AppTypography.body.copyWith(color: AppColors.textMuted),
+            style: AppTypography.body.copyWith(color: sem.textMuted),
           ),
         ],
       ),
@@ -869,7 +862,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
       child: Focus(
         autofocus: true,
         child: Scaffold(
-          backgroundColor: AppColors.surfaceCanvas,
+          backgroundColor: sem.surfaceCanvas,
           body: SafeArea(
             top: false,
             bottom: false,
@@ -925,7 +918,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                             child: Text(
                               state.lookupError!,
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.statusErrorText,
+                                color: sem.danger.fg,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -1042,9 +1035,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
   /// requires scrolling to reach, even at the bottom of the dossier.
   Widget _buildMobileTellerBar(FeeCollectionState state) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      decoration: BoxDecoration(
+        color: sem.surfaceCard,
+        border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.md,
@@ -1055,12 +1048,12 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
       child: ElevatedButton.icon(
         onPressed: state.isPosting ? null : _onPostPayment,
         icon: state.isPosting
-            ? const SizedBox(
+            ? SizedBox(
                 width: 16,
                 height: 16,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: AppColors.textOnPrimary,
+                  color: sem.onBrand,
                 ),
               )
             : const Icon(Icons.receipt_long, size: 18),
@@ -1069,8 +1062,8 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.accentFees,
-          foregroundColor: AppColors.textOnPrimary,
+          backgroundColor: sem.brandPrimary,
+          foregroundColor: sem.onBrand,
           minimumSize: const Size.fromHeight(48),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md),
@@ -1142,18 +1135,18 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.qr_code_scanner_outlined,
-                color: AppColors.textMuted,
+                color: sem.textMuted,
                 size: 22,
               ),
               const SizedBox(width: AppSpacing.xs),
@@ -1167,7 +1160,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                     border: InputBorder.none,
                     hintText: 'Scan barcode or enter Voucher ID / Reg ID',
                     hintStyle: AppTypography.monospace.copyWith(
-                      color: AppColors.textMuted,
+                      color: sem.textMuted,
                       fontSize: 13,
                     ),
                     contentPadding: const EdgeInsets.symmetric(vertical: 8),
@@ -1198,17 +1191,14 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               ),
               OutlinedButton.icon(
                 onPressed: _openDefaulterReport,
-                icon: const Icon(
+                icon: Icon(
                   Icons.assignment_late_outlined,
                   size: 16,
-                  color: AppColors.statusErrorText,
+                  color: sem.danger.fg,
                 ),
-                label: const Text(
+                label: Text(
                   'Defaulter Report',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.statusErrorText,
-                  ),
+                  style: TextStyle(fontSize: 12, color: sem.danger.fg),
                 ),
               ),
               OutlinedButton.icon(
@@ -1236,8 +1226,8 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   : const Icon(Icons.search, size: 16),
               label: const Text('Load Voucher'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.brandPrimary,
-                foregroundColor: Colors.white,
+                backgroundColor: sem.brandPrimary,
+                foregroundColor: sem.onBrand,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
@@ -1255,24 +1245,20 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.qr_code_scanner,
-            size: 18,
-            color: AppColors.accentFees,
-          ),
+          Icon(Icons.qr_code_scanner, size: 18, color: sem.brandPrimary),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Voucher #${receipt.voucherMasId}',
               style: AppTypography.monospace.copyWith(
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
               ),
               overflow: TextOverflow.ellipsis,
             ),
@@ -1351,7 +1337,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   ? 'No Paid Vouchar' // VERBATIM [Sic]
                   : 'No unpaid vouchers found',
               textAlign: TextAlign.center,
-              style: AppTypography.body.copyWith(color: AppColors.textMuted),
+              style: AppTypography.body.copyWith(color: sem.textMuted),
             ),
           ),
       ],
@@ -1378,9 +1364,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
       margin: const EdgeInsets.only(bottom: AppSpacing.xs),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: InkWell(
         onTap: () => notifier.selectFromDirectory(r.voucherMasId),
@@ -1403,7 +1389,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                           r.voucherMasId,
                           style: AppTypography.monospace.copyWith(
                             fontSize: 12,
-                            color: AppColors.accentFees,
+                            color: sem.brandPrimary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1422,14 +1408,14 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                     style: AppTypography.body.copyWith(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: sem.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     'Reg ${r.stuRegId} · ${r.classSecDisplay} · ${r.forMonth}',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -1438,7 +1424,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                       Text(
                         'Net Due:',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                       ),
                       const Spacer(),
@@ -1447,7 +1433,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                         style: AppTypography.monospace.copyWith(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                         ),
                       ),
                     ],
@@ -1460,7 +1446,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               top: 0,
               bottom: 0,
               width: 3.5,
-              child: Container(color: AppColors.accentFees),
+              child: Container(color: sem.brandPrimary),
             ),
           ],
         ),
@@ -1535,15 +1521,15 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceSubtle,
+                          color: sem.surfaceSunken,
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          border: Border.all(color: AppColors.borderSubtle),
+                          border: Border.all(color: sem.borderSubtle),
                         ),
                         child: Text(
                           'Reg #${receipt.stuRegId}',
                           style: AppTypography.monospace.copyWith(
                             fontSize: 12,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1554,7 +1540,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   Text(
                     '${receipt.className ?? "Class"} - Sec ${receipt.sectionName ?? "A"}  •  Roll #${receipt.rollNo ?? "N/A"}  •  Father: ${receipt.fatherName}',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -1570,7 +1556,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               child: Text(
                 'Billing Month: ${receipt.forMonth}',
                 style: AppTypography.label.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                   fontWeight: FontWeight.w600,
                 ),
                 overflow: TextOverflow.ellipsis,
@@ -1590,23 +1576,23 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               vertical: 8,
             ),
             decoration: BoxDecoration(
-              color: AppColors.statusSuccessBg,
+              color: sem.success.bg,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.statusSuccessBorder),
+              border: Border.all(color: sem.success.border),
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.check_circle_outline,
                   size: 16,
-                  color: AppColors.statusSuccessText,
+                  color: sem.success.fg,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Settled on ${receipt.paidDate != null ? _dateFormat.format(receipt.paidDate!) : "Recorded Date"}  •  Receipt #${receipt.voucherMasId}  •  Official Receipt Issued',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.statusSuccessText,
+                      color: sem.success.fg,
                       fontWeight: FontWeight.w600,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -1626,23 +1612,19 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               vertical: 8,
             ),
             decoration: BoxDecoration(
-              color: AppColors.statusWarningBg,
+              color: sem.warning.bg,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.statusWarningBorder),
+              border: Border.all(color: sem.warning.border),
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.timelapse,
-                  size: 16,
-                  color: AppColors.statusWarningText,
-                ),
+                Icon(Icons.timelapse, size: 16, color: sem.warning.fg),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'PARTIALLY PAID (Paid: Rs. ${_currencyFormat.format(receipt.paidAmount)} | Due: Rs. ${_currencyFormat.format(receipt.remainingBalance)})',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.statusWarningText,
+                      color: sem.warning.fg,
                       fontWeight: FontWeight.w600,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -1662,7 +1644,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
             vertical: 6,
           ),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
+            color: sem.surfaceSunken,
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: Column(
@@ -1676,7 +1658,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                       style: AppTypography.monospace.copyWith(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.accentFees,
+                        color: sem.brandPrimary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1687,7 +1669,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                       'For Month: ${receipt.forMonth}',
                       maxLines: 1,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1701,7 +1683,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                     child: Text(
                       'Issue: ${receipt.issueDate != null ? _dateFormat.format(receipt.issueDate!) : "N/A"}',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: sem.textSecondary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1712,7 +1694,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                       TextSpan(
                         text: 'Due: ',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                         children: [
                           TextSpan(
@@ -1722,19 +1704,19 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               color: receipt.isOverdue
-                                  ? AppColors.statusErrorText
-                                  : AppColors.textPrimary,
+                                  ? sem.danger.fg
+                                  : sem.textPrimary,
                               fontWeight: receipt.isOverdue
                                   ? FontWeight.w700
                                   : FontWeight.normal,
                             ),
                           ),
                           if (receipt.isOverdue)
-                            const TextSpan(
+                            TextSpan(
                               text: ' (Overdue)',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: AppColors.statusErrorText,
+                                color: sem.danger.fg,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -1757,7 +1739,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         _buildMobileLineItemsList(receipt.lineItems),
 
         const SizedBox(height: AppSpacing.sm),
-        const Divider(height: 1, color: AppColors.borderDefault),
+        Divider(height: 1, color: sem.borderSubtle),
         const SizedBox(height: AppSpacing.sm),
 
         // Totals pinned at bottom
@@ -1772,17 +1754,13 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               vertical: 8,
             ),
             decoration: BoxDecoration(
-              color: AppColors.statusSuccessBg,
+              color: sem.success.bg,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.statusSuccessBorder),
+              border: Border.all(color: sem.success.border),
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.savings_outlined,
-                  size: 20,
-                  color: AppColors.statusSuccessText,
-                ),
+                Icon(Icons.savings_outlined, size: 20, color: sem.success.fg),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Column(
@@ -1792,14 +1770,14 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                         'Available Advance: Rs. ${_currencyFormat.format(receipt.advanceBalance)}',
                         style: AppTypography.bodySmall.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: AppColors.statusSuccessText,
+                          color: sem.success.fg,
                         ),
                       ),
                       Text(
                         'Surplus advance payments recorded in previous billing cycles.',
                         style: AppTypography.bodySmall.copyWith(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                       ),
                     ],
@@ -1851,9 +1829,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
       margin: const EdgeInsets.only(bottom: AppSpacing.xs),
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1864,7 +1842,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                 '#${item.feeParamId}',
                 style: AppTypography.monospace.copyWith(
                   fontSize: 11,
-                  color: AppColors.accentFees,
+                  color: sem.brandPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1892,14 +1870,14 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               Text(
                 'Gross: ${_currencyFormat.format(item.amount)}',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
               Text(
                 'Disc: ${_currencyFormat.format(item.discount)}',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
             ],
@@ -1941,7 +1919,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           ],
         ),
         const SizedBox(height: 6),
-        const Divider(height: 1, color: AppColors.borderSubtle),
+        Divider(height: 1, color: sem.borderSubtle),
         const SizedBox(height: 6),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1958,7 +1936,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         ),
         if (receipt.paidAmount > 0) ...[
           const SizedBox(height: 6),
-          const Divider(height: 1, color: AppColors.borderSubtle),
+          Divider(height: 1, color: sem.borderSubtle),
           const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1973,7 +1951,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                 'Rs. ${_currencyFormat.format(receipt.paidAmount)}',
                 style: AppTypography.monospace.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.statusSuccessText,
+                  color: sem.success.fg,
                 ),
               ),
             ],
@@ -1996,8 +1974,8 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                   color: receipt.remainingBalance > 0
-                      ? AppColors.statusWarningText
-                      : AppColors.statusSuccessText,
+                      ? sem.warning.fg
+                      : sem.success.fg,
                 ),
               ),
             ],
@@ -2015,9 +1993,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: receipt == null
           ? Center(
@@ -2027,21 +2005,21 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceSubtle,
+                      color: sem.surfaceSunken,
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.borderSubtle),
+                      border: Border.all(color: sem.borderSubtle),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.point_of_sale_outlined,
                       size: 36,
-                      color: AppColors.textMuted,
+                      color: sem.textMuted,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     'Waiting for voucher selection',
                     style: AppTypography.body.copyWith(
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -2049,7 +2027,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   Text(
                     'Settlement controls activate when a voucher is loaded',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textMuted,
+                      color: sem.textMuted,
                     ),
                   ),
                 ],
@@ -2065,7 +2043,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                       ? 'Voucher settled. Payment inputs are locked.'
                       : 'Record teller collection and deposit account',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -2103,11 +2081,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           margin: const EdgeInsets.only(bottom: AppSpacing.md),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: AppColors.accentFeesSoftBg,
+            color: sem.brandSoft,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(
-              color: AppColors.accentFees.withValues(alpha: 0.3),
-            ),
+            border: Border.all(color: sem.brandPrimary.withValues(alpha: 0.3)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -2116,7 +2092,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                 'Net Due:',
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.accentFees,
+                  color: sem.brandPrimary,
                 ),
               ),
               Text(
@@ -2124,7 +2100,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                 style: AppTypography.monospace.copyWith(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.accentFees,
+                  color: sem.brandPrimary,
                 ),
               ),
             ],
@@ -2135,26 +2111,22 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           Container(
             padding: const EdgeInsets.all(AppSpacing.sm),
             decoration: BoxDecoration(
-              color: AppColors.statusWarningBg,
+              color: sem.warning.bg,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.statusWarningBorder),
+              border: Border.all(color: sem.warning.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const Icon(
-                      Icons.timelapse,
-                      size: 16,
-                      color: AppColors.statusWarningText,
-                    ),
+                    Icon(Icons.timelapse, size: 16, color: sem.warning.fg),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'PARTIALLY PAID (Paid: Rs. ${_currencyFormat.format(receipt.paidAmount)} | Due: Rs. ${_currencyFormat.format(receipt.remainingBalance)})',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.statusWarningText,
+                          color: sem.warning.fg,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -2165,28 +2137,24 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                 Text(
                   'Remaining Balance Due: Rs. ${_currencyFormat.format(receipt.remainingBalance)}',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.statusWarningText,
+                    color: sem.warning.fg,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: () => _openRevokeModal(context, receipt),
-                  icon: const Icon(
-                    Icons.undo,
-                    color: AppColors.statusErrorText,
-                    size: 14,
-                  ),
-                  label: const Text(
+                  icon: Icon(Icons.undo, color: sem.danger.fg, size: 14),
+                  label: Text(
                     'Revoke Paid Status',
                     style: TextStyle(
-                      color: AppColors.statusErrorText,
+                      color: sem.danger.fg,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppColors.statusErrorBorder),
+                    side: BorderSide(color: sem.danger.border),
                     minimumSize: const Size.fromHeight(34),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
@@ -2200,7 +2168,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         // 1. Payment Date selector
         Text(
           'Payment Date *',
-          style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.label.copyWith(color: sem.textSecondary),
         ),
         const SizedBox(height: 4),
         InkWell(
@@ -2221,15 +2189,11 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.borderDefault),
+              border: Border.all(color: sem.borderSubtle),
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.calendar_today,
-                  size: 16,
-                  color: AppColors.textMuted,
-                ),
+                Icon(Icons.calendar_today, size: 16, color: sem.textMuted),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -2248,7 +2212,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         // 2. Receiving Bank Dropdown
         Text(
           'Receiving Bank *',
-          style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.label.copyWith(color: sem.textSecondary),
         ),
         const SizedBox(height: 4),
         bankListAsync.when(
@@ -2300,7 +2264,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         // 3. Payment Mode Segmented Buttons
         Text(
           'Payment Mode *',
-          style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.label.copyWith(color: sem.textSecondary),
         ),
         const SizedBox(height: 4),
         Row(
@@ -2319,13 +2283,11 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                     height: 38,
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppColors.brandPrimary.withValues(alpha: 0.1)
-                          : AppColors.surfaceRaised,
+                          ? sem.brandPrimary.withValues(alpha: 0.1)
+                          : sem.surfaceCard,
                       borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(
-                        color: isSelected
-                            ? AppColors.brandPrimary
-                            : AppColors.borderDefault,
+                        color: isSelected ? sem.brandPrimary : sem.borderSubtle,
                         width: isSelected ? 1.5 : 1.0,
                       ),
                     ),
@@ -2337,9 +2299,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                         fontWeight: isSelected
                             ? FontWeight.bold
                             : FontWeight.normal,
-                        color: isSelected
-                            ? AppColors.brandPrimary
-                            : AppColors.textPrimary,
+                        color: isSelected ? sem.brandPrimary : sem.textPrimary,
                       ),
                     ),
                   ),
@@ -2353,7 +2313,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         // 4. Amount Tendered TextField
         Text(
           'Amount Tendered (Rs.) *',
-          style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.label.copyWith(color: sem.textSecondary),
         ),
         const SizedBox(height: 4),
         TextField(
@@ -2385,7 +2345,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               ? 'Pre-filled with remaining balance due: Rs. ${_currencyFormat.format(receipt.remainingBalance)}'
               : 'Pre-filled with net payable${state.useAdvanceCredit ? " minus advance credit" : ""}',
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textMuted,
+            color: sem.textMuted,
             fontSize: 11,
           ),
         ),
@@ -2395,14 +2355,12 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: remainingBalance == 0
-                ? AppColors.statusSuccessBg
-                : AppColors.surfaceSubtle,
+            color: remainingBalance == 0 ? sem.success.bg : sem.surfaceSunken,
             borderRadius: BorderRadius.circular(AppRadius.sm),
             border: Border.all(
               color: remainingBalance == 0
-                  ? AppColors.statusSuccessBorder
-                  : AppColors.borderSubtle,
+                  ? sem.success.border
+                  : sem.borderSubtle,
             ),
           ),
           child: Row(
@@ -2413,8 +2371,8 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                     : Icons.info_outline,
                 size: 14,
                 color: remainingBalance == 0
-                    ? AppColors.statusSuccessText
-                    : AppColors.textSecondary,
+                    ? sem.success.fg
+                    : sem.textSecondary,
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -2423,8 +2381,8 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w600,
                     color: remainingBalance == 0
-                        ? AppColors.statusSuccessText
-                        : AppColors.textSecondary,
+                        ? sem.success.fg
+                        : sem.textSecondary,
                   ),
                 ),
               ),
@@ -2436,7 +2394,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         // 5. Remarks Field
         Text(
           'Remarks',
-          style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.label.copyWith(color: sem.textSecondary),
         ),
         const SizedBox(height: 4),
         TextField(
@@ -2497,9 +2455,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
     if (receipt != null) {
       return Container(
         decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
+          color: sem.surfaceCard,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.borderDefault),
+          border: Border.all(color: sem.borderSubtle),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -2531,9 +2489,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Center(
         child: Column(
@@ -2542,38 +2500,36 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.surfaceSubtle,
+                color: sem.surfaceSunken,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.borderSubtle),
+                border: Border.all(color: sem.borderSubtle),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.receipt_long_outlined,
                 size: 36,
-                color: AppColors.brandPrimary,
+                color: sem.brandPrimary,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Scan a voucher to load details',
               style: AppTypography.body.copyWith(
-                color: AppColors.textPrimary,
+                color: sem.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               'Ready for teller entry or barcode scan',
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
             ),
             const SizedBox(height: AppSpacing.md),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.statusSuccessBg,
+                color: sem.success.bg,
                 borderRadius: BorderRadius.circular(AppRadius.full),
-                border: Border.all(color: AppColors.statusSuccessBorder),
+                border: Border.all(color: sem.success.border),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -2581,8 +2537,8 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   Container(
                     width: 6,
                     height: 6,
-                    decoration: const BoxDecoration(
-                      color: AppColors.statusSuccessText,
+                    decoration: BoxDecoration(
+                      color: sem.success.fg,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -2590,7 +2546,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   Text(
                     'Barcode Scanner Ready • [F2] Focus Lookup',
                     style: AppTypography.label.copyWith(
-                      color: AppColors.statusSuccessText,
+                      color: sem.success.fg,
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
                     ),
@@ -2622,8 +2578,8 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.statusErrorText,
-              foregroundColor: Colors.white,
+              backgroundColor: sem.danger.fg,
+              foregroundColor: sem.onBrand,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Delete Voucher'),
@@ -2662,7 +2618,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to delete voucher: $e'),
-          backgroundColor: AppColors.statusErrorBg,
+          backgroundColor: sem.danger.bg,
         ),
       );
       return;
@@ -2678,7 +2634,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Voucher #${receipt.voucherMasId} deleted.'),
-        backgroundColor: AppColors.statusSuccessBg,
+        backgroundColor: sem.success.bg,
       ),
     );
   }
@@ -2687,11 +2643,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
     return Container(
       height: 38,
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: const BoxDecoration(
-        color: Color(0xFFEFF6FF),
-        border: Border(
-          bottom: BorderSide(color: Color(0xFF1E3A8A), width: 2.5),
-        ),
+      decoration: BoxDecoration(
+        color: sem.brandSoft,
+        border: Border(bottom: BorderSide(color: sem.brandPrimary, width: 2.5)),
       ),
       child: Row(
         children: [
@@ -2699,8 +2653,8 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           Container(
             width: 24,
             height: 24,
-            decoration: const BoxDecoration(
-              color: Color(0xFF1E3A8A),
+            decoration: BoxDecoration(
+              color: sem.brandPrimary,
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
@@ -2709,7 +2663,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               style: AppTypography.label.copyWith(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
-                color: Colors.white,
+                color: sem.onBrand,
               ),
             ),
           ),
@@ -2722,7 +2676,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               style: AppTypography.label.copyWith(
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF0F172A),
+                color: sem.textPrimary,
               ),
             ),
           ),
@@ -2749,9 +2703,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2794,7 +2748,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           // Sticky header
           Container(
             height: 36,
-            color: AppColors.surfaceSubtle,
+            color: sem.surfaceSunken,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
             child: Row(
               children: [
@@ -2811,7 +2765,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                       'Status',
                       style: AppTypography.label.copyWith(
                         fontSize: 11,
-                        color: AppColors.textMuted,
+                        color: sem.textMuted,
                       ),
                     ),
                   ),
@@ -2831,7 +2785,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                             ? 'No Paid Vouchar' // Verbatim [Sic]
                             : 'No unpaid vouchers found',
                         style: AppTypography.body.copyWith(
-                          color: AppColors.textMuted,
+                          color: sem.textMuted,
                         ),
                       ),
                     )
@@ -2845,9 +2799,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   state.activeDirectoryFilter == 'paid'
                       ? 'No Paid Vouchar' // Verbatim [Sic]
                       : 'No unpaid vouchers found',
-                  style: AppTypography.body.copyWith(
-                    color: AppColors.textMuted,
-                  ),
+                  style: AppTypography.body.copyWith(color: sem.textMuted),
                 ),
               ),
             )
@@ -2874,7 +2826,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         return InkWell(
           onTap: () => notifier.selectFromDirectory(r.voucherMasId),
           child: Container(
-            color: i.isEven ? AppColors.surfaceRaised : AppColors.surface,
+            color: i.isEven ? sem.surfaceCard : sem.surfaceCanvas,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
             child: Row(
               children: [
@@ -2886,7 +2838,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.monospace.copyWith(
                       fontSize: 11,
-                      color: AppColors.brandPrimary,
+                      color: sem.brandPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -2965,10 +2917,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         textAlign: alignRight ? TextAlign.right : TextAlign.left,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: AppTypography.label.copyWith(
-          fontSize: 11,
-          color: AppColors.textMuted,
-        ),
+        style: AppTypography.label.copyWith(fontSize: 11, color: sem.textMuted),
       ),
     );
   }
@@ -2978,14 +2927,14 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
     final Color fg;
     switch (status) {
       case 'PAID':
-        bg = AppColors.statusSuccessBg;
-        fg = AppColors.statusSuccessText;
+        bg = sem.success.bg;
+        fg = sem.success.fg;
       case 'OVERDUE':
-        bg = AppColors.statusWarningBg;
-        fg = AppColors.statusWarningText;
+        bg = sem.warning.bg;
+        fg = sem.warning.fg;
       default:
-        bg = AppColors.surfaceSubtle;
-        fg = AppColors.textSecondary;
+        bg = sem.surfaceSunken;
+        fg = sem.textSecondary;
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -3054,10 +3003,8 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                     icon: const Icon(Icons.delete_outline_rounded, size: 14),
                     label: const Text('Delete'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.statusErrorText,
-                      side: const BorderSide(
-                        color: AppColors.statusErrorBorder,
-                      ),
+                      foregroundColor: sem.danger.fg,
+                      side: BorderSide(color: sem.danger.border),
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.sm,
                       ),
@@ -3094,15 +3041,15 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceSubtle,
+                          color: sem.surfaceSunken,
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          border: Border.all(color: AppColors.borderSubtle),
+                          border: Border.all(color: sem.borderSubtle),
                         ),
                         child: Text(
                           'Reg #${receipt.stuRegId}',
                           style: AppTypography.monospace.copyWith(
                             fontSize: 12,
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -3113,7 +3060,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   Text(
                     '${receipt.className ?? "Class"} - Sec ${receipt.sectionName ?? "A"}  •  Roll #${receipt.rollNo ?? "N/A"}  •  Father: ${receipt.fatherName}',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -3126,7 +3073,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                 Text(
                   'Billing Month: ${receipt.forMonth}',
                   style: AppTypography.label.copyWith(
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -3146,23 +3093,23 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               vertical: 8,
             ),
             decoration: BoxDecoration(
-              color: AppColors.statusSuccessBg,
+              color: sem.success.bg,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.statusSuccessBorder),
+              border: Border.all(color: sem.success.border),
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.check_circle_outline,
                   size: 16,
-                  color: AppColors.statusSuccessText,
+                  color: sem.success.fg,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Settled on ${receipt.paidDate != null ? _dateFormat.format(receipt.paidDate!) : "Recorded Date"}  •  Receipt #${receipt.voucherMasId}  •  Official Receipt Issued',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.statusSuccessText,
+                      color: sem.success.fg,
                       fontWeight: FontWeight.w600,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -3182,23 +3129,19 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               vertical: 8,
             ),
             decoration: BoxDecoration(
-              color: AppColors.statusWarningBg,
+              color: sem.warning.bg,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.statusWarningBorder),
+              border: Border.all(color: sem.warning.border),
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.timelapse,
-                  size: 16,
-                  color: AppColors.statusWarningText,
-                ),
+                Icon(Icons.timelapse, size: 16, color: sem.warning.fg),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'PARTIALLY PAID (Paid: Rs. ${_currencyFormat.format(receipt.paidAmount)} | Due: Rs. ${_currencyFormat.format(receipt.remainingBalance)})',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.statusWarningText,
+                      color: sem.warning.fg,
                       fontWeight: FontWeight.w600,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -3218,7 +3161,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
             vertical: 8,
           ),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
+            color: sem.surfaceSunken,
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: Row(
@@ -3229,14 +3172,14 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   TextSpan(
                     text: 'Voucher ID: ',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                     children: [
                       TextSpan(
                         text: receipt.voucherMasId,
                         style: AppTypography.monospace.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                         ),
                       ),
                     ],
@@ -3249,7 +3192,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                 child: Text(
                   'Issue Date: ${receipt.issueDate != null ? _dateFormat.format(receipt.issueDate!) : "N/A"}',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: sem.textSecondary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -3260,7 +3203,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   TextSpan(
                     text: 'Due Date: ',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                     children: [
                       TextSpan(
@@ -3269,18 +3212,18 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                             : "N/A",
                         style: TextStyle(
                           color: receipt.isOverdue
-                              ? AppColors.statusErrorText
-                              : AppColors.textPrimary,
+                              ? sem.danger.fg
+                              : sem.textPrimary,
                           fontWeight: receipt.isOverdue
                               ? FontWeight.w700
                               : FontWeight.normal,
                         ),
                       ),
                       if (receipt.isOverdue)
-                        const TextSpan(
+                        TextSpan(
                           text: ' (Overdue)',
                           style: TextStyle(
-                            color: AppColors.statusErrorText,
+                            color: sem.danger.fg,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -3310,9 +3253,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: sem.surfaceSunken,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
+            border: Border.all(color: sem.borderSubtle, width: 1.5),
           ),
           child: _buildTotals(receipt),
         ),
@@ -3326,17 +3269,13 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               vertical: 8,
             ),
             decoration: BoxDecoration(
-              color: AppColors.statusSuccessBg,
+              color: sem.success.bg,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.statusSuccessBorder),
+              border: Border.all(color: sem.success.border),
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.savings_outlined,
-                  size: 20,
-                  color: AppColors.statusSuccessText,
-                ),
+                Icon(Icons.savings_outlined, size: 20, color: sem.success.fg),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Column(
@@ -3346,14 +3285,14 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                         'Available Advance: Rs. ${_currencyFormat.format(receipt.advanceBalance)}',
                         style: AppTypography.bodySmall.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: AppColors.statusSuccessText,
+                          color: sem.success.fg,
                         ),
                       ),
                       Text(
                         'Surplus advance payments recorded in previous billing cycles.',
                         style: AppTypography.bodySmall.copyWith(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                       ),
                     ],
@@ -3417,17 +3356,15 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
       width: 48,
       height: 48,
       decoration: BoxDecoration(
-        color: AppColors.brandPrimary.withValues(alpha: 0.12),
+        color: sem.brandPrimary.withValues(alpha: 0.12),
         shape: BoxShape.circle,
-        border: Border.all(
-          color: AppColors.brandPrimary.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: sem.brandPrimary.withValues(alpha: 0.3)),
       ),
       alignment: Alignment.center,
       child: Text(
         initials,
         style: AppTypography.h3.copyWith(
-          color: AppColors.brandPrimary,
+          color: sem.brandPrimary,
           fontWeight: FontWeight.bold,
         ),
       ),
@@ -3441,20 +3378,20 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
 
     if (receipt.isFullyPaid) {
       label = '• PAID';
-      bg = AppColors.statusSuccessBg;
-      fg = AppColors.statusSuccessText;
+      bg = sem.success.bg;
+      fg = sem.success.fg;
     } else if (receipt.isPartiallyPaid) {
       label = '• PARTIALLY PAID';
-      bg = AppColors.statusWarningBg;
-      fg = AppColors.statusWarningText;
+      bg = sem.warning.bg;
+      fg = sem.warning.fg;
     } else if (receipt.isOverdue) {
       label = '• OVERDUE';
-      bg = AppColors.statusErrorBg;
-      fg = AppColors.statusErrorText;
+      bg = sem.danger.bg;
+      fg = sem.danger.fg;
     } else {
       label = '• UNPAID';
-      bg = AppColors.statusWarningBg;
-      fg = AppColors.statusWarningText;
+      bg = sem.warning.bg;
+      fg = sem.warning.fg;
     }
 
     return Container(
@@ -3481,9 +3418,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
     }
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -3491,7 +3428,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           // Sticky header (36px)
           Container(
             height: 36,
-            color: AppColors.surfaceSubtle,
+            color: sem.surfaceSunken,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
               children: [
@@ -3501,7 +3438,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                     'HEAD ID',
                     style: AppTypography.label.copyWith(
                       fontSize: 11,
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ),
                 ),
@@ -3511,7 +3448,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                     'DESCRIPTION',
                     style: AppTypography.label.copyWith(
                       fontSize: 11,
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ),
                 ),
@@ -3522,7 +3459,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                     textAlign: TextAlign.right,
                     style: AppTypography.label.copyWith(
                       fontSize: 11,
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ),
                 ),
@@ -3533,7 +3470,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                     textAlign: TextAlign.right,
                     style: AppTypography.label.copyWith(
                       fontSize: 11,
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ),
                 ),
@@ -3544,14 +3481,14 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                     textAlign: TextAlign.right,
                     style: AppTypography.label.copyWith(
                       fontSize: 11,
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: AppColors.borderDefault),
+          Divider(height: 1, color: sem.borderSubtle),
 
           // Shot 1e: size the fee-head rows naturally on desktop so
           // SubTotal / Net Payable / installment history sit directly below
@@ -3567,9 +3504,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
             itemBuilder: (context, index) {
               final item = lineItems[index];
               return Container(
-                color: index.isEven
-                    ? AppColors.surfaceRaised
-                    : AppColors.surface,
+                color: index.isEven ? sem.surfaceCard : sem.surfaceCanvas,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(
                   children: [
@@ -3653,7 +3588,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           ],
         ),
         const SizedBox(height: 6),
-        const Divider(height: 1, color: AppColors.borderSubtle),
+        Divider(height: 1, color: sem.borderSubtle),
         const SizedBox(height: 6),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -3670,7 +3605,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         ),
         if (receipt.paidAmount > 0) ...[
           const SizedBox(height: 6),
-          const Divider(height: 1, color: AppColors.borderSubtle),
+          Divider(height: 1, color: sem.borderSubtle),
           const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -3680,7 +3615,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                 'Rs. ${_currencyFormat.format(receipt.paidAmount)}',
                 style: AppTypography.monospace.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.statusSuccessText,
+                  color: sem.success.fg,
                 ),
               ),
             ],
@@ -3701,8 +3636,8 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                   color: receipt.remainingBalance > 0
-                      ? AppColors.statusWarningText
-                      : AppColors.statusSuccessText,
+                      ? sem.warning.fg
+                      : sem.success.fg,
                 ),
               ),
             ],
@@ -3713,9 +3648,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           Container(
             padding: const EdgeInsets.all(AppSpacing.xs),
             decoration: BoxDecoration(
-              color: AppColors.surfaceSubtle,
+              color: sem.surfaceSunken,
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(color: AppColors.borderSubtle),
+              border: Border.all(color: sem.borderSubtle),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3783,9 +3718,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
     final fixed = _fixedWorkspace(context);
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: sem.surfaceCard,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: sem.borderSubtle),
       ),
       clipBehavior: Clip.antiAlias,
       child: receipt == null
@@ -3796,21 +3731,21 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceSubtle,
+                      color: sem.surfaceSunken,
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.borderSubtle),
+                      border: Border.all(color: sem.borderSubtle),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.point_of_sale_outlined,
                       size: 36,
-                      color: AppColors.textMuted,
+                      color: sem.textMuted,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     'Waiting for voucher selection',
                     style: AppTypography.body.copyWith(
-                      color: AppColors.textSecondary,
+                      color: sem.textSecondary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -3818,7 +3753,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                   Text(
                     'Settlement controls activate when a voucher is loaded',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textMuted,
+                      color: sem.textMuted,
                     ),
                   ),
                 ],
@@ -3847,7 +3782,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                                 ? 'Voucher settled. Payment inputs are locked.'
                                 : 'Record teller collection and deposit account',
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+                              color: sem.textSecondary,
                             ),
                           ),
                           const SizedBox(height: AppSpacing.md),
@@ -3880,7 +3815,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                               ? 'Voucher settled. Payment inputs are locked.'
                               : 'Record teller collection and deposit account',
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: sem.textSecondary,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.md),
@@ -3912,19 +3847,17 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
     return Container(
       height: 38,
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: const BoxDecoration(
-        color: Color(0xFFECFDF5),
-        border: Border(
-          bottom: BorderSide(color: Color(0xFF047857), width: 2.5),
-        ),
+      decoration: BoxDecoration(
+        color: sem.success.bg,
+        border: Border(bottom: BorderSide(color: sem.success.fg, width: 2.5)),
       ),
       child: Row(
         children: [
           Container(
             width: 24,
             height: 24,
-            decoration: const BoxDecoration(
-              color: Color(0xFF047857),
+            decoration: BoxDecoration(
+              color: sem.success.fg,
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
@@ -3933,7 +3866,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               style: AppTypography.label.copyWith(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
-                color: Colors.white,
+                color: sem.onBrand,
               ),
             ),
           ),
@@ -3946,7 +3879,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               style: AppTypography.label.copyWith(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF064E3B),
+                color: sem.textPrimary,
               ),
             ),
           ),
@@ -3980,26 +3913,22 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           Container(
             padding: const EdgeInsets.all(AppSpacing.sm),
             decoration: BoxDecoration(
-              color: AppColors.statusWarningBg,
+              color: sem.warning.bg,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.statusWarningBorder),
+              border: Border.all(color: sem.warning.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const Icon(
-                      Icons.timelapse,
-                      size: 16,
-                      color: AppColors.statusWarningText,
-                    ),
+                    Icon(Icons.timelapse, size: 16, color: sem.warning.fg),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'PARTIALLY PAID (Paid: Rs. ${_currencyFormat.format(receipt.paidAmount)} | Due: Rs. ${_currencyFormat.format(receipt.remainingBalance)})',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.statusWarningText,
+                          color: sem.warning.fg,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -4010,28 +3939,24 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                 Text(
                   'Remaining Balance Due: Rs. ${_currencyFormat.format(receipt.remainingBalance)}',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.statusWarningText,
+                    color: sem.warning.fg,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: () => _openRevokeModal(context, receipt),
-                  icon: const Icon(
-                    Icons.undo,
-                    color: AppColors.statusErrorText,
-                    size: 14,
-                  ),
-                  label: const Text(
+                  icon: Icon(Icons.undo, color: sem.danger.fg, size: 14),
+                  label: Text(
                     'Revoke Paid Status',
                     style: TextStyle(
-                      color: AppColors.statusErrorText,
+                      color: sem.danger.fg,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppColors.statusErrorBorder),
+                    side: BorderSide(color: sem.danger.border),
                     minimumSize: const Size.fromHeight(34),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
@@ -4067,7 +3992,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         // 3. Payment Mode Segmented Buttons
         Text(
           'Payment Mode *',
-          style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.label.copyWith(color: sem.textSecondary),
         ),
         SizedBox(height: compact ? 6.0 : 8),
         Row(
@@ -4086,13 +4011,11 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                     height: compact ? 36.0 : 40,
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppColors.brandPrimary.withValues(alpha: 0.1)
-                          : AppColors.surfaceRaised,
+                          ? sem.brandPrimary.withValues(alpha: 0.1)
+                          : sem.surfaceCard,
                       borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(
-                        color: isSelected
-                            ? AppColors.brandPrimary
-                            : AppColors.borderDefault,
+                        color: isSelected ? sem.brandPrimary : sem.borderSubtle,
                         width: isSelected ? 1.5 : 1.0,
                       ),
                     ),
@@ -4104,9 +4027,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                         fontWeight: isSelected
                             ? FontWeight.bold
                             : FontWeight.normal,
-                        color: isSelected
-                            ? AppColors.brandPrimary
-                            : AppColors.textPrimary,
+                        color: isSelected ? sem.brandPrimary : sem.textPrimary,
                       ),
                     ),
                   ),
@@ -4167,8 +4088,8 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.brandPrimary,
-            foregroundColor: Colors.white,
+            backgroundColor: sem.brandPrimary,
+            foregroundColor: sem.onBrand,
             minimumSize: Size.fromHeight(compact ? 38.0 : 46),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.md),
@@ -4181,8 +4102,8 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
 
   // Shot 1e: 1.5px #94A3B8 resting / 2.0px #2563EB focused input borders,
   // scoped to this screen's fields (global InputDecorationTheme untouched).
-  static const Color _fcInputBorderRest = Color(0xFF94A3B8);
-  static const Color _fcInputBorderFocus = Color(0xFF2563EB);
+  Color get _fcInputBorderRest => sem.borderSubtle;
+  Color get _fcInputBorderFocus => sem.borderStrong;
 
   OutlineInputBorder _fcOutlineBorder(Color color, double width) {
     return OutlineInputBorder(
@@ -4202,6 +4123,8 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
       hintText: hintText,
       hintStyle: hintStyle,
       suffixText: suffixText,
+      filled: true,
+      fillColor: sem.surfaceCard,
       contentPadding: contentPadding,
       border: _fcOutlineBorder(_fcInputBorderRest, 1.5),
       enabledBorder: _fcOutlineBorder(_fcInputBorderRest, 1.5),
@@ -4216,7 +4139,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
       children: [
         Text(
           'Payment Date *',
-          style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.label.copyWith(color: sem.textSecondary),
         ),
         const SizedBox(height: 4),
         InkWell(
@@ -4241,11 +4164,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.calendar_today,
-                  size: 16,
-                  color: AppColors.textMuted,
-                ),
+                Icon(Icons.calendar_today, size: 16, color: sem.textMuted),
                 const SizedBox(width: 8),
                 Text(
                   _dateFormat.format(
@@ -4271,7 +4190,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
       children: [
         Text(
           'Receiving Bank *',
-          style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.label.copyWith(color: sem.textSecondary),
         ),
         const SizedBox(height: 4),
         bankListAsync.when(
@@ -4335,9 +4254,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           children: [
             Text(
               'Amount Tendered (Rs.) *',
-              style: AppTypography.label.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.label.copyWith(color: sem.textSecondary),
             ),
             const Spacer(),
             Flexible(
@@ -4348,7 +4265,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: sem.textMuted,
                   fontSize: 11,
                 ),
               ),
@@ -4385,14 +4302,10 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: remainingBalance == 0
-            ? AppColors.statusSuccessBg
-            : AppColors.surfaceSubtle,
+        color: remainingBalance == 0 ? sem.success.bg : sem.surfaceSunken,
         borderRadius: BorderRadius.circular(AppRadius.sm),
         border: Border.all(
-          color: remainingBalance == 0
-              ? AppColors.statusSuccessBorder
-              : AppColors.borderSubtle,
+          color: remainingBalance == 0 ? sem.success.border : sem.borderSubtle,
         ),
       ),
       child: Row(
@@ -4402,9 +4315,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                 ? Icons.check_circle_outline
                 : Icons.info_outline,
             size: 14,
-            color: remainingBalance == 0
-                ? AppColors.statusSuccessText
-                : AppColors.textSecondary,
+            color: remainingBalance == 0 ? sem.success.fg : sem.textSecondary,
           ),
           const SizedBox(width: 6),
           // Shot 2d: always renders on one clean line.
@@ -4417,8 +4328,8 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: FontWeight.w600,
                   color: remainingBalance == 0
-                      ? AppColors.statusSuccessText
-                      : AppColors.textSecondary,
+                      ? sem.success.fg
+                      : sem.textSecondary,
                 ),
               ),
             ),
@@ -4435,7 +4346,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
       children: [
         Text(
           'Remarks',
-          style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.label.copyWith(color: sem.textSecondary),
         ),
         const SizedBox(height: 4),
         TextField(
@@ -4489,24 +4400,20 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         Container(
           padding: const EdgeInsets.all(AppSpacing.sm),
           decoration: BoxDecoration(
-            color: AppColors.statusWarningBg,
+            color: sem.warning.bg,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.statusWarningBorder),
+            border: Border.all(color: sem.warning.border),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.lock_outline,
-                size: 18,
-                color: AppColors.statusWarningText,
-              ),
+              Icon(Icons.lock_outline, size: 18, color: sem.warning.fg),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'This voucher was settled on ${receipt.paidDate != null ? _dateFormat.format(receipt.paidDate!) : "record"}. Payment inputs are locked.',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.statusWarningText,
+                    color: sem.warning.fg,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -4526,9 +4433,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
+            color: sem.surfaceSunken,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderSubtle),
+            border: Border.all(color: sem.borderSubtle),
           ),
           child: Row(
             children: [
@@ -4539,7 +4446,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                 style: AppTypography.bodySmall,
               ),
               const Spacer(),
-              const Icon(Icons.lock, size: 16, color: AppColors.textMuted),
+              Icon(Icons.lock, size: 16, color: sem.textMuted),
             ],
           ),
         ),
@@ -4554,18 +4461,18 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
+            color: sem.surfaceSunken,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderSubtle),
+            border: Border.all(color: sem.borderSubtle),
           ),
-          child: const Row(
+          child: Row(
             children: [
-              Text(
+              const Text(
                 'Askari Bank — Ballo Khel Road',
                 style: TextStyle(fontSize: 13),
               ),
-              Spacer(),
-              Icon(Icons.lock, size: 16, color: AppColors.textMuted),
+              const Spacer(),
+              Icon(Icons.lock, size: 16, color: sem.textMuted),
             ],
           ),
         ),
@@ -4580,9 +4487,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           height: 44,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
+            color: sem.surfaceSunken,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.borderSubtle),
+            border: Border.all(color: sem.borderSubtle),
           ),
           alignment: Alignment.centerLeft,
           child: Text(
@@ -4597,13 +4504,13 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.statusSuccessBg,
+            color: sem.success.bg,
             borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
           child: Text(
             'Remaining Balance Due: Rs. 0   [Fully Paid]',
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.statusSuccessText,
+              color: sem.success.fg,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -4625,9 +4532,9 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         Container(
           padding: const EdgeInsets.all(AppSpacing.sm),
           decoration: BoxDecoration(
-            color: AppColors.statusErrorBg,
+            color: sem.danger.bg,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.statusErrorBorder),
+            border: Border.all(color: sem.danger.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -4635,7 +4542,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               Text(
                 'Supervisory Actions',
                 style: AppTypography.label.copyWith(
-                  color: AppColors.statusErrorText,
+                  color: sem.danger.fg,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -4643,26 +4550,22 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               Text(
                 'Revoke Paid Status requires supervisory password',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
               OutlinedButton.icon(
                 onPressed: () => _openRevokeModal(context, receipt),
-                icon: const Icon(
-                  Icons.undo,
-                  color: AppColors.statusErrorText,
-                  size: 16,
-                ),
-                label: const Text(
+                icon: Icon(Icons.undo, color: sem.danger.fg, size: 16),
+                label: Text(
                   'Revoke Paid Status',
                   style: TextStyle(
-                    color: AppColors.statusErrorText,
+                    color: sem.danger.fg,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.statusErrorBorder),
+                  side: BorderSide(color: sem.danger.border),
                   minimumSize: const Size.fromHeight(40),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.md),
@@ -4695,10 +4598,10 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             return Dialog(
-              backgroundColor: AppColors.surfaceRaised,
+              backgroundColor: sem.surfaceCard,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.lg),
-                side: const BorderSide(color: AppColors.borderDefault),
+                side: BorderSide(color: sem.borderSubtle),
               ),
               child: SizedBox(
                 width: 440,
@@ -4714,15 +4617,13 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: AppColors.statusErrorBg,
+                              color: sem.danger.bg,
                               shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.statusErrorBorder,
-                              ),
+                              border: Border.all(color: sem.danger.border),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.security,
-                              color: AppColors.statusErrorText,
+                              color: sem.danger.fg,
                               size: 20,
                             ),
                           ),
@@ -4738,7 +4639,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                                 Text(
                                   'Supervisory Authorization Required',
                                   style: AppTypography.bodySmall.copyWith(
-                                    color: AppColors.textSecondary,
+                                    color: sem.textSecondary,
                                   ),
                                 ),
                               ],
@@ -4756,7 +4657,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                         'Revoking receipt for Voucher #${receipt.voucherMasId} (${receipt.studentName}). '
                         'This action rolls the ledger status back to UNPAID and cancels the cash journal entry.',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: sem.textSecondary,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.md),
@@ -4766,17 +4667,15 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                         Container(
                           padding: const EdgeInsets.all(AppSpacing.sm),
                           decoration: BoxDecoration(
-                            color: AppColors.statusErrorBg,
+                            color: sem.danger.bg,
                             borderRadius: BorderRadius.circular(AppRadius.md),
-                            border: Border.all(
-                              color: AppColors.statusErrorBorder,
-                            ),
+                            border: Border.all(color: sem.danger.border),
                           ),
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.error_outline,
-                                color: AppColors.statusErrorText,
+                                color: sem.danger.fg,
                                 size: 16,
                               ),
                               const SizedBox(width: 8),
@@ -4784,7 +4683,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                                 child: Text(
                                   modalError!,
                                   style: AppTypography.bodySmall.copyWith(
-                                    color: AppColors.statusErrorText,
+                                    color: sem.danger.fg,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -4799,7 +4698,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                         'Enter Secret Password', // Verbatim
                         style: AppTypography.label.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: sem.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -4814,16 +4713,16 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                             borderRadius: BorderRadius.circular(AppRadius.md),
                             borderSide: BorderSide(
                               color: modalError != null
-                                  ? AppColors.statusErrorText
-                                  : AppColors.borderDefault,
+                                  ? sem.danger.fg
+                                  : sem.borderSubtle,
                             ),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
                             borderSide: BorderSide(
                               color: modalError != null
-                                  ? AppColors.statusErrorText
-                                  : AppColors.borderDefault,
+                                  ? sem.danger.fg
+                                  : sem.borderSubtle,
                             ),
                           ),
                         ),
@@ -4836,7 +4735,7 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                         "Contact your administrator if you don't have this password.",
                         style: AppTypography.bodySmall.copyWith(
                           fontSize: 11,
-                          color: AppColors.textMuted,
+                          color: sem.textMuted,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.lg),
@@ -4901,8 +4800,8 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                                 : const Icon(Icons.lock_open, size: 16),
                             label: const Text('Authorize Revocation'),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.statusErrorText,
-                              foregroundColor: Colors.white,
+                              backgroundColor: sem.danger.fg,
+                              foregroundColor: sem.onBrand,
                             ),
                           ),
                         ],

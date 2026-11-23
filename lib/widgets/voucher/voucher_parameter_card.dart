@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
-
-// Shot 1c — high-contrast institutional input styling for this card.
-const Color _vpcInkPrimary = Color(0xFF0F172A);
-const Color _vpcInputBorderRest = Color(0xFF94A3B8);
 
 /// Card hosting all parameter selection fields for cohort voucher generation.
 class VoucherParameterCard extends StatefulWidget {
@@ -99,6 +96,10 @@ class VoucherParameterCard extends StatefulWidget {
 }
 
 class _VoucherParameterCardState extends State<VoucherParameterCard> {
+  AppSemanticColors get sem => context.sem;
+  Color get _vpcInkPrimary => sem.textPrimary;
+  Color get _vpcInputBorderRest => sem.borderSubtle;
+
   late final TextEditingController _lateFineController;
 
   @override
@@ -160,18 +161,18 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
           ),
           children: [
             if (isRequired)
-              const TextSpan(
+              TextSpan(
                 text: ' *',
                 style: TextStyle(
-                  color: AppColors.statusErrorText,
+                  color: sem.danger.fg,
                   fontWeight: FontWeight.bold,
                 ),
               ),
             if (isOptional)
-              const TextSpan(
+              TextSpan(
                 text: ' (optional)',
                 style: TextStyle(
-                  color: AppColors.textMuted,
+                  color: sem.textMuted,
                   fontWeight: FontWeight.normal,
                 ),
               ),
@@ -187,7 +188,7 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
       alignment: AlignmentDirectional.centerStart,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: sem.surfaceSunken,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: _vpcInputBorderRest, width: 1.5),
       ),
@@ -201,9 +202,7 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
       padding: const EdgeInsets.only(top: 4),
       child: Text(
         error,
-        style: AppTypography.bodySmall.copyWith(
-          color: AppColors.statusErrorText,
-        ),
+        style: AppTypography.bodySmall.copyWith(color: sem.danger.fg),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -212,7 +211,7 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
 
   Widget _buildSessionYearField() {
     final itemStyle = AppTypography.body.copyWith(
-      color: AppColors.textPrimary,
+      color: sem.textPrimary,
       fontSize: 13.5,
       fontWeight: FontWeight.w600,
     );
@@ -231,13 +230,13 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
             isExpanded: true,
             isDense: true,
             menuMaxHeight: 360,
-            dropdownColor: AppColors.surfaceRaised,
-            iconEnabledColor: AppColors.textPrimary,
+            dropdownColor: sem.surfaceCard,
+            iconEnabledColor: sem.textPrimary,
             style: itemStyle,
             hint: Text(
               'Select a session year',
               style: AppTypography.body.copyWith(
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
                 fontSize: 13,
               ),
               maxLines: 1,
@@ -281,7 +280,7 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
 
   Widget _buildBillingMonthField() {
     final itemStyle = AppTypography.body.copyWith(
-      color: AppColors.textPrimary,
+      color: sem.textPrimary,
       fontSize: 13.5,
       fontWeight: FontWeight.w600,
     );
@@ -301,13 +300,13 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
             isExpanded: true,
             isDense: true,
             menuMaxHeight: 360,
-            dropdownColor: AppColors.surfaceRaised,
-            iconEnabledColor: AppColors.textPrimary,
+            dropdownColor: sem.surfaceCard,
+            iconEnabledColor: sem.textPrimary,
             style: itemStyle,
             hint: Text(
               'Select a billing month',
               style: AppTypography.body.copyWith(
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
                 fontSize: 13,
               ),
               maxLines: 1,
@@ -348,9 +347,7 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
           const SizedBox(height: 4),
           Text(
             'Changing month resets dates',
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textMuted,
-            ),
+            style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
           ),
         ],
         _buildErrorText(widget.billingMonthError),
@@ -360,7 +357,7 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
 
   Widget _buildClassField() {
     final itemStyle = AppTypography.body.copyWith(
-      color: AppColors.textPrimary,
+      color: sem.textPrimary,
       fontSize: 13.5,
       fontWeight: FontWeight.w600,
     );
@@ -379,13 +376,13 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
             isExpanded: true,
             isDense: true,
             menuMaxHeight: 360,
-            dropdownColor: AppColors.surfaceRaised,
-            iconEnabledColor: AppColors.textPrimary,
+            dropdownColor: sem.surfaceCard,
+            iconEnabledColor: sem.textPrimary,
             style: itemStyle,
             hint: Text(
               'Select a class to continue',
               style: AppTypography.body.copyWith(
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
                 fontSize: 13,
               ),
               maxLines: 1,
@@ -427,7 +424,7 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
 
   Widget _buildSectionField() {
     final itemStyle = AppTypography.body.copyWith(
-      color: AppColors.textPrimary,
+      color: sem.textPrimary,
       fontSize: 13.5,
       fontWeight: FontWeight.w600,
     );
@@ -450,8 +447,8 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
             isExpanded: true,
             isDense: true,
             menuMaxHeight: 360,
-            dropdownColor: AppColors.surfaceRaised,
-            iconEnabledColor: AppColors.textPrimary,
+            dropdownColor: sem.surfaceCard,
+            iconEnabledColor: sem.textPrimary,
             style: itemStyle,
             selectedItemBuilder: (context) => allItems
                 .map(
@@ -507,31 +504,28 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
             height: 44,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: sem.surfaceSunken,
               borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: _vpcInputBorderRest, width: 1.5),
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.calendar_today_outlined,
                   size: 16,
-                  color: AppColors.textSecondary,
+                  color: sem.textSecondary,
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Text(
                   formatted,
                   style: AppTypography.body.copyWith(
-                    color: AppColors.textPrimary,
+                    color: sem.textPrimary,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const Spacer(),
-                const Icon(
-                  Icons.arrow_drop_down,
-                  color: AppColors.textPrimary,
-                ),
+                Icon(Icons.arrow_drop_down, color: sem.textPrimary),
               ],
             ),
           ),
@@ -543,7 +537,7 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
 
   Widget _buildBankField() {
     final itemStyle = AppTypography.body.copyWith(
-      color: AppColors.textPrimary,
+      color: sem.textPrimary,
       fontSize: 13.5,
       fontWeight: FontWeight.w600,
     );
@@ -562,13 +556,13 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
             isExpanded: true,
             isDense: true,
             menuMaxHeight: 360,
-            dropdownColor: AppColors.surfaceRaised,
-            iconEnabledColor: AppColors.textPrimary,
+            dropdownColor: sem.surfaceCard,
+            iconEnabledColor: sem.textPrimary,
             style: itemStyle,
             hint: Text(
               'Select a receiving bank',
               style: AppTypography.body.copyWith(
-                color: AppColors.textSecondary,
+                color: sem.textSecondary,
                 fontSize: 13,
               ),
               maxLines: 1,
@@ -607,8 +601,6 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
       ],
     );
   }
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -654,7 +646,8 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
                         Expanded(child: sectionWidget),
                       ],
                     ),
-                  if (widget.showCohortFilters) const SizedBox(height: AppSpacing.sm),
+                  if (widget.showCohortFilters)
+                    const SizedBox(height: AppSpacing.sm),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -695,9 +688,9 @@ class _VoucherParameterCardState extends State<VoucherParameterCard> {
         return Container(
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: sem.surfaceCard,
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.borderDefault),
+            border: Border.all(color: sem.borderSubtle),
           ),
           child: body,
         );

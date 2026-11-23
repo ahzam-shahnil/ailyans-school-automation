@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:school_automation/core/theme/app_semantic_colors.dart';
 import 'package:school_automation/core/theme/app_theme_tokens.dart';
 import 'package:school_automation/widgets/voucher/voucher.dart';
 
 void main() {
-  Widget buildTestApp(Widget child, {Size? size, bool disableAnimations = false}) {
+  Widget buildTestApp(
+    Widget child, {
+    Size? size,
+    bool disableAnimations = false,
+  }) {
     final effectiveSize = size ?? const Size(800, 600);
     return MaterialApp(
       theme: appTheme,
@@ -27,7 +32,9 @@ void main() {
   }
 
   group('VoucherImpactBanner', () {
-    testWidgets('1. normal state renders template with VoucharMas', (tester) async {
+    testWidgets('1. normal state renders template with VoucharMas', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildTestApp(
           const VoucherImpactBanner(
@@ -43,13 +50,12 @@ void main() {
       );
     });
 
-    testWidgets('2. zero state renders 0 vouchers will be created', (tester) async {
+    testWidgets('2. zero state renders 0 vouchers will be created', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildTestApp(
-          const VoucherImpactBanner(
-            state: VoucherImpactState.zero,
-            count: 0,
-          ),
+          const VoucherImpactBanner(state: VoucherImpactState.zero, count: 0),
         ),
       );
 
@@ -89,12 +95,29 @@ void main() {
 
   group('FeeHeadsAccordion', () {
     final sampleHeads = [
-      const FeeHeadItem(feeParamId: 1, name: 'Tuition Fee', amount: 1500, isChecked: true),
-      const FeeHeadItem(feeParamId: 2, name: 'Exam Fee', amount: 300, isChecked: true),
-      const FeeHeadItem(feeParamId: 3, name: 'Sports Fee', amount: 200, isChecked: false),
+      const FeeHeadItem(
+        feeParamId: 1,
+        name: 'Tuition Fee',
+        amount: 1500,
+        isChecked: true,
+      ),
+      const FeeHeadItem(
+        feeParamId: 2,
+        name: 'Exam Fee',
+        amount: 300,
+        isChecked: true,
+      ),
+      const FeeHeadItem(
+        feeParamId: 3,
+        name: 'Sports Fee',
+        amount: 200,
+        isChecked: false,
+      ),
     ];
 
-    testWidgets('5. collapsed by default showing summary header', (tester) async {
+    testWidgets('5. collapsed by default showing summary header', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildTestApp(
           FeeHeadsAccordion(
@@ -136,7 +159,9 @@ void main() {
       expect(find.text('Sports Fee'), findsOneWidget);
     });
 
-    testWidgets('7. checkbox tap calls onToggleHead with correct feeParamId', (tester) async {
+    testWidgets('7. checkbox tap calls onToggleHead with correct feeParamId', (
+      tester,
+    ) async {
       int? toggledId;
       await tester.pumpWidget(
         buildTestApp(
@@ -208,7 +233,9 @@ void main() {
       expect(retried, isTrue);
     });
 
-    testWidgets('10. noTariffMessage renders info card + Open Fee Parameters', (tester) async {
+    testWidgets('10. noTariffMessage renders info card + Open Fee Parameters', (
+      tester,
+    ) async {
       bool opened = false;
       await tester.pumpWidget(
         buildTestApp(
@@ -233,27 +260,30 @@ void main() {
       expect(opened, isTrue);
     });
 
-    testWidgets('11. Reduce-motion: expands instantly without animation errors', (tester) async {
-      await tester.pumpWidget(
-        buildTestApp(
-          FeeHeadsAccordion(
-            heads: sampleHeads,
-            isLoading: false,
-            errorMessage: null,
-            noTariffMessage: null,
-            onToggleHead: (_) {},
-            onRetry: null,
-            onOpenFeeParams: null,
+    testWidgets(
+      '11. Reduce-motion: expands instantly without animation errors',
+      (tester) async {
+        await tester.pumpWidget(
+          buildTestApp(
+            FeeHeadsAccordion(
+              heads: sampleHeads,
+              isLoading: false,
+              errorMessage: null,
+              noTariffMessage: null,
+              onToggleHead: (_) {},
+              onRetry: null,
+              onOpenFeeParams: null,
+            ),
+            disableAnimations: true,
           ),
-          disableAnimations: true,
-        ),
-      );
+        );
 
-      await tester.tap(find.text('3 fee heads · Rs 1,800 per student'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.text('Tuition Fee'), findsOneWidget);
-    });
+        await tester.tap(find.text('3 fee heads · Rs 1,800 per student'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Tuition Fee'), findsOneWidget);
+      },
+    );
   });
 
   group('VoucherActionBar', () {
@@ -291,7 +321,9 @@ void main() {
       expect(find.byType(Column), findsWidgets);
     });
 
-    testWidgets('14. Generate button enabled when onGenerate != null', (tester) async {
+    testWidgets('14. Generate button enabled when onGenerate != null', (
+      tester,
+    ) async {
       bool generated = false;
       await tester.pumpWidget(
         buildTestApp(
@@ -309,24 +341,33 @@ void main() {
       expect(generated, isTrue);
     });
 
-    testWidgets('15. Generate button with onGenerate == null shows disabled styling', (tester) async {
-      await tester.pumpWidget(
-        buildTestApp(
-          const VoucherActionBar(
-            impactState: VoucherImpactState.error,
-            count: 0,
-            errorText: 'Fix 2 fields to continue',
-            isGenerating: false,
-            onGenerate: null,
+    testWidgets(
+      '15. Generate button with onGenerate == null shows disabled styling',
+      (tester) async {
+        await tester.pumpWidget(
+          buildTestApp(
+            const VoucherActionBar(
+              impactState: VoucherImpactState.error,
+              count: 0,
+              errorText: 'Fix 2 fields to continue',
+              isGenerating: false,
+              onGenerate: null,
+            ),
           ),
-        ),
-      );
+        );
 
-      final buttonFinder = find.byType(ElevatedButton);
-      final button = tester.widget<ElevatedButton>(buttonFinder);
-      expect(button.style?.backgroundColor?.resolve({}), AppColors.surfaceSubtle);
-      expect(button.style?.foregroundColor?.resolve({}), AppColors.textMuted);
-    });
+        final buttonFinder = find.byType(ElevatedButton);
+        final button = tester.widget<ElevatedButton>(buttonFinder);
+        expect(
+          button.style?.backgroundColor?.resolve({}),
+          AppSemanticColors.light.surfaceSunken,
+        );
+        expect(
+          button.style?.foregroundColor?.resolve({}),
+          AppSemanticColors.light.textMuted,
+        );
+      },
+    );
 
     testWidgets('16. isGenerating == true shows Generating...', (tester) async {
       await tester.pumpWidget(
@@ -346,7 +387,9 @@ void main() {
   });
 
   group('VoucherResultPanel', () {
-    testWidgets('17. success renders createdCount and totalAmount', (tester) async {
+    testWidgets('17. success renders createdCount and totalAmount', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildTestApp(
           VoucherResultPanel(
@@ -387,7 +430,9 @@ void main() {
       expect(find.text('Stopped. 18 vouchers were created.'), findsOneWidget);
     });
 
-    testWidgets('19. partial renders created and not created counts', (tester) async {
+    testWidgets('19. partial renders created and not created counts', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildTestApp(
           VoucherResultPanel(
@@ -404,7 +449,10 @@ void main() {
         ),
       );
 
-      expect(find.text('18 of 42 vouchers created. 24 not created.'), findsOneWidget);
+      expect(
+        find.text('18 of 42 vouchers created. 24 not created.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('20. Share button absent when onShare == null', (tester) async {
@@ -427,7 +475,9 @@ void main() {
       expect(find.text('Share'), findsNothing);
     });
 
-    testWidgets('21. Share button present when onShare != null', (tester) async {
+    testWidgets('21. Share button present when onShare != null', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildTestApp(
           VoucherResultPanel(
@@ -447,7 +497,9 @@ void main() {
       expect(find.text('Share'), findsOneWidget);
     });
 
-    testWidgets('22. Resume button absent when onResumeRemaining == null', (tester) async {
+    testWidgets('22. Resume button absent when onResumeRemaining == null', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildTestApp(
           VoucherResultPanel(
@@ -467,7 +519,9 @@ void main() {
       expect(find.text('Resume'), findsNothing);
     });
 
-    testWidgets('23. Resume button present when onResumeRemaining != null', (tester) async {
+    testWidgets('23. Resume button present when onResumeRemaining != null', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildTestApp(
           VoucherResultPanel(
@@ -487,7 +541,9 @@ void main() {
       expect(find.text('Resume'), findsOneWidget);
     });
 
-    testWidgets('24. Print/Save buttons present in success state', (tester) async {
+    testWidgets('24. Print/Save buttons present in success state', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildTestApp(
           VoucherResultPanel(
@@ -509,7 +565,9 @@ void main() {
       expect(find.text('Generate another'), findsOneWidget);
     });
 
-    testWidgets('25. Reduce-motion: renders without animation errors', (tester) async {
+    testWidgets('25. Reduce-motion: renders without animation errors', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildTestApp(
           VoucherResultPanel(
@@ -539,10 +597,17 @@ void main() {
         sessionYears: const ['2016-2017', '2017-2018', '2018-2019'],
         sessionYearError: sessionYearError,
         billingMonth: 'October 2017',
-        billingMonths: const ['September 2017', 'October 2017', 'November 2017'],
+        billingMonths: const [
+          'September 2017',
+          'October 2017',
+          'November 2017',
+        ],
         billingMonthError: null,
         classId: 13,
-        classes: const [(id: 13, label: 'Class 10'), (id: 12, label: 'Class 9')],
+        classes: const [
+          (id: 13, label: 'Class 10'),
+          (id: 12, label: 'Class 9'),
+        ],
         classError: null,
         sectionId: null,
         sections: const [(id: 1, label: 'A'), (id: 2, label: 'B')],
@@ -566,21 +631,34 @@ void main() {
       );
     }
 
-    testWidgets('26. columnCount 1 stacks fields with increasing y positions', (tester) async {
+    testWidgets('26. columnCount 1 stacks fields with increasing y positions', (
+      tester,
+    ) async {
       await tester.pumpWidget(buildTestApp(buildParamCard(columnCount: 1)));
 
-      final sessionY = tester.getTopLeft(find.text('Session Year *', findRichText: true)).dy;
-      final billingY = tester.getTopLeft(find.text('Billing Month *', findRichText: true)).dy;
+      final sessionY = tester
+          .getTopLeft(find.text('Session Year *', findRichText: true))
+          .dy;
+      final billingY = tester
+          .getTopLeft(find.text('Billing Month *', findRichText: true))
+          .dy;
       expect(billingY, greaterThan(sessionY));
     });
 
-    testWidgets('27. columnCount 2 places Session Year and Billing Month on same row', (tester) async {
-      await tester.pumpWidget(buildTestApp(buildParamCard(columnCount: 2)));
+    testWidgets(
+      '27. columnCount 2 places Session Year and Billing Month on same row',
+      (tester) async {
+        await tester.pumpWidget(buildTestApp(buildParamCard(columnCount: 2)));
 
-      final sessionY = tester.getTopLeft(find.text('Session Year *', findRichText: true)).dy;
-      final billingY = tester.getTopLeft(find.text('Billing Month *', findRichText: true)).dy;
-      expect(billingY, equals(sessionY));
-    });
+        final sessionY = tester
+            .getTopLeft(find.text('Session Year *', findRichText: true))
+            .dy;
+        final billingY = tester
+            .getTopLeft(find.text('Billing Month *', findRichText: true))
+            .dy;
+        expect(billingY, equals(sessionY));
+      },
+    );
 
     testWidgets('28. Renders all 7 field labels', (tester) async {
       await tester.pumpWidget(buildTestApp(buildParamCard()));
@@ -588,19 +666,30 @@ void main() {
       expect(find.text('Session Year *', findRichText: true), findsOneWidget);
       expect(find.text('Billing Month *', findRichText: true), findsOneWidget);
       expect(find.text('Target Class *', findRichText: true), findsOneWidget);
-      expect(find.text('Target Section (optional)', findRichText: true), findsOneWidget);
+      expect(
+        find.text('Target Section (optional)', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text('Issue Date *', findRichText: true), findsOneWidget);
-      expect(find.text('Payment Due Date *', findRichText: true), findsOneWidget);
+      expect(
+        find.text('Payment Due Date *', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text('Receiving Bank *', findRichText: true), findsOneWidget);
     });
 
-    testWidgets('29. Error text under Session Year appears when sessionYearError != null', (tester) async {
-      await tester.pumpWidget(
-        buildTestApp(buildParamCard(sessionYearError: 'Select a session year')),
-      );
+    testWidgets(
+      '29. Error text under Session Year appears when sessionYearError != null',
+      (tester) async {
+        await tester.pumpWidget(
+          buildTestApp(
+            buildParamCard(sessionYearError: 'Select a session year'),
+          ),
+        );
 
-      expect(find.text('Select a session year'), findsOneWidget);
-    });
+        expect(find.text('Select a session year'), findsOneWidget);
+      },
+    );
 
     testWidgets('30. Tapping Bank dropdown opens menu', (tester) async {
       await tester.pumpWidget(buildTestApp(buildParamCard()));
