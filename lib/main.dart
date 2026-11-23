@@ -7,6 +7,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
 import 'core/db/database.dart';
+import 'core/providers/system_settings_provider.dart';
 import 'core/sync/supabase_client.dart';
 import 'core/sync/sync_service.dart';
 
@@ -40,6 +41,19 @@ void main() async {
   // Block on database initialization and schema migration
   await DatabaseService.instance.database;
 
+  bool initialDarkMode = false;
+  try {
+    final db = await DatabaseService.instance.database;
+    final rows = await db.rawQuery(
+      "SELECT config_value FROM app_config WHERE config_key = 'dark_mode' LIMIT 1",
+    );
+    if (rows.isNotEmpty) {
+      initialDarkMode = rows.first['config_value'] == 'true';
+    }
+  } catch (e) {
+    debugPrint('[main] Failed to read initial dark_mode: $e');
+  }
+
   if (const bool.fromEnvironment('CLOUD_SYNC_CONFIGURED', defaultValue: true)) {
     bool syncBootstrapped = false;
     SupabaseClientWrapper.init().then((ready) async {
@@ -50,5 +64,10 @@ void main() async {
     });
   }
 
-  runApp(const ProviderScope(child: AilyansApp()));
+  runApp(
+    ProviderScope(
+      overrides: [initialDarkModeProvider.overrideWithValue(initialDarkMode)],
+      child: const AilyansApp(),
+    ),
+  );
 }

@@ -326,6 +326,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
     Future<SyncPullResult> Function()? forcePullRunner,
     Future<void> Function(String)? configureNodeBlockRunner,
     Future<bool> Function()? reconfigureRunner,
+    bool initialDarkMode = false,
   }) : _forcePushRunner = forcePushRunner ?? SyncService.runForcePushAll,
        _forcePullRunner = forcePullRunner ?? SyncService.runForcePullAll,
        _configureNodeBlockRunner =
@@ -333,7 +334,12 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
            ((id) => NodeIdAllocator().configureNodeBlock(id)),
        _reconfigureRunner =
            reconfigureRunner ?? SupabaseClientWrapper.reconfigure,
-       super(const SystemSettingsState()) {
+       super(
+         SystemSettingsState(
+           config: AppConfigData(darkMode: initialDarkMode),
+           originalConfig: AppConfigData(darkMode: initialDarkMode),
+         ),
+       ) {
     _ref = ref;
   }
 
@@ -1162,10 +1168,12 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
   }
 }
 
+/// Provider for the initial dark mode value seeded before runApp.
+final initialDarkModeProvider = Provider<bool>((ref) => false);
+
 /// Provider for system settings state.
 final systemSettingsProvider =
     StateNotifierProvider<SystemSettingsNotifier, SystemSettingsState>((ref) {
-      final notifier = SystemSettingsNotifier(ref: ref);
-      notifier.loadInitialData();
-      return notifier;
+      final initialDarkMode = ref.watch(initialDarkModeProvider);
+      return SystemSettingsNotifier(ref: ref, initialDarkMode: initialDarkMode);
     });

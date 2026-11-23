@@ -37,34 +37,6 @@ class _CandidateModule {
   });
 }
 
-class _DashboardSnapshotScope extends InheritedWidget {
-  const _DashboardSnapshotScope({
-    required this.capturing,
-    required this.sem,
-    required super.child,
-  });
-
-  final bool capturing;
-  final AppSemanticColors sem;
-
-  static bool isCapturing(BuildContext context) {
-    return context
-            .dependOnInheritedWidgetOfExactType<_DashboardSnapshotScope>()
-            ?.capturing ??
-        false;
-  }
-
-  static AppSemanticColors? semOf(BuildContext context) {
-    return context
-        .dependOnInheritedWidgetOfExactType<_DashboardSnapshotScope>()
-        ?.sem;
-  }
-
-  @override
-  bool updateShouldNotify(_DashboardSnapshotScope oldWidget) =>
-      capturing != oldWidget.capturing || sem != oldWidget.sem;
-}
-
 class _StitchCardScope extends InheritedWidget {
   const _StitchCardScope({required this.hovered, required super.child});
 
@@ -90,7 +62,7 @@ class _KpiActionIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hovered = _StitchCardScope.isHovered(context);
-    final sem = _DashboardSnapshotScope.semOf(context) ?? context.sem;
+    final sem = context.sem;
     final color = isDanger
         ? sem.danger.fg
         : (hovered ? sem.brandPrimary : sem.textMuted);
@@ -170,10 +142,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   );
 
   double _splitRatio = _defaultSplitRatio;
-  bool _capturingSnapshot = false;
-
-  AppSemanticColors get _sem =>
-      _capturingSnapshot ? AppSemanticColors.light : context.sem;
 
   @override
   void initState() {
@@ -223,9 +191,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   }
 
   Future<void> _shareSnapshot() async {
-    setState(() => _capturingSnapshot = true);
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
     try {
       final boundary =
           _snapshotKey.currentContext?.findRenderObject()
@@ -281,10 +246,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       ScaffoldMessenger.maybeOf(
         context,
       )?.showSnackBar(SnackBar(content: Text('Failed to share snapshot: $e')));
-    } finally {
-      if (mounted) {
-        setState(() => _capturingSnapshot = false);
-      }
     }
   }
 
@@ -352,155 +313,112 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final metrics = metricsAsync.value;
     final isLoading = metricsAsync.isLoading && metrics == null;
 
-    return _DashboardSnapshotScope(
-      capturing: _capturingSnapshot,
-      sem: _sem,
-      child: MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-          disableAnimations: _capturingSnapshot
-              ? true
-              : MediaQuery.of(context).disableAnimations,
-        ),
-        child: CallbackShortcuts(
-          bindings: <ShortcutActivator, VoidCallback>{
-            const SingleActivator(LogicalKeyboardKey.keyN, control: true): () =>
-                context.go('/students/new'),
-            const SingleActivator(LogicalKeyboardKey.keyF, control: true): () =>
-                context.go('/fees/receipts'),
-            const SingleActivator(LogicalKeyboardKey.keyG, control: true): () =>
-                context.go('/fees/vouchers'),
-            const SingleActivator(LogicalKeyboardKey.keyA, control: true): () =>
-                context.go('/attendance'),
-            const SingleActivator(LogicalKeyboardKey.keyL, control: true): () =>
-                context.go('/fees/ledger'),
-            const SingleActivator(LogicalKeyboardKey.keyE, control: true): () =>
-                context.go('/exams/marks'),
-            const SingleActivator(LogicalKeyboardKey.f2): () =>
-                context.go('/fees/receipts'),
-            const SingleActivator(LogicalKeyboardKey.keyR, control: true):
-                _refresh,
-            const SingleActivator(LogicalKeyboardKey.keyN, meta: true): () =>
-                context.go('/students/new'),
-            const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () =>
-                context.go('/fees/receipts'),
-            const SingleActivator(LogicalKeyboardKey.keyG, meta: true): () =>
-                context.go('/fees/vouchers'),
-            const SingleActivator(LogicalKeyboardKey.keyA, meta: true): () =>
-                context.go('/attendance'),
-            const SingleActivator(LogicalKeyboardKey.keyL, meta: true): () =>
-                context.go('/fees/ledger'),
-            const SingleActivator(LogicalKeyboardKey.keyE, meta: true): () =>
-                context.go('/exams/marks'),
-            const SingleActivator(LogicalKeyboardKey.keyR, meta: true):
-                _refresh,
-          },
-          child: Focus(
-            autofocus: true,
-            child: Container(
-              color: _sem.surfaceCanvas,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final w = constraints.maxWidth;
-                  final isDesktop = w >= 1024;
-                  final isTablet = w >= 600 && w < 1024;
-                  final isMobile = w < 600;
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.keyN, control: true): () =>
+            context.go('/students/new'),
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true): () =>
+            context.go('/fees/receipts'),
+        const SingleActivator(LogicalKeyboardKey.keyG, control: true): () =>
+            context.go('/fees/vouchers'),
+        const SingleActivator(LogicalKeyboardKey.keyA, control: true): () =>
+            context.go('/attendance'),
+        const SingleActivator(LogicalKeyboardKey.keyL, control: true): () =>
+            context.go('/fees/ledger'),
+        const SingleActivator(LogicalKeyboardKey.keyE, control: true): () =>
+            context.go('/exams/marks'),
+        const SingleActivator(LogicalKeyboardKey.f2): () =>
+            context.go('/fees/receipts'),
+        const SingleActivator(LogicalKeyboardKey.keyR, control: true): _refresh,
+        const SingleActivator(LogicalKeyboardKey.keyN, meta: true): () =>
+            context.go('/students/new'),
+        const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () =>
+            context.go('/fees/receipts'),
+        const SingleActivator(LogicalKeyboardKey.keyG, meta: true): () =>
+            context.go('/fees/vouchers'),
+        const SingleActivator(LogicalKeyboardKey.keyA, meta: true): () =>
+            context.go('/attendance'),
+        const SingleActivator(LogicalKeyboardKey.keyL, meta: true): () =>
+            context.go('/fees/ledger'),
+        const SingleActivator(LogicalKeyboardKey.keyE, meta: true): () =>
+            context.go('/exams/marks'),
+        const SingleActivator(LogicalKeyboardKey.keyR, meta: true): _refresh,
+      },
+      child: Focus(
+        autofocus: true,
+        child: Container(
+          color: context.sem.surfaceCanvas,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final w = constraints.maxWidth;
+              final isDesktop = w >= 1024;
+              final isTablet = w >= 600 && w < 1024;
+              final isMobile = w < 600;
 
-                  final pagePadding = isMobile
-                      ? 12.0
-                      : (isTablet ? 16.0 : 24.0);
-                  const gutter = 12.0;
-                  const gap = SizedBox(height: gutter);
+              final pagePadding = isMobile ? 12.0 : (isTablet ? 16.0 : 24.0);
+              const gutter = 12.0;
+              const gap = SizedBox(height: gutter);
 
-                  return SingleChildScrollView(
-                    child: KeyedSubtree(
-                      key: const ValueKey('dashboard_snapshot_boundary'),
-                      child: RepaintBoundary(
-                        key: _snapshotKey,
-                        child: Theme(
-                          data: (_capturingSnapshot &&
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark)
-                              ? appTheme
-                              : Theme.of(context),
-                          child: MediaQuery(
-                            data: MediaQuery.of(context).copyWith(
-                              disableAnimations: _capturingSnapshot
-                                  ? true
-                                  : MediaQuery.of(context).disableAnimations,
-                            ),
-                            child: Builder(
-                              builder: (ctx) {
-                                final sem = _sem;
-                                return ColoredBox(
-                                  color: sem.surfaceCanvas,
-                                  child: DefaultTextStyle.merge(
-                                    style: TextStyle(color: sem.textPrimary),
-                                    child: IconTheme.merge(
-                                      data: IconThemeData(
-                                        color: sem.textSecondary,
-                                      ),
-                                      child: Padding(
-                                        padding: EdgeInsets.all(pagePadding),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          children: [
-                                            if (metricsAsync.hasError) ...[
-                                              _buildErrorBanner(
-                                                metricsAsync,
-                                                gutter,
-                                              ),
-                                              gap,
-                                            ],
-                                            _buildHeaderBar(
-                                              shellMeta,
-                                              todayFormatted,
-                                              isStacked: w < 760,
-                                            ),
-                                            gap,
-                                            _buildStitchKpiGrid(
-                                              metrics: metrics,
-                                              shellMeta: shellMeta,
-                                              isLoading: isLoading,
-                                              currencyFormatter:
-                                                  currencyFormatter,
-                                              isDesktop: isDesktop,
-                                              isTablet: isTablet,
-                                              isMobile: isMobile,
-                                            ),
-                                            gap,
-                                            _buildStitchQuickOperations(
-                                              metrics: metrics,
-                                              currencyFormatter:
-                                                  currencyFormatter,
-                                              isDesktop: isDesktop,
-                                              isTablet: isTablet,
-                                              isMobile: isMobile,
-                                            ),
-                                            gap,
-                                            _buildLowerWorkspace(
-                                              metrics: metrics,
-                                              isLoading: isLoading,
-                                              currencyFormatter:
-                                                  currencyFormatter,
-                                              isDesktop: isDesktop,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
+              return SingleChildScrollView(
+                child: KeyedSubtree(
+                  key: const ValueKey('dashboard_snapshot_boundary'),
+                  child: RepaintBoundary(
+                    key: _snapshotKey,
+                    child: ColoredBox(
+                      color: context.sem.surfaceCanvas,
+                      child: DefaultTextStyle.merge(
+                        style: TextStyle(color: context.sem.textPrimary),
+                        child: IconTheme.merge(
+                          data: IconThemeData(color: context.sem.textSecondary),
+                          child: Padding(
+                            padding: EdgeInsets.all(pagePadding),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (metricsAsync.hasError) ...[
+                                  _buildErrorBanner(metricsAsync, gutter),
+                                  gap,
+                                ],
+                                _buildHeaderBar(
+                                  shellMeta,
+                                  todayFormatted,
+                                  isStacked: w < 760,
+                                ),
+                                gap,
+                                _buildStitchKpiGrid(
+                                  metrics: metrics,
+                                  shellMeta: shellMeta,
+                                  isLoading: isLoading,
+                                  currencyFormatter: currencyFormatter,
+                                  isDesktop: isDesktop,
+                                  isTablet: isTablet,
+                                  isMobile: isMobile,
+                                ),
+                                gap,
+                                _buildStitchQuickOperations(
+                                  metrics: metrics,
+                                  currencyFormatter: currencyFormatter,
+                                  isDesktop: isDesktop,
+                                  isTablet: isTablet,
+                                  isMobile: isMobile,
+                                ),
+                                gap,
+                                _buildLowerWorkspace(
+                                  metrics: metrics,
+                                  isLoading: isLoading,
+                                  currencyFormatter: currencyFormatter,
+                                  isDesktop: isDesktop,
+                                ),
+                              ],
                             ),
                           ),
                         ),
                       ),
                     ),
-                  );
-                },
-              ),
-            ),
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -517,7 +435,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         .toList();
 
     return Container(
-      color: _sem.surfaceCanvas,
+      color: context.sem.surfaceCanvas,
       child: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.xl),
@@ -525,9 +443,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             elevation: AppElevation.flat,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.lg),
-              side: BorderSide(color: _sem.borderSubtle),
+              side: BorderSide(color: context.sem.borderSubtle),
             ),
-            color: _sem.surfaceCard,
+            color: context.sem.surfaceCard,
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.xl,
@@ -541,26 +459,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     Container(
                       padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
-                        color: _sem.warning.bg,
+                        color: context.sem.warning.bg,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.lock_outline,
                         size: 40,
-                        color: _sem.warning.fg,
+                        color: context.sem.warning.fg,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     Text(
                       'Access Restricted',
-                      style: AppTypography.h1.copyWith(color: _sem.textPrimary),
+                      style: AppTypography.h1.copyWith(
+                        color: context.sem.textPrimary,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       'Your user account (${session.user.name}) does not have permission to view the executive dashboard.',
                       textAlign: TextAlign.center,
                       style: AppTypography.body.copyWith(
-                        color: _sem.textSecondary,
+                        color: context.sem.textSecondary,
                       ),
                     ),
                     if (authorizedModules.isNotEmpty) ...[
@@ -570,7 +490,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         child: Text(
                           'Available Modules:',
                           style: AppTypography.label.copyWith(
-                            color: _sem.textPrimary,
+                            color: context.sem.textPrimary,
                           ),
                         ),
                       ),
@@ -605,15 +525,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                             : 'Return to Login',
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _sem.brandPrimary,
-                        foregroundColor: _sem.onBrand,
+                        backgroundColor: context.sem.brandPrimary,
+                        foregroundColor: context.sem.onBrand,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
                       'Contact your administrator if you need dashboard access.',
                       style: AppTypography.bodySmall.copyWith(
-                        color: _sem.textMuted,
+                        color: context.sem.textMuted,
                       ),
                     ),
                   ],
@@ -637,19 +557,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: _sem.danger.bg,
+        color: context.sem.danger.bg,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: _sem.danger.border),
+        border: Border.all(color: context.sem.danger.border),
       ),
       child: Row(
         children: [
-          Icon(Icons.warning_amber_rounded, size: 20, color: _sem.danger.fg),
+          Icon(
+            Icons.warning_amber_rounded,
+            size: 20,
+            color: context.sem.danger.fg,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'Failed to load dashboard metrics. Reconnecting to local database...',
               style: AppTypography.bodySmall.copyWith(
-                color: _sem.danger.fg,
+                color: context.sem.danger.fg,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -659,7 +583,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             child: Text(
               'Retry',
               style: AppTypography.label.copyWith(
-                color: _sem.danger.fg,
+                color: context.sem.danger.fg,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -691,7 +615,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           'PRINCIPAL CONSOLE',
           style: AppTypography.label.copyWith(
             fontSize: 10,
-            color: _sem.brandSoftText,
+            color: context.sem.brandSoftText,
             letterSpacing: 1.0,
             fontWeight: FontWeight.w800,
           ),
@@ -705,7 +629,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
-            color: _sem.textPrimary,
+            color: context.sem.textPrimary,
           ),
         ),
         const SizedBox(height: 2),
@@ -716,7 +640,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: _sem.textSecondary,
+            color: context.sem.textSecondary,
           ),
         ),
       ],
@@ -725,9 +649,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final sessionChip = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: _sem.surfaceSunken,
+        color: context.sem.surfaceSunken,
         borderRadius: BorderRadius.circular(AppRadius.full),
-        border: Border.all(color: _sem.borderSubtle),
+        border: Border.all(color: context.sem.borderSubtle),
       ),
       child: AutoSizeText(
         '[ Academic Session: $sessionYr ]',
@@ -736,7 +660,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         style: AppTypography.monospace.copyWith(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: _sem.textSecondary,
+          color: context.sem.textSecondary,
         ),
       ),
     );
@@ -763,7 +687,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           label: 'Admit New Student',
           icon: Icons.person_add_alt_1_outlined,
           onTap: () => context.go('/students/new'),
-          sem: _sem,
+          sem: context.sem,
         ),
       ],
     );
@@ -811,7 +735,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       icon: icon,
       tooltip: tooltip,
       onPressed: onPressed,
-      sem: _sem,
+      sem: context.sem,
     );
   }
 
@@ -832,7 +756,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final card1 = _buildKpiCard(
       label: 'ACTIVE ENROLLMENT',
       icon: Icons.groups_outlined,
-      accentColor: _sem.accentStudents,
+      accentColor: context.sem.accentStudents,
       value: '${metrics?.activeEnrollment ?? 0}',
       suffix: 'Students',
       subtitle:
@@ -856,7 +780,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final card2 = _buildKpiCard(
       label: "TODAY'S COLLECTION",
       icon: Icons.payments_outlined,
-      accentColor: _sem.accentFees,
+      accentColor: context.sem.accentFees,
       value: 'Rs. ${currencyFormatter.format(todayCollected)}',
       subtitle: 'Daily Register',
       isLoading: isLoading,
@@ -869,11 +793,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final card3 = _buildKpiCard(
       label: 'MONTHLY FEE COLLECTION',
       icon: Icons.account_balance_outlined,
-      accentColor: _sem.accentFees,
+      accentColor: context.sem.accentFees,
       badgeText: '${metrics?.collectionPace ?? 0}% Pace',
-      badgeBackground: _sem.success.bg,
-      badgeBorder: _sem.success.border,
-      badgeForeground: _sem.success.fg,
+      badgeBackground: context.sem.success.bg,
+      badgeBorder: context.sem.success.border,
+      badgeForeground: context.sem.success.fg,
       value: 'Rs. ${currencyFormatter.format(metrics?.monthlyCollected ?? 0)}',
       subtitle:
           (metrics?.latestBilledMonthLabel != null &&
@@ -881,7 +805,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           ? '${metrics.latestBilledMonthLabel} • Exp: Rs. ${currencyFormatter.format(metrics.monthlyExpected)}'
           : 'Exp: Rs. ${currencyFormatter.format(metrics?.monthlyExpected ?? 0)}',
       progressPercent: metrics?.collectionPace ?? 0,
-      progressBarColor: _sem.success.solid,
+      progressBarColor: context.sem.success.solid,
       isLoading: isLoading,
       isMobile: isMobile,
       onTap: () => context.go('/fees/ledger?from=/dashboard'),
@@ -892,7 +816,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final card4 = _buildKpiCard(
       label: 'PENDING VOUCHERS',
       icon: Icons.assignment_late_outlined,
-      accentColor: _sem.danger.fg,
+      accentColor: context.sem.danger.fg,
       badgeText: 'Action Req',
       value: '${metrics?.pendingVouchers ?? 0}',
       suffix: 'Defaulters',
@@ -951,7 +875,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         Icon(
                           Icons.print_outlined,
                           size: 14,
-                          color: _sem.danger.fg,
+                          color: context.sem.danger.fg,
                         ),
                         const SizedBox(width: 3),
                         Flexible(
@@ -961,7 +885,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.label.copyWith(
                               fontSize: 11,
-                              color: _sem.danger.fg,
+                              color: context.sem.danger.fg,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -986,13 +910,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final card5 = _buildKpiCard(
       label: "TODAY'S ATTENDANCE",
       icon: Icons.how_to_reg_outlined,
-      accentColor: _sem.accentAttendance,
+      accentColor: context.sem.accentAttendance,
       value: rateString,
       subtitle: '$presentCount / $totalCount Present',
       progressPercent: (metrics?.attendancePercent ?? 0.0)
           .clamp(0.0, 100.0)
           .round(),
-      progressBarColor: _sem.accentAttendance,
+      progressBarColor: context.sem.accentAttendance,
       isLoading: isLoading,
       isMobile: isMobile,
       onTap: () => context.go('/attendance'),
@@ -1003,7 +927,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final card6 = _buildKpiCard(
       label: 'ACADEMIC FACULTY',
       icon: Icons.badge_outlined,
-      accentColor: _sem.accentExams,
+      accentColor: context.sem.accentExams,
       value: '${shellMeta?.staffCount ?? 5}',
       subtitle: 'Teaching & Admin Staff',
       isLoading: isLoading,
@@ -1126,17 +1050,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     VoidCallback? onTap,
     String? tooltip,
   }) {
-    final cardBg = isDanger ? _sem.danger.bg : _sem.surfaceCard;
-    final cardBorder = isDanger ? _sem.danger.border : _sem.borderSubtle;
+    final cardBg = isDanger ? context.sem.danger.bg : context.sem.surfaceCard;
+    final cardBorder = isDanger
+        ? context.sem.danger.border
+        : context.sem.borderSubtle;
     final chipBg = isDanger
-        ? _sem.danger.border.withValues(alpha: 0.3)
-        : _sem.surfaceSunken;
-    final chipIconColor = isDanger ? _sem.danger.fg : accentColor;
+        ? context.sem.danger.border.withValues(alpha: 0.3)
+        : context.sem.surfaceSunken;
+    final chipIconColor = isDanger ? context.sem.danger.fg : accentColor;
     final valColor = isDanger
-        ? _sem.danger.fg
-        : (valueColor ?? _sem.textPrimary);
-    final lblColor = isDanger ? _sem.danger.fg : _sem.textSecondary;
-    final subColor = isDanger ? _sem.danger.fg : _sem.textMuted;
+        ? context.sem.danger.fg
+        : (valueColor ?? context.sem.textPrimary);
+    final lblColor = isDanger
+        ? context.sem.danger.fg
+        : context.sem.textSecondary;
+    final subColor = isDanger ? context.sem.danger.fg : context.sem.textMuted;
 
     return _StitchCard(
       height: isMobile ? 104 : 124,
@@ -1187,13 +1115,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       text: badgeText,
                       background:
                           badgeBackground ??
-                          (isDanger ? _sem.danger.bg : _sem.surfaceSunken),
+                          (isDanger
+                              ? context.sem.danger.bg
+                              : context.sem.surfaceSunken),
                       foreground:
                           badgeForeground ??
-                          (isDanger ? _sem.danger.fg : _sem.textSecondary),
+                          (isDanger
+                              ? context.sem.danger.fg
+                              : context.sem.textSecondary),
                       border:
                           badgeBorder ??
-                          (isDanger ? _sem.danger.border : _sem.borderSubtle),
+                          (isDanger
+                              ? context.sem.danger.border
+                              : context.sem.borderSubtle),
                     ),
                   )
                 else
@@ -1201,13 +1135,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     text: badgeText,
                     background:
                         badgeBackground ??
-                        (isDanger ? _sem.danger.bg : _sem.surfaceSunken),
+                        (isDanger
+                            ? context.sem.danger.bg
+                            : context.sem.surfaceSunken),
                     foreground:
                         badgeForeground ??
-                        (isDanger ? _sem.danger.fg : _sem.textSecondary),
+                        (isDanger
+                            ? context.sem.danger.fg
+                            : context.sem.textSecondary),
                     border:
                         badgeBorder ??
-                        (isDanger ? _sem.danger.border : _sem.borderSubtle),
+                        (isDanger
+                            ? context.sem.danger.border
+                            : context.sem.borderSubtle),
                   ),
               ],
               if (onTap != null) ...[
@@ -1246,7 +1186,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.bodySmall.copyWith(
-                      color: isDanger ? _sem.danger.fg : _sem.textSecondary,
+                      color: isDanger
+                          ? context.sem.danger.fg
+                          : context.sem.textSecondary,
                       fontWeight: FontWeight.w500,
                       fontSize: 11,
                     ),
@@ -1266,12 +1208,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       Expanded(
                         flex: progressPercent.clamp(1, 100),
                         child: Container(
-                          color: progressBarColor ?? _sem.success.solid,
+                          color: progressBarColor ?? context.sem.success.solid,
                         ),
                       ),
                     Expanded(
                       flex: (100 - progressPercent).clamp(0, 100),
-                      child: Container(color: _sem.borderSubtle),
+                      child: Container(color: context.sem.borderSubtle),
                     ),
                   ],
                 ),
@@ -1323,42 +1265,42 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         title: '+ New Admission (Ctrl+N)',
         badge: 'CTRL+N',
         icon: Icons.person_add_alt_1_outlined,
-        accentColor: _sem.accentStudents,
+        accentColor: context.sem.accentStudents,
         onTap: () => context.go('/students/new?from=/dashboard'),
       ),
       _QuickOpItem(
         title: 'Collect Fee',
         badge: 'F2',
         icon: Icons.payments_outlined,
-        accentColor: _sem.accentFees,
+        accentColor: context.sem.accentFees,
         onTap: () => context.go('/fees/receipts?from=/dashboard'),
       ),
       _QuickOpItem(
         title: 'Batch Voucher',
         badge: 'CTRL+G',
         icon: Icons.receipt_long_outlined,
-        accentColor: _sem.accentVouchers,
+        accentColor: context.sem.accentVouchers,
         onTap: () => context.go('/fees/vouchers?from=/dashboard'),
       ),
       _QuickOpItem(
         title: 'Mark Roll Call',
         badge: 'CTRL+A',
         icon: Icons.fact_check_outlined,
-        accentColor: _sem.accentAttendance,
+        accentColor: context.sem.accentAttendance,
         onTap: () => context.go('/attendance?from=/dashboard'),
       ),
       _QuickOpItem(
         title: 'Fee Ledger & Defaulters',
         badge: 'CTRL+L',
         icon: Icons.menu_book_outlined,
-        accentColor: _sem.accentFees,
+        accentColor: context.sem.accentFees,
         onTap: () => context.go('/fees/ledger?from=/dashboard'),
       ),
       _QuickOpItem(
         title: 'Enter Exam Marks',
         badge: 'CTRL+E',
         icon: Icons.edit_note_outlined,
-        accentColor: _sem.accentExams,
+        accentColor: context.sem.accentExams,
         onTap: () => context.go('/exams/marks?from=/dashboard'),
       ),
     ];
@@ -1372,15 +1314,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           Row(
             children: [
               Expanded(
-                child: _QuickOpLauncherTile(item: actions[0], sem: _sem),
+                child: _QuickOpLauncherTile(item: actions[0], sem: context.sem),
               ),
               const SizedBox(width: gap),
               Expanded(
-                child: _QuickOpLauncherTile(item: actions[1], sem: _sem),
+                child: _QuickOpLauncherTile(item: actions[1], sem: context.sem),
               ),
               const SizedBox(width: gap),
               Expanded(
-                child: _QuickOpLauncherTile(item: actions[2], sem: _sem),
+                child: _QuickOpLauncherTile(item: actions[2], sem: context.sem),
               ),
             ],
           ),
@@ -1388,15 +1330,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           Row(
             children: [
               Expanded(
-                child: _QuickOpLauncherTile(item: actions[3], sem: _sem),
+                child: _QuickOpLauncherTile(item: actions[3], sem: context.sem),
               ),
               const SizedBox(width: gap),
               Expanded(
-                child: _QuickOpLauncherTile(item: actions[4], sem: _sem),
+                child: _QuickOpLauncherTile(item: actions[4], sem: context.sem),
               ),
               const SizedBox(width: gap),
               Expanded(
-                child: _QuickOpLauncherTile(item: actions[5], sem: _sem),
+                child: _QuickOpLauncherTile(item: actions[5], sem: context.sem),
               ),
             ],
           ),
@@ -1408,11 +1350,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           Row(
             children: [
               Expanded(
-                child: _QuickOpLauncherTile(item: actions[0], sem: _sem),
+                child: _QuickOpLauncherTile(item: actions[0], sem: context.sem),
               ),
               const SizedBox(width: gap),
               Expanded(
-                child: _QuickOpLauncherTile(item: actions[1], sem: _sem),
+                child: _QuickOpLauncherTile(item: actions[1], sem: context.sem),
               ),
             ],
           ),
@@ -1420,11 +1362,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           Row(
             children: [
               Expanded(
-                child: _QuickOpLauncherTile(item: actions[2], sem: _sem),
+                child: _QuickOpLauncherTile(item: actions[2], sem: context.sem),
               ),
               const SizedBox(width: gap),
               Expanded(
-                child: _QuickOpLauncherTile(item: actions[3], sem: _sem),
+                child: _QuickOpLauncherTile(item: actions[3], sem: context.sem),
               ),
             ],
           ),
@@ -1432,11 +1374,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           Row(
             children: [
               Expanded(
-                child: _QuickOpLauncherTile(item: actions[4], sem: _sem),
+                child: _QuickOpLauncherTile(item: actions[4], sem: context.sem),
               ),
               const SizedBox(width: gap),
               Expanded(
-                child: _QuickOpLauncherTile(item: actions[5], sem: _sem),
+                child: _QuickOpLauncherTile(item: actions[5], sem: context.sem),
               ),
             ],
           ),
@@ -1446,7 +1388,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       body = Column(
         children: [
           for (int i = 0; i < actions.length; i++) ...[
-            _QuickOpLauncherTile(item: actions[i], sem: _sem),
+            _QuickOpLauncherTile(item: actions[i], sem: context.sem),
             if (i < actions.length - 1) const SizedBox(height: gap),
           ],
         ],
@@ -1455,9 +1397,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
     return Container(
       decoration: BoxDecoration(
-        color: _sem.surfaceCard,
+        color: context.sem.surfaceCard,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: _sem.borderSubtle, width: 1.0),
+        border: Border.all(color: context.sem.borderSubtle, width: 1.0),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Column(
@@ -1465,12 +1407,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         children: [
           Row(
             children: [
-              Icon(Icons.bolt_outlined, size: 16, color: _sem.textSecondary),
+              Icon(
+                Icons.bolt_outlined,
+                size: 16,
+                color: context.sem.textSecondary,
+              ),
               const SizedBox(width: 6),
               Text(
                 'QUICK OPERATIONS',
                 style: AppTypography.label.copyWith(
-                  color: _sem.textSecondary,
+                  color: context.sem.textSecondary,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.5,
                 ),
@@ -1608,8 +1554,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             children: [
               TableRow(
                 decoration: BoxDecoration(
-                  color: _sem.surfaceSunken,
-                  border: Border(bottom: BorderSide(color: _sem.borderSubtle)),
+                  color: context.sem.surfaceSunken,
+                  border: Border(
+                    bottom: BorderSide(color: context.sem.borderSubtle),
+                  ),
                 ),
                 children: [
                   _buildTableHeaderCell(
@@ -1651,7 +1599,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       _formatDate(payments[i].submissionDate),
                       style: AppTypography.monospace.copyWith(
                         fontSize: 12,
-                        color: _sem.textSecondary,
+                        color: context.sem.textSecondary,
                         fontFeatures: const [ui.FontFeature.tabularFigures()],
                       ),
                     ),
@@ -1659,7 +1607,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       '#${payments[i].stuRegId}',
                       style: AppTypography.monospace.copyWith(
                         fontSize: 12,
-                        color: _sem.brandPrimary,
+                        color: context.sem.brandPrimary,
                         fontWeight: FontWeight.w600,
                         fontFeatures: const [ui.FontFeature.tabularFigures()],
                       ),
@@ -1672,7 +1620,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       style: AppTypography.body.copyWith(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: _sem.textPrimary,
+                        color: context.sem.textPrimary,
                       ),
                       onTap: () => context.go('/students?from=/dashboard'),
                       tooltip: payments[i].studentName,
@@ -1682,7 +1630,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       textAlign: TextAlign.right,
                       style: AppTypography.monospace.copyWith(
                         fontSize: 12,
-                        color: _sem.textPrimary,
+                        color: context.sem.textPrimary,
                         fontWeight: FontWeight.w600,
                         fontFeatures: const [ui.FontFeature.tabularFigures()],
                       ),
@@ -1691,7 +1639,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       payments[i].voucherNo,
                       style: AppTypography.monospace.copyWith(
                         fontSize: 12,
-                        color: _sem.textMuted,
+                        color: context.sem.textMuted,
                         fontFeatures: const [ui.FontFeature.tabularFigures()],
                       ),
                       onTap: () => context.go('/fees/ledger?from=/dashboard'),
@@ -1721,13 +1669,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         trailing: TextButton(
           style: TextButton.styleFrom(
             textStyle: AppTypography.label,
-            foregroundColor: _sem.brandPrimary,
+            foregroundColor: context.sem.brandPrimary,
           ),
           onPressed: () => context.go('/fees/receipts?from=dashboard'),
           child: Text(
             'View All Payments →',
             style: AppTypography.label.copyWith(
-              color: _sem.brandPrimary,
+              color: context.sem.brandPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -1776,8 +1724,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             children: [
               TableRow(
                 decoration: BoxDecoration(
-                  color: _sem.surfaceSunken,
-                  border: Border(bottom: BorderSide(color: _sem.borderSubtle)),
+                  color: context.sem.surfaceSunken,
+                  border: Border(
+                    bottom: BorderSide(color: context.sem.borderSubtle),
+                  ),
                 ),
                 children: [
                   _buildTableHeaderCell(
@@ -1817,7 +1767,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       style: AppTypography.body.copyWith(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: _sem.textPrimary,
+                        color: context.sem.textPrimary,
                       ),
                       onTap: () => context.go('/students?from=/dashboard'),
                       tooltip: classes[i].className,
@@ -1827,7 +1777,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       textAlign: TextAlign.right,
                       style: AppTypography.monospace.copyWith(
                         fontSize: 12,
-                        color: _sem.textSecondary,
+                        color: context.sem.textSecondary,
                         fontFeatures: const [ui.FontFeature.tabularFigures()],
                       ),
                     ),
@@ -1837,8 +1787,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       style: AppTypography.monospace.copyWith(
                         fontSize: 12,
                         color: classes[i].unpaid > 0
-                            ? _sem.danger.fg
-                            : _sem.textSecondary,
+                            ? context.sem.danger.fg
+                            : context.sem.textSecondary,
                         fontWeight: FontWeight.w600,
                         fontFeatures: const [ui.FontFeature.tabularFigures()],
                       ),
@@ -1857,9 +1807,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                 horizontal: 6,
                               ),
                               decoration: BoxDecoration(
-                                color: _sem.danger.bg,
+                                color: context.sem.danger.bg,
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: _sem.danger.border),
+                                border: Border.all(
+                                  color: context.sem.danger.border,
+                                ),
                               ),
                               child: Center(
                                 widthFactor: 1.0,
@@ -1868,7 +1820,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                   style: AppTypography.monospace.copyWith(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    color: _sem.danger.fg,
+                                    color: context.sem.danger.fg,
                                     fontFeatures: const [
                                       ui.FontFeature.tabularFigures(),
                                     ],
@@ -1883,7 +1835,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       textAlign: TextAlign.right,
                       style: AppTypography.monospace.copyWith(
                         fontSize: 12,
-                        color: _sem.textPrimary,
+                        color: context.sem.textPrimary,
                         fontWeight: FontWeight.w600,
                         fontFeatures: const [ui.FontFeature.tabularFigures()],
                       ),
@@ -1914,17 +1866,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       content: body,
       footer: _buildFeedFooter(
         'Total Overdue: Rs. ${currencyFormatter.format(metrics?.outstandingAmount ?? 0)}',
-        leadColor: _sem.danger.fg,
+        leadColor: context.sem.danger.fg,
         trailing: TextButton(
           style: TextButton.styleFrom(
             textStyle: AppTypography.label,
-            foregroundColor: _sem.brandPrimary,
+            foregroundColor: context.sem.brandPrimary,
           ),
           onPressed: () => context.go('/students'),
           child: Text(
             'Class Rosters →',
             style: AppTypography.label.copyWith(
-              color: _sem.brandPrimary,
+              color: context.sem.brandPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -1947,7 +1899,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             key: ValueKey('cell_${rowIndex}_$i'),
             rowIndex: rowIndex,
             hoveredRow: hoveredRow,
-            sem: _sem,
+            sem: context.sem,
             alignment: (alignments != null && i < alignments.length)
                 ? alignments[i]
                 : Alignment.centerLeft,
@@ -1975,15 +1927,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           Container(
             height: 40,
             decoration: BoxDecoration(
-              color: _sem.surfaceCard,
+              color: context.sem.surfaceCard,
               border: Border(
-                bottom: BorderSide(color: _sem.borderSubtle, width: 1.0),
+                bottom: BorderSide(color: context.sem.borderSubtle, width: 1.0),
               ),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
               children: [
-                Icon(icon, size: 18, color: _sem.textSecondary),
+                Icon(icon, size: 18, color: context.sem.textSecondary),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Align(
@@ -1994,7 +1946,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         title,
                         maxLines: 1,
                         style: AppTypography.h3.copyWith(
-                          color: _sem.textPrimary,
+                          color: context.sem.textPrimary,
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.2,
@@ -2025,7 +1977,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                             actionLabel,
                             maxLines: 1,
                             style: AppTypography.label.copyWith(
-                              color: _sem.brandPrimary,
+                              color: context.sem.brandPrimary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -2038,7 +1990,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             ),
           ),
           if (fillHeight) Expanded(child: content) else content,
-          Divider(height: 1, color: _sem.borderSubtle),
+          Divider(height: 1, color: context.sem.borderSubtle),
           footer,
         ],
       ),
@@ -2061,7 +2013,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           Text(
             lead,
             style: AppTypography.bodySmall.copyWith(
-              color: leadColor ?? _sem.textMuted,
+              color: leadColor ?? context.sem.textMuted,
               fontWeight: leadColor != null ? FontWeight.w600 : FontWeight.w400,
             ),
           ),
@@ -2078,12 +2030,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 40, color: _sem.textMuted),
+          Icon(icon, size: 40, color: context.sem.textMuted),
           const SizedBox(height: AppSpacing.sm),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: AppTypography.bodySmall.copyWith(color: _sem.textMuted),
+            style: AppTypography.bodySmall.copyWith(
+              color: context.sem.textMuted,
+            ),
           ),
         ],
       ),
@@ -2138,7 +2092,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           overflow: TextOverflow.ellipsis,
           style: AppTypography.label.copyWith(
             fontSize: 11,
-            color: _sem.textSecondary,
+            color: context.sem.textSecondary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -2208,7 +2162,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             width: width,
             height: height,
             decoration: BoxDecoration(
-              color: _sem.surfaceSunken,
+              color: context.sem.surfaceSunken,
               borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
           ),
@@ -2264,9 +2218,7 @@ class _QuickOpLauncherTileState extends State<_QuickOpLauncherTile> {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion =
-        MediaQuery.of(context).disableAnimations ||
-        _DashboardSnapshotScope.isCapturing(context);
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
     final bg = _hovered ? widget.sem.surfaceSunken : widget.sem.surfaceCard;
     final border = _focused
         ? widget.sem.focusRing
@@ -2382,9 +2334,7 @@ class _GhostIconButtonState extends State<_GhostIconButton> {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion =
-        MediaQuery.of(context).disableAnimations ||
-        _DashboardSnapshotScope.isCapturing(context);
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
     final bg = _hovered ? widget.sem.surfaceSunken : Colors.transparent;
     final border = _focused ? widget.sem.focusRing : widget.sem.borderSubtle;
 
@@ -2453,9 +2403,7 @@ class _PrimaryActionButtonState extends State<_PrimaryActionButton> {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion =
-        MediaQuery.of(context).disableAnimations ||
-        _DashboardSnapshotScope.isCapturing(context);
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
     final bg = _pressed
         ? widget.sem.brandPrimaryPressed
         : (_hovered ? widget.sem.brandPrimaryHover : widget.sem.brandPrimary);
@@ -2540,10 +2488,8 @@ class _StitchCardState extends State<_StitchCard> {
 
   @override
   Widget build(BuildContext context) {
-    final sem = _DashboardSnapshotScope.semOf(context) ?? context.sem;
-    final reduceMotion =
-        MediaQuery.of(context).disableAnimations ||
-        _DashboardSnapshotScope.isCapturing(context);
+    final sem = context.sem;
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
 
     final bg =
         widget.backgroundColor ??
@@ -2620,7 +2566,7 @@ class _SurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sem = _DashboardSnapshotScope.semOf(context) ?? context.sem;
+    final sem = context.sem;
 
     return Container(
       decoration: BoxDecoration(
@@ -2649,7 +2595,7 @@ class _SplitHandleState extends State<_SplitHandle> {
 
   @override
   Widget build(BuildContext context) {
-    final sem = _DashboardSnapshotScope.semOf(context) ?? context.sem;
+    final sem = context.sem;
     final active = _hovered || _dragging;
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     return MouseRegion(
@@ -2701,9 +2647,7 @@ class _DashboardTableCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion =
-        MediaQuery.of(context).disableAnimations ||
-        _DashboardSnapshotScope.isCapturing(context);
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
 
     return MouseRegion(
       onEnter: (_) => hoveredRow.value = rowIndex,
