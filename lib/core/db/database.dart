@@ -47,6 +47,10 @@ class DatabaseService {
     _database = db;
   }
 
+  /// Overrides the resolved Documents/ directory in unit tests.
+  @visibleForTesting
+  String? documentsPathOverride;
+
   Future<Database> _initDatabase() async {
     if (Platform.isAndroid || Platform.isIOS) {
       // Native sqflite (Java/Kotlin plugin). No sqfliteFfiInit needed.
@@ -62,8 +66,7 @@ class DatabaseService {
     // G-10 Shot 3: detect whether this is the first open of the tenant
     // database, before any bootstrap asset is copied to the path.
     final dbFile = File(dbPath);
-    final databaseWasNew =
-        !await dbFile.exists() || await dbFile.length() == 0;
+    final databaseWasNew = !await dbFile.exists() || await dbFile.length() == 0;
 
     // Phase G-9.7a: fresh installs bootstrap from the bundled sanitized
     // production snapshot (assets/db/seed_school_database.db) instead of the
@@ -171,6 +174,9 @@ class DatabaseService {
   /// - macOS & Linux: ~/Documents
   /// - Windows: %USERPROFILE%\Documents
   Future<String> _getDocumentsPath() async {
+    if (documentsPathOverride != null && documentsPathOverride!.isNotEmpty) {
+      return documentsPathOverride!;
+    }
     if (Platform.isAndroid || Platform.isIOS) {
       final docsDir = await getApplicationDocumentsDirectory();
       return docsDir.path;
@@ -195,79 +201,122 @@ class DatabaseService {
 
   /// Resolves the active tenant id used for the tenant-aware database file.
   ///
-  /// G-10 Shot 2: reads the tenant persisted by `TenantNotifier` (key
-  /// [tenantKey]). Legacy single-tenant installs (Documents/Ailyans/
-  /// school_database.db with no tenant configured) are migrated once to
-  /// ByteWave/school_default.db and the tenant is pinned to 'default', so
-  /// existing installs keep their data without ever seeing the setup wizard.
+  /// J-6: delegates to [TenantStorage.resolveActiveTenantId] as the single
+  /// source of truth (Ailyans edition -> `'ailyans'`, clean -> `'default'` or
+  /// the configured tenant id). Preserves one-time legacy `Ailyans/
+  /// school_database.db` migration when no tenant has been configured yet.
   Future<String> _resolveTenantId() async {
-    const fallback = 'default';
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(tenantKey);
-      if (raw != null) {
-        final json = jsonDecode(raw);
-        final id = json is Map<String, dynamic> ? json['id'] : null;
-        if (id is String && id.isNotEmpty) {
-          TenantStorage.setCachedTenantId(id);
-          return id;
-        }
-      }
-
-      // No tenant configured: check for a legacy Ailyans install to migrate.
-      final documentsPath = await _getDocumentsPath();
-      final legacyDb = File(
-        p.join(documentsPath, 'Ailyans', 'school_database.db'),
-      );
-      if (!await legacyDb.exists()) return fallback;
-
-      // Legacy install: copy the database (and WAL sidecars, if any) into
-      // the tenant-aware ByteWave directory as school_default.db, then pin
-      // the tenant so the first-launch gate skips the setup wizard.
-      final byteWaveDir = Directory(p.join(documentsPath, 'ByteWave'));
-      if (!await byteWaveDir.exists()) {
-        await byteWaveDir.create(recursive: true);
-      }
-      final migratedDb = File(p.join(byteWaveDir.path, 'school_default.db'));
-      if (!await migratedDb.exists()) {
-        await legacyDb.copy(migratedDb.path);
-        for (final suffix in ['-wal', '-shm']) {
-          final sidecar = File('${legacyDb.path}$suffix');
-          if (await sidecar.exists()) {
-            await sidecar.copy('${migratedDb.path}$suffix');
+      if (raw == null) {
+        // No tenant configured yet: check for a legacy Ailyans install to migrate.
+        final documentsPath = await _getDocumentsPath();
+        final legacyDb = File(
+          p.join(documentsPath, 'Ailyans', 'school_database.db'),
+        );
+        if (await legacyDb.exists()) {
+          final migratedTenantId = BuildConfig.isAilyansEdition
+              ? 'ailyans'
+              : 'default';
+          final byteWaveDir = Directory(p.join(documentsPath, 'ByteWave'));
+          if (!await byteWaveDir.exists()) {
+            await byteWaveDir.create(recursive: true);
           }
+          final migratedDb = File(
+            p.join(
+              byteWaveDir.path,
+              TenantStorage.dbFileName(migratedTenantId),
+            ),
+          );
+          if (!await migratedDb.exists()) {
+            await legacyDb.copy(migratedDb.path);
+            for (final suffix in ['-wal', '-shm']) {
+              final sidecar = File('${legacyDb.path}$suffix');
+              if (await sidecar.exists()) {
+                await sidecar.copy('${migratedDb.path}$suffix');
+              }
+            }
+            debugPrint(
+              'Migrated legacy Ailyans database to ${migratedDb.path}',
+            );
+          }
+          await prefs.setString(
+            tenantKey,
+            jsonEncode({
+              'id': migratedTenantId,
+              'schoolName': '',
+              'adminName': '',
+              'adminContact': '',
+              'createdAt': DateTime.now().toIso8601String(),
+            }),
+          );
+          TenantStorage.setCachedTenantId(migratedTenantId);
+          return migratedTenantId;
         }
-        debugPrint('Migrated legacy Ailyans database to ${migratedDb.path}');
       }
-      await prefs.setString(
-        tenantKey,
-        jsonEncode({
-          'id': 'default',
-          'schoolName': '',
-          'adminName': '',
-          'adminContact': '',
-          'createdAt': DateTime.now().toIso8601String(),
-        }),
-      );
-      TenantStorage.setCachedTenantId('default');
-      return 'default';
     } catch (_) {
       // SharedPreferences unavailable (tests) or migration failure: fall
-      // back to the single-tenant default database.
-      return fallback;
+      // through to TenantStorage.resolveActiveTenantId().
     }
+    final resolved = await TenantStorage.resolveActiveTenantId();
+    TenantStorage.setCachedTenantId(resolved);
+    return resolved;
   }
 
-  /// G-10 Shot 2: tenant-aware database path resolution.
-  /// - Tenant configured: <Documents>/ByteWave/school_<tenantId>.db
-  /// - Legacy install: migrated to <Documents>/ByteWave/school_default.db
-  /// - Fresh install: <Documents>/ByteWave/school_default.db
+  /// G-10 Shot 2 / J-6: tenant-aware database path resolution.
+  /// - Ailyans edition: `<Documents>/ByteWave/school_ailyans.db` (one-time
+  ///   renames legacy `school_default.db` -> `school_ailyans.db` if present
+  ///   and target is absent).
+  /// - Clean edition: `<Documents>/ByteWave/school_<tenantId>.db` (`default`
+  ///   fresh, `<slug>_<ts>` after onboarding).
   Future<String> _getDatabasePath() async {
     final documentsPath = await _getDocumentsPath();
     final dir = Directory(p.join(documentsPath, 'ByteWave'));
     if (!await dir.exists()) await dir.create(recursive: true);
     final tenantId = await _resolveTenantId();
-    return p.join(dir.path, 'school_$tenantId.db');
+    final targetPath = p.join(dir.path, TenantStorage.dbFileName(tenantId));
+
+    if (BuildConfig.isAilyansEdition) {
+      final legacyDefaultPath = p.join(dir.path, 'school_default.db');
+      final legacyDefaultFile = File(legacyDefaultPath);
+      final targetFile = File(targetPath);
+      if (await legacyDefaultFile.exists() && !await targetFile.exists()) {
+        await legacyDefaultFile.rename(targetPath);
+        for (final suffix in const ['-wal', '-shm']) {
+          final sidecar = File('$legacyDefaultPath$suffix');
+          if (await sidecar.exists()) {
+            await sidecar.rename('$targetPath$suffix');
+          }
+        }
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          final raw = prefs.getString(tenantKey);
+          Map<String, dynamic> payload = {
+            'id': 'ailyans',
+            'schoolName': '',
+            'adminName': '',
+            'adminContact': '',
+            'createdAt': DateTime.now().toIso8601String(),
+          };
+          if (raw != null && raw.trim().startsWith('{')) {
+            final decoded = jsonDecode(raw);
+            if (decoded is Map<String, dynamic>) {
+              payload = Map<String, dynamic>.from(decoded)..['id'] = 'ailyans';
+            }
+          }
+          await prefs.setString(tenantKey, jsonEncode(payload));
+        } catch (_) {
+          // SharedPreferences unavailable in isolated tests.
+        }
+        TenantStorage.setCachedTenantId('ailyans');
+        debugPrint(
+          'Renamed legacy Ailyans DB $legacyDefaultPath -> $targetPath',
+        );
+      }
+    }
+
+    return targetPath;
   }
 
   /// G-10 Shot 3: provisions the setup-wizard admin account into the open
@@ -303,16 +352,13 @@ class DatabaseService {
         final existingId = (existing.first['ID'] as num).toInt();
         await db.update(
           'Users',
-          {
-            'Pwd': pwdHash,
-            'Desig': 'Principal',
-            'UserLvl': 1,
-            'IsActive': 1,
-          },
+          {'Pwd': pwdHash, 'Desig': 'Principal', 'UserLvl': 1, 'IsActive': 1},
           where: 'ID = ?',
           whereArgs: [existingId],
         );
-        debugPrint('Updated existing setup admin user: $username (ID $existingId)');
+        debugPrint(
+          'Updated existing setup admin user: $username (ID $existingId)',
+        );
         return;
       }
 

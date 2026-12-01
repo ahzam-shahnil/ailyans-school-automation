@@ -20,17 +20,33 @@ class TenantStorage {
     _cachedTenantId = null;
   }
 
+  /// Strips any leading `school_` prefix(es) from a tenant ID so `dbFileName`
+  /// never produces a doubled `school_school_*.db` filename.
+  static String stripLeadingSchoolPrefix(String raw) {
+    final stripped = raw.replaceFirst(RegExp(r'^(school_)+'), '');
+    if (stripped.isNotEmpty) return stripped;
+    return BuildConfig.isAilyansEdition ? 'ailyans' : 'default';
+  }
+
+  /// Canonical on-disk database filename for [tenantId] (`school_<tenant>.db`).
+  static String dbFileName(String tenantId) {
+    final clean = stripLeadingSchoolPrefix(sanitizeTenantId(tenantId));
+    return 'school_$clean.db';
+  }
+
   /// Sets or updates the in-memory cached tenant ID.
   static void setCachedTenantId(String? tenantId) {
+    if (BuildConfig.isAilyansEdition) {
+      _cachedTenantId = 'ailyans';
+      return;
+    }
     if (tenantId == null || tenantId.trim().isEmpty) {
       _cachedTenantId = null;
     } else {
-      final clean = sanitizeTenantId(tenantId);
-      if (BuildConfig.isAilyansEdition && clean == 'default') {
-        _cachedTenantId = null;
-      } else {
-        _cachedTenantId = clean;
-      }
+      // Clean edition keeps the tenant ID verbatim (only sanitized). Prefix
+      // stripping is a database-filename concern, handled by [dbFileName],
+      // so tenant-scoped media directories keep their existing layout.
+      _cachedTenantId = sanitizeTenantId(tenantId);
     }
   }
 
@@ -51,7 +67,17 @@ class TenantStorage {
   /// Resolves the active tenant ID using the same source as DatabaseService:
   /// SharedPreferences key `bytewave_tenant`, sanitized to safe directory characters,
   /// falling back to 'ailyans' if [BuildConfig.isAilyansEdition] else 'default'.
-  static Future<String> resolveActiveTenantId({String? overrideTenantId}) async {
+  ///
+  /// On [BuildConfig.isAilyansEdition], ALWAYS resolves `'ailyans'` regardless
+  /// of any stored `bytewave_tenant` value (ignores `'default'` and any
+  /// generated `'school_<slug>_<ts>'` ID; only `'ailyans'` is honored).
+  static Future<String> resolveActiveTenantId({
+    String? overrideTenantId,
+  }) async {
+    if (BuildConfig.isAilyansEdition) {
+      _cachedTenantId = 'ailyans';
+      return 'ailyans';
+    }
     if (overrideTenantId != null && overrideTenantId.isNotEmpty) {
       return sanitizeTenantId(overrideTenantId);
     }
@@ -64,42 +90,40 @@ class TenantStorage {
           final id = decoded is Map<String, dynamic> ? decoded['id'] : null;
           if (id is String && id.isNotEmpty) {
             final clean = sanitizeTenantId(id);
-            if (!(BuildConfig.isAilyansEdition && clean == 'default')) {
-              _cachedTenantId = clean;
-              return clean;
-            }
-          }
-        } else {
-          final clean = sanitizeTenantId(raw);
-          if (!(BuildConfig.isAilyansEdition && clean == 'default')) {
             _cachedTenantId = clean;
             return clean;
           }
+        } else {
+          final clean = sanitizeTenantId(raw);
+          _cachedTenantId = clean;
+          return clean;
         }
       }
     } catch (_) {}
-    return BuildConfig.isAilyansEdition ? 'ailyans' : 'default';
+    return 'default';
   }
 
   /// Synchronous fallback when SharedPreferences is unavailable or async cannot be awaited.
   static String resolveActiveTenantIdSync({String? overrideTenantId}) {
+    if (BuildConfig.isAilyansEdition) {
+      return 'ailyans';
+    }
     if (overrideTenantId != null && overrideTenantId.isNotEmpty) {
       return sanitizeTenantId(overrideTenantId);
     }
     if (_cachedTenantId != null && _cachedTenantId!.isNotEmpty) {
-      if (BuildConfig.isAilyansEdition && _cachedTenantId == 'default') {
-        return 'ailyans';
-      }
       return _cachedTenantId!;
     }
-    return BuildConfig.isAilyansEdition ? 'ailyans' : 'default';
+    return 'default';
   }
 
   /// Locates the portable Documents/ directory across platforms:
   /// - Windows: %USERPROFILE%\Documents
   /// - macOS & Linux: ~/Documents
   /// - Android & iOS (or fallback): <appDocumentsDir>
-  static Future<String> getDocumentsPath({String? overrideDocumentsPath}) async {
+  static Future<String> getDocumentsPath({
+    String? overrideDocumentsPath,
+  }) async {
     if (overrideDocumentsPath != null && overrideDocumentsPath.isNotEmpty) {
       return overrideDocumentsPath;
     }
@@ -192,14 +216,14 @@ class TenantStorage {
   }
 
   /// Resolves database basename for status bars and login screens.
-  /// If Ailyans: 'SDB_Ailyans.db'.
+  /// If Ailyans: 'school_ailyans.db'.
   /// If clean tenant: 'school_<tenantId>.db'.
   static String resolveDbBaseName([dynamic metadataOrName]) {
     if (isAilyansBrand(metadataOrName)) {
-      return 'SDB_Ailyans.db';
+      return 'school_ailyans.db';
     }
     final tenantId = resolveActiveTenantIdSync();
-    return 'school_$tenantId.db';
+    return dbFileName(tenantId);
   }
 
   /// Resolves full school name.

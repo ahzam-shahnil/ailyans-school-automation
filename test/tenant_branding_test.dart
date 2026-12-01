@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,9 +54,7 @@ void main() {
         shellMetadataProvider.overrideWith((ref) => Future.value(metadata)),
         sidebarExpandedProvider.overrideWith((ref) => true),
       ],
-      child: MaterialApp.router(
-        routerConfig: router,
-      ),
+      child: MaterialApp.router(routerConfig: router),
     );
   }
 
@@ -65,18 +64,9 @@ void main() {
         TenantStorage.isAilyansBrand("Ailyans's Higher Secondary School"),
         isTrue,
       );
-      expect(
-        TenantStorage.isAilyansBrand("Ailyan School"),
-        isTrue,
-      );
-      expect(
-        TenantStorage.isAilyansBrand("The Crescent Academy"),
-        isFalse,
-      );
-      expect(
-        TenantStorage.isAilyansBrand(null),
-        isFalse,
-      );
+      expect(TenantStorage.isAilyansBrand("Ailyan School"), isTrue);
+      expect(TenantStorage.isAilyansBrand("The Crescent Academy"), isFalse);
+      expect(TenantStorage.isAilyansBrand(null), isFalse);
     });
 
     test('Short brand resolution', () {
@@ -91,28 +81,16 @@ void main() {
         ),
         'Ailyans HSS',
       );
-      expect(
-        TenantStorage.resolveShortBrand("The Crescent Academy"),
-        'The',
-      );
-      expect(
-        TenantStorage.resolveShortBrand("Crescent Academy"),
-        'Crescent',
-      );
-      expect(
-        TenantStorage.resolveShortBrand(""),
-        'ByteWave',
-      );
-      expect(
-        TenantStorage.resolveShortBrand(null),
-        'ByteWave',
-      );
+      expect(TenantStorage.resolveShortBrand("The Crescent Academy"), 'The');
+      expect(TenantStorage.resolveShortBrand("Crescent Academy"), 'Crescent');
+      expect(TenantStorage.resolveShortBrand(""), 'ByteWave');
+      expect(TenantStorage.resolveShortBrand(null), 'ByteWave');
     });
 
     test('DB basename resolution', () {
       expect(
         TenantStorage.resolveDbBaseName("Ailyans's Higher Secondary School"),
-        'SDB_Ailyans.db',
+        'school_ailyans.db',
       );
       expect(
         TenantStorage.resolveDbBaseName("The Crescent Academy"),
@@ -125,10 +103,7 @@ void main() {
         TenantStorage.resolveSchoolName("The Crescent Academy"),
         'The Crescent Academy',
       );
-      expect(
-        TenantStorage.resolveSchoolName(null),
-        'ByteWave School',
-      );
+      expect(TenantStorage.resolveSchoolName(null), 'ByteWave School');
       expect(
         TenantStorage.resolveSchoolName(
           const ShellMetadata(
@@ -203,47 +178,51 @@ void main() {
       },
     );
 
-    test('Clean tenant PDF generators do not leak Ailyan or Mianwali', () async {
-      // 1. Defaulter list generator footer test
-      final summary = DefaulterListFilterSummary(
-        sessionYr: '2026-2027',
-        totalDefaulters: 0,
-        uniqueStudents: 0,
-        totalOutstanding: 0,
-        reportMonth: 'November 2026',
-        generatedAt: DateTime(2026, 11, 21),
-      );
-      final defaulterBytes = await DefaulterListPdfGenerator.generate(
-        groups: const [],
-        summary: summary,
-        branchName: 'The Crescent Academy',
-        branchAddress: 'Gulberg III, Lahore',
-      );
-      final defaulterString = latin1.decode(defaulterBytes, allowInvalid: true);
-      expect(defaulterString.contains('Ailyan'), isFalse);
-      expect(defaulterString.contains('Mianwali'), isFalse);
+    test(
+      'Clean tenant PDF generators do not leak Ailyan or Mianwali',
+      () async {
+        // 1. Defaulter list generator footer test
+        final summary = DefaulterListFilterSummary(
+          sessionYr: '2026-2027',
+          totalDefaulters: 0,
+          uniqueStudents: 0,
+          totalOutstanding: 0,
+          reportMonth: 'November 2026',
+          generatedAt: DateTime(2026, 11, 21),
+        );
+        final defaulterBytes = await DefaulterListPdfGenerator.generate(
+          groups: const [],
+          summary: summary,
+          branchName: 'The Crescent Academy',
+          branchAddress: 'Gulberg III, Lahore',
+        );
+        final defaulterString = latin1.decode(
+          defaulterBytes,
+          allowInvalid: true,
+        );
+        expect(defaulterString.contains('Ailyan'), isFalse);
+        expect(defaulterString.contains('Mianwali'), isFalse);
 
-      // 2. Award Certificate PDF generator test
-      final awardBytes = await AwardCertificatePdfGenerator.generate(
-        examName: 'Annual Examinations 2026',
-        className: 'Class 10-A',
-        student: {'Name': 'Ali Raza', 'RollNo': 1},
-        rank: 1,
-        branchName: 'The Crescent Academy',
-        branchAddress: 'Gulberg III, Lahore',
-      );
-      final awardString = latin1.decode(awardBytes, allowInvalid: true);
-      expect(awardString.contains('Ailyan'), isFalse);
-      expect(awardString.contains('Mianwali'), isFalse);
-    });
+        // 2. Award Certificate PDF generator test
+        final awardBytes = await AwardCertificatePdfGenerator.generate(
+          examName: 'Annual Examinations 2026',
+          className: 'Class 10-A',
+          student: {'Name': 'Ali Raza', 'RollNo': 1},
+          rank: 1,
+          branchName: 'The Crescent Academy',
+          branchAddress: 'Gulberg III, Lahore',
+        );
+        final awardString = latin1.decode(awardBytes, allowInvalid: true);
+        expect(awardString.contains('Ailyan'), isFalse);
+        expect(awardString.contains('Mianwali'), isFalse);
+      },
+    );
   });
 
   group('Long-Tenant Overflow Tests (Zero Overflow Guarantee)', () {
     const longMetadata = ShellMetadata(
-      branchName:
-          'International Pioneer Grammar School of Higher Learning and Professional Studies Global Campus',
-      branchAddress:
-          'Plot 45-B, Commercial Avenue, Phase VIII, Defense Housing Authority Sector C-4, Metropolitan Area',
+      branchName: 'International Pioneer Grammar School of Higher Learning and Professional Studies Global Campus',
+      branchAddress: 'Plot 45-B, Commercial Avenue, Phase VIII, Defense Housing Authority Sector C-4, Metropolitan Area',
       branchPhone: '+92 42 111 222 333',
       branchPrincipal: 'Prof. Muhammad Shams-ul-Haq Qureshi',
       sessionYear: '2026-2027',
@@ -270,10 +249,7 @@ void main() {
           addTearDown(tester.view.resetDevicePixelRatio);
 
           await tester.pumpWidget(
-            buildTestShell(
-              metadata: longMetadata,
-              screenSize: size,
-            ),
+            buildTestShell(metadata: longMetadata, screenSize: size),
           );
           await tester.pumpAndSettle();
 

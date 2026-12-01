@@ -125,10 +125,7 @@ void main() {
         find.text("Ailyans's Higher Secondary School Mianwali"),
         findsOneWidget,
       );
-      expect(
-        find.text('ByteWave School Automation'),
-        findsOneWidget,
-      );
+      expect(find.text('ByteWave School Automation'), findsOneWidget);
 
       // Operator dropdown and populated name
       expect(find.text('Operator Account *'), findsOneWidget);
@@ -142,7 +139,7 @@ void main() {
       expect(find.text('Exit Application'), findsOneWidget);
 
       // Footer strip
-      expect(find.text('Database: SDB_Ailyans.db (Online)'), findsWidgets);
+      expect(find.text('Database: school_ailyans.db (Online)'), findsWidgets);
       expect(find.text('SQLite Local'), findsOneWidget);
     },
   );

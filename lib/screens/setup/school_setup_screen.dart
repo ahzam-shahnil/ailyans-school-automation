@@ -9,6 +9,7 @@ import '../../core/db/database.dart';
 import '../../core/providers/tenant_provider.dart';
 import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
+import '../../core/utils/tenant_storage.dart';
 
 /// G-10 Shot 3: two-step first-launch school setup wizard for the ByteWave
 /// SaaS. Step 0 collects school details; step 1 creates the admin account.
@@ -129,7 +130,7 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
         : 'School';
     final targetTenantId = isAilyans
         ? 'ailyans'
-        : 'school_${DateTime.now().millisecondsSinceEpoch}';
+        : '${DateTime.now().millisecondsSinceEpoch}';
     final firstAdmin = _existingAdmins.first;
 
     try {
@@ -140,7 +141,7 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
       // the same parent directory as DatabaseService's path resolution.
       final currentDir = File(currentDbPath).parent;
       final targetDbPath =
-          '${currentDir.path}${Platform.pathSeparator}school_$targetTenantId.db';
+          '${currentDir.path}${Platform.pathSeparator}${TenantStorage.dbFileName(targetTenantId)}';
 
       // STEP 3: rename the seeded database (with sidecars) when the paths
       // differ. Skipped when the current tenant id already matches.
@@ -225,9 +226,12 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
     // millisecond suffix keeps repeated restores from colliding on prefs.
     final slug = enteredName.isEmpty
         ? 'restored_school'
-        : enteredName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
-    final placeholderTenantId =
-        'school_${slug}_${DateTime.now().millisecondsSinceEpoch}';
+        : TenantStorage.stripLeadingSchoolPrefix(
+            TenantStorage.sanitizeTenantId(enteredName),
+          );
+    final placeholderTenantId = BuildConfig.isAilyansEdition
+        ? 'ailyans'
+        : '${slug}_${DateTime.now().millisecondsSinceEpoch}';
 
     try {
       await ref

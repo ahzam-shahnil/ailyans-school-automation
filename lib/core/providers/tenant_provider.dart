@@ -5,6 +5,7 @@ import 'package:bcrypt/bcrypt.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/build_config.dart';
 import '../db/database.dart';
 import '../utils/tenant_storage.dart';
 
@@ -107,7 +108,9 @@ class TenantNotifier extends StateNotifier<Tenant?> {
       }
       _loaded = true;
       if (raw == null) return;
-      final loadedTenant = Tenant.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      final loadedTenant = Tenant.fromJson(
+        jsonDecode(raw) as Map<String, dynamic>,
+      );
       TenantStorage.setCachedTenantId(loadedTenant.id);
       state = loadedTenant;
     } catch (_) {
@@ -141,7 +144,16 @@ class TenantNotifier extends StateNotifier<Tenant?> {
     String contactPhone = '',
     bool skipUserInsertion = false,
   }) async {
-    final tenantId = id ?? 'school_${DateTime.now().millisecondsSinceEpoch}';
+    final String tenantId;
+    if (BuildConfig.isAilyansEdition) {
+      tenantId = 'ailyans';
+    } else if (id != null && id.trim().isNotEmpty) {
+      tenantId = TenantStorage.stripLeadingSchoolPrefix(
+        TenantStorage.sanitizeTenantId(id),
+      );
+    } else {
+      tenantId = '${DateTime.now().millisecondsSinceEpoch}';
+    }
     final tenant = Tenant(
       id: tenantId,
       schoolName: schoolName,

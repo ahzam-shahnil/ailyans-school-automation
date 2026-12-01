@@ -124,7 +124,7 @@ void main() {
       expect(find.text('WZ'), findsOneWidget);
 
       // 5. Verify Status Bar elements
-      expect(find.text('DB: SDB_Ailyans.db (Online)'), findsOneWidget);
+      expect(find.text('DB: school_ailyans.db (Online)'), findsOneWidget);
       expect(find.text('? Shortcuts'), findsOneWidget);
     },
   );
