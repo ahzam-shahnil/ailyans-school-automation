@@ -51,7 +51,7 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
       if (current != meta.sessionYear) {
         ref
             .read(bulkEnrollmentProvider.notifier)
-            .setSessionYr(meta.sessionYear);
+            .syncSessionFromShell(meta.sessionYear);
       }
     });
   }
@@ -334,6 +334,22 @@ class _BulkEnrollmentScreenState extends ConsumerState<BulkEnrollmentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Reactive session sync: if shellMetadataProvider resolves after mount
+    // (cold start, System Settings save, cloud pull), adopt the active session
+    // unless the user explicitly picked one.
+    ref.listen<AsyncValue<ShellMetadata>>(shellMetadataProvider, (
+      previous,
+      next,
+    ) {
+      next.whenData((meta) {
+        if (meta.sessionYear.isNotEmpty) {
+          ref
+              .read(bulkEnrollmentProvider.notifier)
+              .syncSessionFromShell(meta.sessionYear);
+        }
+      });
+    });
+
     final state = ref.watch(bulkEnrollmentProvider);
     final classesAsync = ref.watch(classesProvider);
     final sectionsAsync = ref.watch(sectionsProvider);

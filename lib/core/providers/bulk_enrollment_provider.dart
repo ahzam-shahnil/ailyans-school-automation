@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,6 +8,11 @@ import '../../models/enrollment_row.dart';
 import '../../models/student.dart';
 import '../db/database.dart';
 import '../utils/class_biodata_pdf_generator.dart';
+import 'dashboard_metrics_provider.dart';
+import 'shell_metadata_provider.dart';
+import 'student_list_provider.dart';
+import 'student_profile_provider.dart';
+import 'voucher_generation_provider.dart';
 
 @immutable
 class BulkEnrollmentState {
@@ -17,6 +25,12 @@ class BulkEnrollmentState {
   final bool isLoading;
   final String? errorMessage;
 
+  /// Whether the active academic session has been resolved from
+  /// `app_config.default_session_yr` (or the shell metadata). Writes are
+  /// refused while this is false so a bulk enrollment can never land in the
+  /// hardcoded `'2017-2018'` fallback before the real session arrives.
+  final bool isSessionResolved;
+
   const BulkEnrollmentState({
     this.selectedClassId,
     this.selectedSecId,
@@ -26,6 +40,7 @@ class BulkEnrollmentState {
     this.isRosterLoaded = false,
     this.isLoading = false,
     this.errorMessage,
+    this.isSessionResolved = false,
   });
 
   BulkEnrollmentState copyWith({
@@ -37,6 +52,7 @@ class BulkEnrollmentState {
     bool? isRosterLoaded,
     bool? isLoading,
     String? Function()? errorMessage,
+    bool? isSessionResolved,
   }) {
     return BulkEnrollmentState(
       selectedClassId: selectedClassId != null
@@ -51,12 +67,41 @@ class BulkEnrollmentState {
       isRosterLoaded: isRosterLoaded ?? this.isRosterLoaded,
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
+      isSessionResolved: isSessionResolved ?? this.isSessionResolved,
     );
   }
 }
 
+/// True while running under `flutter test`. Mirrors the guard used by
+/// [StudentListFiltersNotifier] so provider factories do not leave pending
+/// sqflite timers in fake-async test zones.
+bool get _isFlutterTest {
+  try {
+    return Platform.environment.containsKey('FLUTTER_TEST');
+  } catch (_) {
+    return false;
+  }
+}
+
 class BulkEnrollmentNotifier extends StateNotifier<BulkEnrollmentState> {
-  BulkEnrollmentNotifier() : super(const BulkEnrollmentState());
+  BulkEnrollmentNotifier({
+    this.ref,
+    String? initialSessionYr,
+    bool? sessionResolved,
+  }) : _explicitSessionSelected = false,
+       super(
+         BulkEnrollmentState(
+           selectedSessionYr: initialSessionYr ?? '2017-2018',
+           isSessionResolved:
+               sessionResolved ?? (initialSessionYr != null || _isFlutterTest),
+         ),
+       );
+
+  final Ref? ref;
+
+  /// A session chosen by the user must never be overwritten by a late
+  /// shell-metadata/bootstrap sync.
+  bool _explicitSessionSelected;
 
   void setClassId(int? classId) {
     if (state.selectedClassId == classId) return;
@@ -79,14 +124,86 @@ class BulkEnrollmentNotifier extends StateNotifier<BulkEnrollmentState> {
     );
   }
 
+  /// User-initiated session selection. Always clears the roster and marks the
+  /// session resolved; a later shell/bootstrap sync must not override it.
   void setSessionYr(String sessionYr) {
-    if (state.selectedSessionYr == sessionYr) return;
+    _explicitSessionSelected = true;
+    if (state.selectedSessionYr == sessionYr) {
+      if (!state.isSessionResolved) {
+        state = state.copyWith(isSessionResolved: true);
+      }
+      return;
+    }
     state = state.copyWith(
       selectedSessionYr: sessionYr,
       isRosterLoaded: false,
       roster: const [],
       errorMessage: () => null,
+      isSessionResolved: true,
     );
+  }
+
+  /// Applies the active session resolved by [shellMetadataProvider] or by the
+  /// direct `app_config.default_session_yr` bootstrap. Never overrides an
+  /// explicit user selection.
+  void syncSessionFromShell(String sessionYr) {
+    if (_explicitSessionSelected) return;
+    if (sessionYr.trim().isEmpty) {
+      if (!state.isSessionResolved) {
+        state = state.copyWith(isSessionResolved: true);
+      }
+      return;
+    }
+    final changed = state.selectedSessionYr != sessionYr;
+    state = state.copyWith(
+      selectedSessionYr: sessionYr,
+      isRosterLoaded: changed ? false : null,
+      roster: changed ? const [] : null,
+      errorMessage: changed ? () => null : null,
+      isSessionResolved: true,
+    );
+  }
+
+  /// Authoritative session bootstrap straight from SQLite
+  /// (`app_config.default_session_yr`) so the screen never races
+  /// [shellMetadataProvider] and never writes into the `'2017-2018'`
+  /// constructor fallback. Skipped in `flutter test` unless [force] is set
+  /// (same rationale as [StudentListFiltersNotifier]).
+  Future<void> bootstrapSessionFromConfig({bool force = false}) async {
+    if (_explicitSessionSelected) return;
+    if (!force && _isFlutterTest) return;
+    try {
+      final db = await DatabaseService.instance.database;
+      final rows = await db.rawQuery(
+        "SELECT config_value FROM app_config "
+        "WHERE config_key = 'default_session_yr' LIMIT 1",
+      );
+      final defaultYr = rows.isEmpty
+          ? null
+          : (rows.first['config_value'] as String?)?.trim();
+      if (_explicitSessionSelected) return;
+      if (defaultYr == null || defaultYr.isEmpty) {
+        if (!state.isSessionResolved) {
+          state = state.copyWith(isSessionResolved: true);
+        }
+        return;
+      }
+      syncSessionFromShell(defaultYr);
+    } catch (_) {
+      // DB unavailable (test/first frame): leave resolution to shellMetadata.
+    }
+  }
+
+  /// Re-queries every screen/provider whose data is derived from
+  /// `Student_Class` after a bulk enrollment mutation.
+  void _invalidateEnrollmentDependents() {
+    final ref = this.ref;
+    if (ref == null) return;
+    ref.invalidate(studentProfileProvider);
+    ref.invalidate(studentListProvider);
+    ref.invalidate(voucherGenPreviewProvider);
+    ref.invalidate(shellMetadataProvider);
+    ref.invalidate(dashboardMetricsProvider);
   }
 
   Future<(bool, String)> loadRoster() async {
@@ -157,6 +274,9 @@ class BulkEnrollmentNotifier extends StateNotifier<BulkEnrollmentState> {
     if (regIdText.trim().isEmpty) {
       return (false, 'Enter Student Registration ID');
     }
+    if (!state.isSessionResolved) {
+      return (false, 'Academic session is still loading. Please try again.');
+    }
     if (state.selectedSessionYr.trim().isEmpty) {
       return (false, 'Select Session ');
     }
@@ -174,47 +294,61 @@ class BulkEnrollmentNotifier extends StateNotifier<BulkEnrollmentState> {
       return (false, 'Enter Student Class Roll No');
     }
 
+    final sessionYr = state.selectedSessionYr;
+
     try {
       final db = await DatabaseService.instance.database;
 
-      // Check if student is already enrolled in this session
-      final duplicateCheck = await db.rawQuery(
-        'SELECT 1 FROM Student_Class WHERE Stu_RegID = ? AND SessionYr = ? LIMIT 1',
-        [regId, state.selectedSessionYr],
-      );
+      String? failure;
+      // All reads+writes run on the transaction handle. Using the outer `db`
+      // inside `db.transaction` deadlocks sqflite on Android.
+      await db.transaction((txn) async {
+        // Check if student is already enrolled in this session
+        final duplicateCheck = await txn.rawQuery(
+          'SELECT 1 FROM Student_Class WHERE Stu_RegID = ? AND SessionYr = ? LIMIT 1',
+          [regId, sessionYr],
+        );
 
-      if (duplicateCheck.isNotEmpty) {
-        return (false, 'Student already added in Class Sec');
+        if (duplicateCheck.isNotEmpty) {
+          failure = 'Student already added in Class Sec';
+          return;
+        }
+
+        // Check if student exists in registration master
+        final regCheck = await txn.rawQuery(
+          'SELECT 1 FROM Stu_Reg WHERE Stu_RegID = ? LIMIT 1',
+          [regId],
+        );
+
+        if (regCheck.isEmpty) {
+          failure = 'Registration ID not found';
+          return;
+        }
+
+        // Insert enrollment
+        await txn.rawInsert(
+          '''
+          INSERT INTO Student_Class (
+            Stu_RegID, ClassID, ClassSecID, ClassRollNo, SessionYr, Present, VGen
+          ) VALUES (?, ?, ?, ?, ?, 1, 'N')
+          ''',
+          [
+            regId,
+            state.selectedClassId,
+            state.selectedSecId,
+            rollNo,
+            sessionYr,
+          ],
+        );
+      });
+
+      if (failure != null) {
+        return (false, failure!);
       }
-
-      // Check if student exists in registration master
-      final regCheck = await db.rawQuery(
-        'SELECT 1 FROM Stu_Reg WHERE Stu_RegID = ? LIMIT 1',
-        [regId],
-      );
-
-      if (regCheck.isEmpty) {
-        return (false, 'Registration ID not found');
-      }
-
-      // Insert enrollment
-      await db.rawInsert(
-        '''
-        INSERT INTO Student_Class (
-          Stu_RegID, ClassID, ClassSecID, ClassRollNo, SessionYr, Present, VGen
-        ) VALUES (?, ?, ?, ?, ?, 1, 'N')
-        ''',
-        [
-          regId,
-          state.selectedClassId,
-          state.selectedSecId,
-          rollNo,
-          state.selectedSessionYr,
-        ],
-      );
 
       // Refresh roster
       await loadRoster();
+      _invalidateEnrollmentDependents();
 
       return (true, 'Student Enrolled Successfully');
     } catch (e) {
@@ -249,6 +383,7 @@ class BulkEnrollmentNotifier extends StateNotifier<BulkEnrollmentState> {
       }).toList();
 
       state = state.copyWith(roster: updatedRoster);
+      _invalidateEnrollmentDependents();
     } catch (_) {
       // Revert / reload on error
       await loadRoster();
@@ -272,6 +407,7 @@ class BulkEnrollmentNotifier extends StateNotifier<BulkEnrollmentState> {
       );
 
       await loadRoster();
+      _invalidateEnrollmentDependents();
       return (true, '${student.fullName} Removed');
     } catch (e) {
       return (false, 'Failed to remove student: $e');
@@ -319,6 +455,7 @@ class BulkEnrollmentNotifier extends StateNotifier<BulkEnrollmentState> {
       final secName = state.roster.first.sectionName ?? 'Sec';
 
       await loadRoster();
+      _invalidateEnrollmentDependents();
 
       return (
         true,
@@ -475,5 +612,19 @@ class BulkEnrollmentNotifier extends StateNotifier<BulkEnrollmentState> {
 
 final bulkEnrollmentProvider =
     StateNotifierProvider<BulkEnrollmentNotifier, BulkEnrollmentState>((ref) {
-      return BulkEnrollmentNotifier();
+      final initialMeta = ref.read(shellMetadataProvider).valueOrNull;
+      final initialSession =
+          (initialMeta != null && initialMeta.sessionYear.isNotEmpty)
+          ? initialMeta.sessionYear
+          : null;
+      final notifier = BulkEnrollmentNotifier(
+        ref: ref,
+        initialSessionYr: initialSession,
+      );
+
+      // Reactive updates when metadata resolves after mount are wired at the
+      // screen layer to avoid holding a listener on the app-scoped notifier.
+      unawaited(notifier.bootstrapSessionFromConfig());
+
+      return notifier;
     });

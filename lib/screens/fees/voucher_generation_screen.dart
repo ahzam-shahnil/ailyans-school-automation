@@ -79,7 +79,16 @@ mixin _VoucherPalette {
 }
 
 class VoucherGenerationScreen extends ConsumerStatefulWidget {
-  const VoucherGenerationScreen({super.key});
+  const VoucherGenerationScreen({
+    super.key,
+    this.initialMode,
+    this.initialStuRegId,
+  });
+
+  /// Deep link payload from Student Profile:
+  /// `/fees/vouchers?mode=single&stuRegId=...`.
+  final String? initialMode;
+  final int? initialStuRegId;
 
   @override
   ConsumerState<VoucherGenerationScreen> createState() =>
@@ -132,7 +141,19 @@ class _VoucherGenerationScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
 
-      // 0. Shot 6j: opening the screen in batch mode defaults the cohort
+      // 0. Deep link payload from Student Profile
+      // (`/fees/vouchers?mode=single&stuRegId=...`). Apply it before the
+      // open-default logic so single mode is never flipped back to batch and
+      // the initial session sync below preserves the selected student.
+      final deepLinkMode = widget.initialMode;
+      final deepLinkStuRegId = widget.initialStuRegId;
+      if (deepLinkMode != null || deepLinkStuRegId != null) {
+        ref
+            .read(voucherGenFiltersProvider.notifier)
+            .applyDeepLink(mode: deepLinkMode, stuRegId: deepLinkStuRegId);
+      }
+
+      // 0b. Shot 6j: opening the screen in batch mode defaults the cohort
       // filter to 'All Classes' (classId == null) so every eligible student
       // across the school shows immediately. Single-student deep-links
       // (Student Profile '+ Generate Single Voucher') keep their payload.
@@ -143,7 +164,9 @@ class _VoucherGenerationScreenState
         _applyingOpenDefault = false;
       }
 
-      // 1. Session year
+      // 1. Session year — this is the *initial* sync, so it must preserve a
+      // deep-linked selectedStuRegId. A user-initiated setSessionYr still
+      // clears it.
       final metaAsync = ref.read(shellMetadataProvider);
       if (metaAsync.hasValue) {
         final meta = metaAsync.valueOrNull;
@@ -152,7 +175,7 @@ class _VoucherGenerationScreenState
           if (current != meta.sessionYear) {
             ref
                 .read(voucherGenFiltersProvider.notifier)
-                .setSessionYr(meta.sessionYear);
+                .syncSessionFromShell(meta.sessionYear);
           }
         }
       }
@@ -683,6 +706,23 @@ class _VoucherGenerationScreenState
   @override
   Widget build(BuildContext context) {
     final filters = ref.watch(voucherGenFiltersProvider);
+
+    // Reactive session sync: adopt the active session once metadata resolves
+    // after mount, without clearing a deep-linked student (initial sync
+    // semantics). A user-initiated setSessionYr still clears it.
+    ref.listen<AsyncValue<ShellMetadata>>(shellMetadataProvider, (
+      previous,
+      next,
+    ) {
+      next.whenData((meta) {
+        if (meta.sessionYear.isNotEmpty) {
+          ref
+              .read(voucherGenFiltersProvider.notifier)
+              .syncSessionFromShell(meta.sessionYear);
+        }
+      });
+    });
+
     final previewAsync = ref.watch(voucherGenPreviewProvider);
     final execState = ref.watch(voucherGenExecutionProvider);
 

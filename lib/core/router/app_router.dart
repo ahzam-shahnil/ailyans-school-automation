@@ -500,7 +500,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/fees/vouchers',
-            builder: (context, state) => const VoucherGenerationScreen(),
+            builder: (context, state) {
+              final mode = state.uri.queryParameters['mode'];
+              final stuRegId = int.tryParse(
+                state.uri.queryParameters['stuRegId'] ?? '',
+              );
+              return VoucherGenerationScreen(
+                initialMode: mode,
+                initialStuRegId: stuRegId,
+              );
+            },
           ),
           GoRoute(
             path: '/fees/receipts',

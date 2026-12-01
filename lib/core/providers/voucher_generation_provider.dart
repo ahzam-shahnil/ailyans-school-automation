@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import '../../models/voucher_preview_row.dart';
 import '../db/database.dart';
 import '../sync/sync_provider.dart';
 import '../utils/fee_head_display.dart';
+import 'shell_metadata_provider.dart';
 
 /// Default offset between issue date and due date, in days.
 /// Preserves the pre-G-7 behavior of issueDate=day 1 -> dueDate=day 10.
@@ -29,6 +31,12 @@ class VoucherGenFilters {
   final String mode;
   final int? selectedStuRegId;
 
+  /// Whether the active academic session has been resolved from
+  /// `app_config.default_session_yr` (or the shell metadata). Generation is
+  /// refused while false so vouchers can never be written into the
+  /// `'2017-2018'` constructor fallback.
+  final bool isSessionResolved;
+
   VoucherGenFilters({
     this.sessionYr = '2017-2018',
     this.billingMonth = 'October 2017',
@@ -42,6 +50,7 @@ class VoucherGenFilters {
     this.excludedFeeParamIds = const {},
     this.mode = 'batch',
     this.selectedStuRegId,
+    this.isSessionResolved = true,
   }) : issueDate = issueDate ?? DateTime(2017, 10, 1),
        dueDate = dueDate ?? DateTime(2017, 10, 10);
 
@@ -61,6 +70,7 @@ class VoucherGenFilters {
     String? mode,
     int? selectedStuRegId,
     bool clearSelectedStudent = false,
+    bool? isSessionResolved,
   }) {
     return VoucherGenFilters(
       sessionYr: sessionYr ?? this.sessionYr,
@@ -77,6 +87,7 @@ class VoucherGenFilters {
       selectedStuRegId: clearSelectedStudent
           ? null
           : (selectedStuRegId ?? this.selectedStuRegId),
+      isSessionResolved: isSessionResolved ?? this.isSessionResolved,
     );
   }
 }
@@ -224,9 +235,31 @@ String billingMonthToYyMm(String billingMonth) {
   return '1710';
 }
 
+/// True while running under `flutter test`, mirroring the guard used by the
+/// student list / bulk enrollment session bootstraps.
+bool get _isFlutterTest {
+  try {
+    return Platform.environment.containsKey('FLUTTER_TEST');
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Filter Notifier for voucher generation.
 class VoucherGenFiltersNotifier extends StateNotifier<VoucherGenFilters> {
-  VoucherGenFiltersNotifier() : super(VoucherGenFilters());
+  VoucherGenFiltersNotifier({String? initialSessionYr, bool? sessionResolved})
+    : _explicitSessionSelected = false,
+      super(
+        VoucherGenFilters(
+          sessionYr: initialSessionYr ?? '2017-2018',
+          isSessionResolved:
+              sessionResolved ?? (initialSessionYr != null || _isFlutterTest),
+        ),
+      );
+
+  /// A session chosen by the user must never be overwritten by a late
+  /// shell-metadata/bootstrap sync.
+  bool _explicitSessionSelected;
 
   void setMode(String mode) {
     if (mode != 'batch' && mode != 'single') return;
@@ -240,8 +273,73 @@ class VoucherGenFiltersNotifier extends StateNotifier<VoucherGenFilters> {
     );
   }
 
+  /// Applies `/fees/vouchers?mode=single&stuRegId=...` payload from Student
+  /// Profile. Used by [VoucherGenerationScreen] on mount.
+  void applyDeepLink({String? mode, int? stuRegId}) {
+    if (mode == 'single' || mode == 'batch') {
+      setMode(mode!);
+    }
+    if (stuRegId != null) {
+      setSelectedStuRegId(stuRegId);
+    }
+  }
+
+  /// User-initiated session change: clears the deep-linked student so the
+  /// single-voucher workspace cannot carry a student from the old session.
   void setSessionYr(String sessionYr) {
-    state = state.copyWith(sessionYr: sessionYr, clearSelectedStudent: true);
+    _explicitSessionSelected = true;
+    state = state.copyWith(
+      sessionYr: sessionYr,
+      clearSelectedStudent: true,
+      isSessionResolved: true,
+    );
+  }
+
+  /// Initial session sync from shell metadata / `app_config`. Preserves a
+  /// deep-linked [VoucherGenFilters.selectedStuRegId] (arriving from Student
+  /// Profile `?mode=single&stuRegId=...`) and never overrides a user's own
+  /// session choice.
+  void syncSessionFromShell(String sessionYr) {
+    if (_explicitSessionSelected) return;
+    if (sessionYr.trim().isEmpty) {
+      if (!state.isSessionResolved) {
+        state = state.copyWith(isSessionResolved: true);
+      }
+      return;
+    }
+    state = state.copyWith(
+      sessionYr: sessionYr,
+      clearSelectedStudent: false,
+      isSessionResolved: true,
+    );
+  }
+
+  /// Authoritative session bootstrap straight from SQLite
+  /// (`app_config.default_session_yr`). Skipped in `flutter test` unless
+  /// [force] is set (same rationale as [StudentListFiltersNotifier]).
+  Future<void> bootstrapSessionFromConfig({bool force = false}) async {
+    if (_explicitSessionSelected) return;
+    if (!force && _isFlutterTest) return;
+    try {
+      final db = await DatabaseService.instance.database;
+      final rows = await db.rawQuery(
+        "SELECT config_value FROM app_config "
+        "WHERE config_key = 'default_session_yr' LIMIT 1",
+      );
+      final defaultYr = rows.isEmpty
+          ? null
+          : (rows.first['config_value'] as String?)?.trim();
+      if (_explicitSessionSelected) return;
+      if (defaultYr == null || defaultYr.isEmpty) {
+        if (!state.isSessionResolved) {
+          state = state.copyWith(isSessionResolved: true);
+        }
+        return;
+      }
+      syncSessionFromShell(defaultYr);
+    } catch (_) {
+      // DB unavailable (test/first frame): leave resolution to shellMetadata.
+    }
   }
 
   void setClassId(int? classId) {
@@ -367,7 +465,21 @@ class VoucherGenFiltersNotifier extends StateNotifier<VoucherGenFilters> {
 
 final voucherGenFiltersProvider =
     StateNotifierProvider<VoucherGenFiltersNotifier, VoucherGenFilters>((ref) {
-      return VoucherGenFiltersNotifier();
+      final initialMeta = ref.read(shellMetadataProvider).valueOrNull;
+      final initialSession =
+          (initialMeta != null && initialMeta.sessionYear.isNotEmpty)
+          ? initialMeta.sessionYear
+          : null;
+      final notifier = VoucherGenFiltersNotifier(
+        initialSessionYr: initialSession,
+      );
+
+      // Reactive updates when metadata resolves after mount are wired at the
+      // screen layer (`ref.listen` in VoucherGenerationScreen.build) to avoid
+      // holding a listener on the app-scoped filters notifier.
+      unawaited(notifier.bootstrapSessionFromConfig());
+
+      return notifier;
     });
 
 /// Provider for bank account options from BankInfo table.
@@ -691,6 +803,17 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
     state = state.copyWith(clearSummary: true, clearError: true);
   }
 
+  /// Refuses generation until the active session has been resolved, so the
+  /// first tap after cold start can never write vouchers into the hardcoded
+  /// '2017-2018' fallback.
+  bool _ensureSessionResolved() {
+    if (ref.read(voucherGenFiltersProvider).isSessionResolved) return true;
+    state = state.copyWith(
+      error: 'Academic session is still loading. Please try again.',
+    );
+    return false;
+  }
+
   /// Signals cooperative cancellation of an in-progress batch generation.
   void cancelGeneration() {
     _cancelRequested = true;
@@ -706,6 +829,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
   Future<BatchGenerationSummary?> generateVouchers({
     bool overwriteExisting = false,
   }) async {
+    if (!_ensureSessionResolved()) return null;
     final previewRows = ref.read(voucherGenPreviewProvider).valueOrNull;
     if (previewRows == null || previewRows.isEmpty) {
       state = state.copyWith(error: 'No eligible students for this cohort');
@@ -713,9 +837,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
     }
 
     try {
-      return await _generateVouchersBatch(
-        overwriteExisting: overwriteExisting,
-      );
+      return await _generateVouchersBatch(overwriteExisting: overwriteExisting);
     } catch (e, st) {
       debugPrint('generateVouchers error: $e\n$st');
       state = state.copyWith(error: 'Voucher generation failed: $e');
@@ -1057,10 +1179,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
 
   /// Shared delete helper: removes VoucharDet + VoucharMas rows for the given
   /// master IDs inside an open transaction. Returns the master row count.
-  Future<int> _deleteVoucherRows(
-    dynamic txn,
-    List<String> voucherIds,
-  ) async {
+  Future<int> _deleteVoucherRows(dynamic txn, List<String> voucherIds) async {
     final placeholders = List.filled(voucherIds.length, '?').join(',');
     await txn.rawDelete(
       'DELETE FROM VoucharDet WHERE VoucharMasID IN ($placeholders)',
@@ -1346,6 +1465,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
   Future<BatchGenerationSummary?> generateAllSchoolVouchers({
     bool overwriteExisting = true,
   }) async {
+    if (!_ensureSessionResolved()) return null;
     if (state.isGenerating) return null;
     final filters = ref.read(voucherGenFiltersProvider);
     final selectedGlobal = ref.read(globalSelectedFeeParamIdsProvider);
@@ -1484,6 +1604,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
     bool overwriteExisting = true,
   }) async {
     if (stuRegIds.isEmpty) return null;
+    if (!_ensureSessionResolved()) return null;
     if (state.isGenerating) return null;
     final filters = ref.read(voucherGenFiltersProvider);
     final selectedGlobal = ref.read(globalSelectedFeeParamIdsProvider);
@@ -1659,15 +1780,16 @@ class FeeParamOption {
 /// exclusion math, and the single-voucher dialog's checked-heads summary.
 /// Watches [dbDataVersionProvider] so edits made in Fee Structure & Bank
 /// Setup reflect here immediately.
-final allFeeParametersProvider =
-    FutureProvider<List<FeeParamOption>>((ref) async {
-      ref.watch(dbDataVersionProvider);
-      final sessionYr = ref.watch(
-        voucherGenFiltersProvider.select((f) => f.sessionYr),
-      );
-      final db = await DatabaseService.instance.database;
-      final rows = await db.rawQuery(
-        '''
+final allFeeParametersProvider = FutureProvider<List<FeeParamOption>>((
+  ref,
+) async {
+  ref.watch(dbDataVersionProvider);
+  final sessionYr = ref.watch(
+    voucherGenFiltersProvider.select((f) => f.sessionYr),
+  );
+  final db = await DatabaseService.instance.database;
+  final rows = await db.rawQuery(
+    '''
       SELECT fp.FeeParamID,
              COALESCE(fp.ParamDesciption, '') AS ParamDesciption,
              MAX(cpf.Fee) AS MaxFee
@@ -1677,19 +1799,18 @@ final allFeeParametersProvider =
       GROUP BY fp.FeeParamID
       ORDER BY fp.FeeParamID ASC
     ''',
-        [sessionYr],
-      );
-      return rows
-          .map(
-            (r) => FeeParamOption(
-              feeParamId: r['FeeParamID'] as int,
-              description:
-                  FeeHeadDisplay.of(r['ParamDesciption'] as String?),
-              maxFee: (r['MaxFee'] as num?)?.toDouble(),
-            ),
-          )
-          .toList();
-    });
+    [sessionYr],
+  );
+  return rows
+      .map(
+        (r) => FeeParamOption(
+          feeParamId: r['FeeParamID'] as int,
+          description: FeeHeadDisplay.of(r['ParamDesciption'] as String?),
+          maxFee: (r['MaxFee'] as num?)?.toDouble(),
+        ),
+      )
+      .toList();
+});
 
 /// Global (school-wide) fee-head selection used by the whole-school batch and
 /// the single/multi-student modal. Defaults to Tuition Fee (head 2), matching
@@ -1752,50 +1873,46 @@ class Vb6FeeStructureRow {
 /// Reactive to the selected class ([voucherGenFiltersProvider.classId]), the
 /// session year, and [dbDataVersionProvider] (fee-setup edits show up here
 /// immediately).
-final voucherFeeStructureProvider =
-    Provider<List<Vb6FeeStructureRow>>((ref) {
-      final options =
-          ref.watch(allFeeParametersProvider).valueOrNull ??
-          const <FeeParamOption>[];
-      final filters = ref.watch(voucherGenFiltersProvider);
-      final configured =
-          ref.watch(configuredFeeParamIdsProvider).valueOrNull;
-      if (configured == null) return const <Vb6FeeStructureRow>[];
+final voucherFeeStructureProvider = Provider<List<Vb6FeeStructureRow>>((ref) {
+  final options =
+      ref.watch(allFeeParametersProvider).valueOrNull ??
+      const <FeeParamOption>[];
+  final filters = ref.watch(voucherGenFiltersProvider);
+  final configured = ref.watch(configuredFeeParamIdsProvider).valueOrNull;
+  if (configured == null) return const <Vb6FeeStructureRow>[];
 
-      if (filters.classId != null) {
-        final tariffs =
-            ref
-                .watch(voucherClassTariffsProvider(filters.classId))
-                .valueOrNull ??
-            const <FeeHeadSummary>[];
-        final tariffById = <int, double>{
-          for (final t in tariffs)
-            if (t.fee > 0) t.feeParamId: t.fee,
-        };
-        return [
-          for (final option in options)
-            if (tariffById.containsKey(option.feeParamId))
-              Vb6FeeStructureRow(
-                feeParamId: option.feeParamId,
-                description: option.description,
-                classTariff: tariffById[option.feeParamId],
-              ),
-        ];
-      }
+  if (filters.classId != null) {
+    final tariffs =
+        ref.watch(voucherClassTariffsProvider(filters.classId)).valueOrNull ??
+        const <FeeHeadSummary>[];
+    final tariffById = <int, double>{
+      for (final t in tariffs)
+        if (t.fee > 0) t.feeParamId: t.fee,
+    };
+    return [
+      for (final option in options)
+        if (tariffById.containsKey(option.feeParamId))
+          Vb6FeeStructureRow(
+            feeParamId: option.feeParamId,
+            description: option.description,
+            classTariff: tariffById[option.feeParamId],
+          ),
+    ];
+  }
 
-      // No class selected: show every head configured for any class, with
-      // the highest tariff across classes as the representative amount
-      // (Shot 6f — the summary bar reads 'Rs 4,500 per student', not 'Rs 0').
-      return [
-        for (final option in options)
-          if (configured.contains(option.feeParamId))
-            Vb6FeeStructureRow(
-              feeParamId: option.feeParamId,
-              description: option.description,
-              classTariff: option.maxFee,
-            ),
-      ];
-    });
+  // No class selected: show every head configured for any class, with
+  // the highest tariff across classes as the representative amount
+  // (Shot 6f — the summary bar reads 'Rs 4,500 per student', not 'Rs 0').
+  return [
+    for (final option in options)
+      if (configured.contains(option.feeParamId))
+        Vb6FeeStructureRow(
+          feeParamId: option.feeParamId,
+          description: option.description,
+          classTariff: option.maxFee,
+        ),
+  ];
+});
 
 /// A row in the full-screen Single/Selected Student Voucher workspace's
 /// checkable student table.
@@ -1840,14 +1957,17 @@ Future<int> countSchoolVoucherCandidates({
   required String billingMonth,
 }) async {
   final db = await DatabaseService.instance.database;
-  final rows = await db.rawQuery('''
+  final rows = await db.rawQuery(
+    '''
     SELECT COUNT(*) AS cnt
     FROM Student_Class sc
     JOIN Stu_Reg sr ON sc.Stu_RegID = sr.Stu_RegID
     WHERE COALESCE(sc.Present, 1) = 1
       AND sc.SessionYr = ?
       AND NOT EXISTS (SELECT 1 FROM SchLeaving sl WHERE sl.StuRegID = sc.Stu_RegID)
-  ''', [sessionYr]);
+  ''',
+    [sessionYr],
+  );
   return (rows.first['cnt'] as num?)?.toInt() ?? 0;
 }
 
@@ -1860,7 +1980,8 @@ Future<List<int>> listSchoolVoucherCandidateClasses({
   required String billingMonth,
 }) async {
   final db = await DatabaseService.instance.database;
-  final rows = await db.rawQuery('''
+  final rows = await db.rawQuery(
+    '''
     SELECT DISTINCT sc.ClassID
     FROM Student_Class sc
     JOIN Stu_Reg sr ON sc.Stu_RegID = sr.Stu_RegID
@@ -1868,7 +1989,9 @@ Future<List<int>> listSchoolVoucherCandidateClasses({
       AND sc.SessionYr = ?
       AND NOT EXISTS (SELECT 1 FROM SchLeaving sl WHERE sl.StuRegID = sc.Stu_RegID)
     ORDER BY sc.ClassID ASC
-  ''', [sessionYr]);
+  ''',
+    [sessionYr],
+  );
   return rows.map((r) => r['ClassID'] as int).toList();
 }
 
@@ -1887,7 +2010,8 @@ Future<List<SingleVoucherStudentRow>> searchStudentsForSingleVoucher({
 }) async {
   final db = await DatabaseService.instance.database;
   final forMonth = normalizeBillingMonthForStorage(billingMonth);
-  final rows = await db.rawQuery('''
+  final rows = await db.rawQuery(
+    '''
     SELECT sc.Stu_RegID, sc.ClassID, c.CName AS ClassName,
            sr.NameFirst, sr.NameMiddle, sr.NameLast, sr.F_Name,
            COALESCE(sr.Discount, 0) AS Discount,
@@ -1905,7 +2029,9 @@ Future<List<SingleVoucherStudentRow>> searchStudentsForSingleVoucher({
       AND (? IS NULL OR sc.ClassID = ?)
     ORDER BY sc.ClassID ASC, sc.ClassRollNo ASC, sc.Stu_RegID ASC
     LIMIT 200
-  ''', [forMonth, sessionYr, sessionYr, classId, classId]);
+  ''',
+    [forMonth, sessionYr, sessionYr, classId, classId],
+  );
 
   final all = rows
       .map(
