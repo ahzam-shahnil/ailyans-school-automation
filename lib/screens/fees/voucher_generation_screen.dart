@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,6 +15,7 @@ import '../../core/providers/student_list_provider.dart';
 import '../../core/providers/voucher_generation_provider.dart';
 import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
+import '../../core/utils/date_parse.dart';
 import '../../core/utils/platform_compat.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../core/utils/tenant_storage.dart';
@@ -1481,39 +1483,8 @@ class _VoucherGenerationScreenState
   // LEFT CARD — BATCH GENERATION PARAMETERS
   // ---------------------------------------------------------------------------
 
-  List<String> _effectiveBillingMonths(String billingMonth, String sessionYr) {
-    final parts = billingMonth.trim().split(RegExp(r'[\s\-/]+'));
-    final year =
-        (parts.length >= 2 ? int.tryParse(parts[1]) : null) ??
-        int.tryParse(sessionYr.split('-').first) ??
-        2017;
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    final byYyMm = <String, String>{};
-    for (final m in months) {
-      final raw = '$m $year';
-      final label = year >= 2020 ? normalizeBillingMonthForStorage(raw) : raw;
-      byYyMm[billingMonthToYyMm(label)] = label;
-    }
-    if (billingMonth.trim().isNotEmpty) {
-      byYyMm[billingMonthToYyMm(billingMonth)] = billingMonth;
-    }
-    final sorted = byYyMm.entries.toList()
-      ..sort((a, b) => b.key.compareTo(a.key));
-    return sorted.map((e) => e.value).toList(growable: false);
-  }
+  List<String> _effectiveBillingMonths(String billingMonth, String sessionYr) =>
+      _sortedBillingMonths(billingMonth, sessionYr);
 
   /// Shot 1c — full-bleed numbered institutional header band (38px) with a
   /// 2.5px solid bottom accent border.
@@ -4436,12 +4407,24 @@ class _SingleVoucherWorkspaceState
   /// Shot 6e: inline Late Fine amount editor inside the workspace's fee
   /// checklist (kept in sync with the checkbox toggle).
   late final TextEditingController _wsLateFineCtrl;
+  late final TextEditingController _issueDateCtrl;
+  late final TextEditingController _dueDateCtrl;
+  String? _issueDateError;
+  String? _dueDateError;
+  final DateFormat _storageDateFormat = DateFormat('yyyy-MM-dd');
 
   @override
   void initState() {
     super.initState();
+    final initFilters = ref.read(voucherGenFiltersProvider);
     _wsLateFineCtrl = TextEditingController(
-      text: ref.read(voucherGenFiltersProvider).lateFineAmount.toString(),
+      text: initFilters.lateFineAmount.toString(),
+    );
+    _issueDateCtrl = TextEditingController(
+      text: _storageDateFormat.format(initFilters.issueDate),
+    );
+    _dueDateCtrl = TextEditingController(
+      text: _storageDateFormat.format(initFilters.dueDate),
     );
     _seedDeepLinkedStudent(widget.initialStuRegId);
     _load();
@@ -4450,9 +4433,15 @@ class _SingleVoucherWorkspaceState
   @override
   void didUpdateWidget(_SingleVoucherWorkspace oldWidget) {
     super.didUpdateWidget(oldWidget);
+    var shouldReload =
+        widget.billingMonth != oldWidget.billingMonth ||
+        widget.sessionYr != oldWidget.sessionYr;
     final next = widget.initialStuRegId;
     if (next != null && next != oldWidget.initialStuRegId) {
       _seedDeepLinkedStudent(next);
+      shouldReload = true;
+    }
+    if (shouldReload) {
       _load();
     }
   }
@@ -4472,7 +4461,66 @@ class _SingleVoucherWorkspaceState
     _debounce?.cancel();
     _searchCtrl.dispose();
     _wsLateFineCtrl.dispose();
+    _issueDateCtrl.dispose();
+    _dueDateCtrl.dispose();
     super.dispose();
+  }
+
+  void _onDateInputChanged({required bool isIssue, required String value}) {
+    final parsed = parseFlexibleDate(value);
+    if (parsed == null) {
+      setState(() {
+        if (isIssue) {
+          _issueDateError = 'Use yyyy-MM-dd or MM/DD/YYYY';
+        } else {
+          _dueDateError = 'Use yyyy-MM-dd or MM/DD/YYYY';
+        }
+      });
+      return;
+    }
+    final notifier = ref.read(voucherGenFiltersProvider.notifier);
+    if (isIssue) {
+      notifier.setIssueDate(parsed);
+      setState(() => _issueDateError = null);
+    } else {
+      final currentIssue = ref.read(voucherGenFiltersProvider).issueDate;
+      if (parsed.isBefore(currentIssue)) {
+        setState(
+          () => _dueDateError = 'End date must be on or after start date',
+        );
+        return;
+      }
+      notifier.setDueDate(parsed);
+      setState(() => _dueDateError = null);
+    }
+  }
+
+  Future<void> _pickWorkspaceDate({required bool isIssue}) async {
+    final filters = ref.read(voucherGenFiltersProvider);
+    final initial = isIssue ? filters.issueDate : filters.dueDate;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2010),
+      lastDate: DateTime(2035),
+    );
+    if (picked == null || !mounted) return;
+    final notifier = ref.read(voucherGenFiltersProvider.notifier);
+    if (isIssue) {
+      notifier.setIssueDate(picked);
+      _issueDateCtrl.text = _storageDateFormat.format(picked);
+      setState(() => _issueDateError = null);
+    } else {
+      if (picked.isBefore(ref.read(voucherGenFiltersProvider).issueDate)) {
+        setState(
+          () => _dueDateError = 'End date must be on or after start date',
+        );
+        return;
+      }
+      notifier.setDueDate(picked);
+      _dueDateCtrl.text = _storageDateFormat.format(picked);
+      setState(() => _dueDateError = null);
+    }
   }
 
   Future<void> _load() async {
@@ -4649,28 +4697,56 @@ class _SingleVoucherWorkspaceState
 
   final NumberFormat _currencyFormat = NumberFormat('#,##0');
 
-  /// Sum of the CHECKED fee heads for this student's class tariff.
+  /// Sum of the CHECKED fee heads for this student's class tariff, applying
+  /// the Rs. 1,200 Annually Charges (`FeeParamID = 16`) canonical default when
+  /// checked without a class tariff row (`16` or legacy `7`).
   double _grossFeeFor(SingleVoucherStudentRow row, Set<int> checkedHeads) {
-    final classTariffs = _tariffs[row.classId];
-    if (classTariffs == null) return 0;
+    final classTariffs = _tariffs[row.classId] ?? const <int, double>{};
     var sum = 0.0;
     for (final head in checkedHeads) {
-      sum += classTariffs[head] ?? 0;
+      final tariff = classTariffs[head] ?? 0.0;
+      if (head == 16 && tariff <= 0 && (classTariffs[7] ?? 0.0) <= 0) {
+        sum += 1200.0;
+      } else {
+        sum += tariff;
+      }
     }
     return sum;
   }
 
-  /// (gross, discount, net): full waiver wipes the whole gross, otherwise
-  /// the student's concession + monthly special discount, clamped to gross.
-  (double, double, double) _feeBreakdownFor(
+  /// Live breakdown including Gross, Arrears, Discount, Available/Deducted
+  /// Advance, and final Net Payable after advance.
+  ({
+    double gross,
+    double arrears,
+    double discount,
+    double availableAdvance,
+    double advanceDeducted,
+    double netPayable,
+  })
+  _feeBreakdownFor(
     SingleVoucherStudentRow row,
-    Set<int> checkedHeads,
-  ) {
+    Set<int> checkedHeads, {
+    required bool includeArrears,
+  }) {
     final gross = _grossFeeFor(row, checkedHeads);
+    final arrears = includeArrears ? row.arrears : 0.0;
     final discount = row.fullDiscount
         ? gross
         : (row.discount + row.vmDiscount).clamp(0.0, gross);
-    return (gross, discount, gross - discount);
+    final netBeforeAdvance = math.max(0.0, gross + arrears - discount);
+    final advanceDeducted = row.hasVoucherThisMonth && row.reservedAdvance > 0
+        ? math.min(row.reservedAdvance, netBeforeAdvance)
+        : math.min(math.max(0.0, row.availableAdvance), netBeforeAdvance);
+    final netPayable = math.max(0.0, netBeforeAdvance - advanceDeducted);
+    return (
+      gross: gross,
+      arrears: arrears,
+      discount: discount,
+      availableAdvance: row.availableAdvance,
+      advanceDeducted: advanceDeducted,
+      netPayable: netPayable,
+    );
   }
 
   String _rs(num amount) => 'Rs. ${_currencyFormat.format(amount.round())}';
@@ -4700,26 +4776,54 @@ class _SingleVoucherWorkspaceState
     );
   }
 
-  Widget _buildWorkspaceInfoRow(String label, String value) {
-    return Row(
+  Widget _buildWorkspaceEditableDateField({
+    required Key fieldKey,
+    required Key pickerBtnKey,
+    required String label,
+    required TextEditingController controller,
+    required String? errorText,
+    required bool isIssue,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          width: 110,
-          child: Text(
-            label,
-            style: AppTypography.label.copyWith(color: sem.textSecondary),
+        Text(
+          label,
+          style: AppTypography.label.copyWith(
+            color: sem.textSecondary,
+            fontWeight: FontWeight.w700,
           ),
         ),
-        Expanded(
-          child: Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.bodySmall.copyWith(
-              fontWeight: FontWeight.w600,
-              color: sem.textPrimary,
-            ),
+        const SizedBox(height: 4),
+        TextField(
+          key: fieldKey,
+          controller: controller,
+          keyboardType: TextInputType.datetime,
+          style: AppTypography.monospace.copyWith(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: sem.textPrimary,
           ),
+          decoration: _vgInputDecoration(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 8,
+            ),
+            suffixIcon: IconButton(
+              key: pickerBtnKey,
+              icon: const Icon(Icons.calendar_today_outlined, size: 15),
+              color: sem.textSecondary,
+              tooltip: 'Pick $label',
+              style: IconButton.styleFrom(
+                splashFactory: NoSplash.splashFactory,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              onPressed: () => _pickWorkspaceDate(isIssue: isIssue),
+            ),
+          ).copyWith(errorText: errorText, errorMaxLines: 2),
+          onChanged: (val) => _onDateInputChanged(isIssue: isIssue, value: val),
+          onSubmitted: (val) =>
+              _onDateInputChanged(isIssue: isIssue, value: val),
         ),
       ],
     );
@@ -4727,6 +4831,33 @@ class _SingleVoucherWorkspaceState
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<VoucherGenFilters>(voucherGenFiltersProvider, (prev, next) {
+      if (prev == null) return;
+      if (prev.issueDate != next.issueDate) {
+        final parsed = parseFlexibleDate(_issueDateCtrl.text);
+        if (parsed == null ||
+            parsed.year != next.issueDate.year ||
+            parsed.month != next.issueDate.month ||
+            parsed.day != next.issueDate.day) {
+          _issueDateCtrl.text = _storageDateFormat.format(next.issueDate);
+        }
+        if (_issueDateError != null) {
+          setState(() => _issueDateError = null);
+        }
+      }
+      if (prev.dueDate != next.dueDate) {
+        final parsed = parseFlexibleDate(_dueDateCtrl.text);
+        if (parsed == null ||
+            parsed.year != next.dueDate.year ||
+            parsed.month != next.dueDate.month ||
+            parsed.day != next.dueDate.day) {
+          _dueDateCtrl.text = _storageDateFormat.format(next.dueDate);
+        }
+        if (_dueDateError != null) {
+          setState(() => _dueDateError = null);
+        }
+      }
+    });
     final filters = ref.watch(voucherGenFiltersProvider);
     final checkedHeads = ref.watch(globalSelectedFeeParamIdsProvider);
     final selectableCount = _rows.length;
@@ -4735,11 +4866,15 @@ class _SingleVoucherWorkspaceState
       fontWeight: FontWeight.w800,
       color: _vgInkPrimary,
     );
-    final dateFormat = DateFormat('dd-MMM-yyyy');
+    final monthOptions = _sortedBillingMonths(
+      filters.billingMonth,
+      filters.sessionYr,
+    );
 
     final classDropdown = DropdownButtonFormField<int?>(
       initialValue: _classFilter,
       isDense: true,
+      isExpanded: true,
       style: AppTypography.body.copyWith(
         fontSize: 14,
         fontWeight: FontWeight.w600,
@@ -4747,9 +4882,19 @@ class _SingleVoucherWorkspaceState
       ),
       decoration: _vgInputDecoration(labelText: 'Class'),
       items: [
-        const DropdownMenuItem<int?>(value: null, child: Text('All Classes')),
+        const DropdownMenuItem<int?>(
+          value: null,
+          child: Text(
+            'All Classes',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
         ...widget.classes.map(
-          (c) => DropdownMenuItem<int?>(value: c.id, child: Text(c.label)),
+          (c) => DropdownMenuItem<int?>(
+            value: c.id,
+            child: Text(c.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
         ),
       ],
       onChanged: (v) {
@@ -4799,54 +4944,181 @@ class _SingleVoucherWorkspaceState
       overflow: TextOverflow.ellipsis,
     );
 
-    // Left column: billing parameters + reactive configured fee heads.
+    // Left column: editable billing month/dates + canonical fee heads.
+    final effectiveMonthValue = monthOptions.contains(filters.billingMonth)
+        ? filters.billingMonth
+        : (monthOptions.isNotEmpty ? monthOptions.first : null);
     final leftPanel = SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildWorkspaceInfoRow('Billing Month', widget.billingMonth),
-          const SizedBox(height: AppSpacing.sm),
-          _buildWorkspaceInfoRow(
-            'Issue Date',
-            dateFormat.format(filters.issueDate),
+          Text(
+            'Billing Month',
+            style: AppTypography.label.copyWith(
+              color: sem.textSecondary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Container(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: sem.surfaceCard,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: sem.borderSubtle, width: 1.5),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                key: const Key('single_voucher_month_dropdown'),
+                value: effectiveMonthValue,
+                isExpanded: true,
+                isDense: true,
+                menuMaxHeight: 360,
+                dropdownColor: sem.surfaceCard,
+                iconEnabledColor: sem.textPrimary,
+                style: AppTypography.bodySmall.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: sem.textPrimary,
+                ),
+                items: [
+                  for (final m in monthOptions)
+                    DropdownMenuItem<String>(
+                      value: m,
+                      child: Text(
+                        m,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (nextMonth) {
+                  if (nextMonth == null || nextMonth == filters.billingMonth) {
+                    return;
+                  }
+                  ref
+                      .read(voucherGenFiltersProvider.notifier)
+                      .setBillingMonth(nextMonth, explicit: true);
+                },
+              ),
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          _buildWorkspaceInfoRow(
-            'Due Date',
-            dateFormat.format(filters.dueDate),
+          _buildWorkspaceEditableDateField(
+            fieldKey: const Key('single_voucher_start_date_field'),
+            pickerBtnKey: const Key('single_voucher_start_date_picker_btn'),
+            label: 'Start Date (Issue)',
+            controller: _issueDateCtrl,
+            errorText: _issueDateError,
+            isIssue: true,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _buildWorkspaceEditableDateField(
+            fieldKey: const Key('single_voucher_end_date_field'),
+            pickerBtnKey: const Key('single_voucher_end_date_picker_btn'),
+            label: 'End Date (Due)',
+            controller: _dueDateCtrl,
+            errorText: _dueDateError,
+            isIssue: false,
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            'Configured Fee Heads',
+            'Fee Parameters',
             style: AppTypography.h3.copyWith(color: sem.textPrimary),
           ),
           const SizedBox(height: AppSpacing.xs),
           Consumer(
+            key: const Key('single_voucher_fee_heads_list'),
             builder: (context, ref, _) {
               final options =
-                  ref.watch(allFeeParametersProvider).valueOrNull ??
+                  ref.watch(singleVoucherFeeParametersProvider).valueOrNull ??
                   const <FeeParamOption>[];
               final selectedGlobal = ref.watch(
                 globalSelectedFeeParamIdsProvider,
               );
-              // Shot 6e: Material wrapper so CheckboxListTile ink splashes
-              // are never flagged invisible inside the colored container.
-              return Material(
-                type: MaterialType.transparency,
-                child: Column(
-                  children: [
-                    if (options.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Text(
-                          'No fee heads configured for this session.',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: sem.textSecondary,
+              return Theme(
+                data: Theme.of(context)
+                    .copyWith(splashFactory: NoSplash.splashFactory),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Column(
+                    children: [
+                      if (options.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            'No fee heads configured for this session.',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: sem.textSecondary,
+                            ),
                           ),
                         ),
-                      ),
-                    for (final option in options)
+                      for (final option in options)
+                        if (option.feeParamId != 4)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 4),
+                            decoration: BoxDecoration(
+                              color: sem.surfaceCard,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: _vgRowBorder,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: CheckboxListTile(
+                                dense: true,
+                                visualDensity: VisualDensity.compact,
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                contentPadding: const EdgeInsets.only(right: 8),
+                                title: Text(
+                                  option.description.trim(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.bodySmall,
+                                ),
+                                subtitle:
+                                    option.maxFee != null && option.maxFee! > 0
+                                    ? Text(
+                                        'Tariff up to ${_rs(option.maxFee!)}',
+                                        style: AppTypography.label.copyWith(
+                                          color: sem.textSecondary,
+                                          fontSize: 10.5,
+                                        ),
+                                      )
+                                    : option.defaultFee > 0
+                                    ? Text(
+                                        'Default ${_rs(option.defaultFee)}',
+                                        style: AppTypography.label.copyWith(
+                                          color: sem.brandPrimary,
+                                          fontSize: 10.5,
+                                        ),
+                                      )
+                                    : option.isAutoFill
+                                    ? Text(
+                                        'Auto Fill',
+                                        style: AppTypography.label.copyWith(
+                                          color: sem.textSecondary,
+                                          fontSize: 10.5,
+                                        ),
+                                      )
+                                    : null,
+                                value: selectedGlobal.contains(
+                                  option.feeParamId,
+                                ),
+                                onChanged: (_) => ref
+                                    .read(
+                                      globalSelectedFeeParamIdsProvider
+                                          .notifier,
+                                    )
+                                    .toggle(option.feeParamId),
+                              ),
+                            ),
+                          ),
+                      // Bordered Previous Arrears row (represents FeeParamID 4).
                       Container(
                         margin: const EdgeInsets.only(bottom: 4),
                         decoration: BoxDecoration(
@@ -4861,117 +5133,95 @@ class _SingleVoucherWorkspaceState
                             visualDensity: VisualDensity.compact,
                             controlAffinity: ListTileControlAffinity.leading,
                             contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              option.description.trim(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            title: const Text(
+                              'Previous Arrears',
                               style: AppTypography.bodySmall,
                             ),
-                            value: selectedGlobal.contains(option.feeParamId),
-                            onChanged: (_) => ref
-                                .read(
-                                  globalSelectedFeeParamIdsProvider.notifier,
-                                )
-                                .toggle(option.feeParamId),
-                          ),
-                        ),
-                      ),
-                    // Shot 1c: bordered, Material-backed Previous Arrears row.
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 4),
-                      decoration: BoxDecoration(
-                        color: sem.surfaceCard,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: _vgRowBorder, width: 1.5),
-                      ),
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: CheckboxListTile(
-                          dense: true,
-                          visualDensity: VisualDensity.compact,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text(
-                            'Previous Arrears',
-                            style: AppTypography.bodySmall,
-                          ),
-                          subtitle: Text(
-                            'Auto (Unpaid)',
-                            style: AppTypography.label.copyWith(
-                              color: sem.textSecondary,
+                            subtitle: Text(
+                              'Auto Fill (Unpaid)',
+                              style: AppTypography.label.copyWith(
+                                color: sem.textSecondary,
+                                fontSize: 10.5,
+                              ),
                             ),
+                            value: filters.includeArrears,
+                            onChanged: (v) => ref
+                                .read(voucherGenFiltersProvider.notifier)
+                                .setIncludeArrears(v ?? true),
                           ),
-                          value: filters.includeArrears,
-                          onChanged: (v) => ref
-                              .read(voucherGenFiltersProvider.notifier)
-                              .setIncludeArrears(v ?? true),
                         ),
                       ),
-                    ),
-                    // Shot 1c: bordered, Material-backed Late Fine row.
-                    Container(
-                      decoration: BoxDecoration(
-                        color: sem.surfaceCard,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: _vgRowBorder, width: 1.5),
-                      ),
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: CheckboxListTile(
-                          dense: true,
-                          visualDensity: VisualDensity.compact,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text(
-                            'Late Fine (Rs.)',
-                            style: AppTypography.bodySmall,
-                          ),
-                          value: filters.lateFineAmount > 0,
-                          onChanged: (checked) {
-                            final notifier = ref.read(
-                              voucherGenFiltersProvider.notifier,
-                            );
-                            if (checked == true) {
-                              final amount = _lastNonZeroLateFine ?? 100;
-                              notifier.setLateFineAmount(amount);
-                              _wsLateFineCtrl.text = amount.toString();
-                            } else {
-                              final current = filters.lateFineAmount;
-                              if (current > 0) _lastNonZeroLateFine = current;
-                              notifier.setLateFineAmount(0);
-                              _wsLateFineCtrl.text = '0';
-                            }
-                          },
-                          secondary: SizedBox(
-                            width: 72,
-                            child: TextField(
-                              controller: _wsLateFineCtrl,
-                              keyboardType: TextInputType.number,
-                              textAlign: TextAlign.right,
-                              style: AppTypography.monospace.copyWith(
-                                fontSize: 12,
-                              ),
-                              decoration: _vgInputDecoration(
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 6,
-                                ),
-                              ),
-                              onChanged: (text) {
-                                final parsed = int.tryParse(text.trim());
-                                if (parsed != null) {
-                                  if (parsed > 0) _lastNonZeroLateFine = parsed;
-                                  ref
-                                      .read(voucherGenFiltersProvider.notifier)
-                                      .setLateFineAmount(parsed);
+                      // Bordered Late Fine row.
+                      Container(
+                        decoration: BoxDecoration(
+                          color: sem.surfaceCard,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: _vgRowBorder, width: 1.5),
+                        ),
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: CheckboxListTile(
+                            dense: true,
+                            visualDensity: VisualDensity.compact,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text(
+                              'Late Fine (Rs.)',
+                              style: AppTypography.bodySmall,
+                            ),
+                            value: filters.lateFineAmount > 0,
+                            onChanged: (checked) {
+                              final notifier = ref.read(
+                                voucherGenFiltersProvider.notifier,
+                              );
+                              if (checked == true) {
+                                final amount = _lastNonZeroLateFine ?? 100;
+                                notifier.setLateFineAmount(amount);
+                                _wsLateFineCtrl.text = amount.toString();
+                              } else {
+                                final current = filters.lateFineAmount;
+                                if (current > 0) {
+                                  _lastNonZeroLateFine = current;
                                 }
-                              },
+                                notifier.setLateFineAmount(0);
+                                _wsLateFineCtrl.text = '0';
+                              }
+                            },
+                            secondary: SizedBox(
+                              width: 72,
+                              child: TextField(
+                                controller: _wsLateFineCtrl,
+                                keyboardType: TextInputType.number,
+                                textAlign: TextAlign.right,
+                                style: AppTypography.monospace.copyWith(
+                                  fontSize: 12,
+                                ),
+                                decoration: _vgInputDecoration(
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 6,
+                                  ),
+                                ),
+                                onChanged: (text) {
+                                  final parsed = int.tryParse(text.trim());
+                                  if (parsed != null) {
+                                    if (parsed > 0) {
+                                      _lastNonZeroLateFine = parsed;
+                                    }
+                                    ref
+                                        .read(
+                                          voucherGenFiltersProvider.notifier,
+                                        )
+                                        .setLateFineAmount(parsed);
+                                  }
+                                },
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             },
@@ -5017,10 +5267,39 @@ class _SingleVoucherWorkspaceState
           const SizedBox(width: AppSpacing.xs),
           Expanded(child: Text('Father Name', style: headStyle)),
           const SizedBox(width: AppSpacing.xs),
-          SizedBox(width: 84, child: Text('Class', style: headStyle)),
-          SizedBox(width: 72, child: Text('Gross Fee', style: headStyle)),
-          SizedBox(width: 64, child: Text('Discount', style: headStyle)),
-          SizedBox(width: 80, child: Text('Net Payable', style: headStyle)),
+          SizedBox(width: 80, child: Text('Class', style: headStyle)),
+          SizedBox(
+            width: 66,
+            child: Text('Gross', textAlign: TextAlign.right, style: headStyle),
+          ),
+          SizedBox(
+            width: 64,
+            child: Text(
+              'Arrears',
+              textAlign: TextAlign.right,
+              style: headStyle,
+            ),
+          ),
+          SizedBox(
+            width: 60,
+            child: Text('Disc.', textAlign: TextAlign.right, style: headStyle),
+          ),
+          SizedBox(
+            width: 68,
+            child: Text(
+              'Advance',
+              textAlign: TextAlign.right,
+              style: headStyle,
+            ),
+          ),
+          SizedBox(
+            width: 78,
+            child: Text(
+              'Net Pay',
+              textAlign: TextAlign.right,
+              style: headStyle,
+            ),
+          ),
           const SizedBox(width: AppSpacing.xs),
           SizedBox(width: 100, child: Text('Status', style: headStyle)),
           const SizedBox(width: 84),
@@ -5049,11 +5328,18 @@ class _SingleVoucherWorkspaceState
               final row = _rows[index];
               final hasVoucher = row.hasVoucherThisMonth;
               final checked = _selected.contains(row.stuRegId);
-              final (gross, discount, net) = _feeBreakdownFor(
+              final breakdown = _feeBreakdownFor(
                 row,
                 checkedHeads,
+                includeArrears: filters.includeArrears,
               );
+              final gross = breakdown.gross;
+              final arrears = breakdown.arrears;
+              final discount = breakdown.discount;
+              final advDeducted = breakdown.advanceDeducted;
+              final net = breakdown.netPayable;
               return InkWell(
+                splashFactory: NoSplash.splashFactory,
                 onTap: () => _toggleRow(row.stuRegId),
                 child: Container(
                   // Shot 1c: #EFF6FF highlight for selected rows.
@@ -5110,7 +5396,7 @@ class _SingleVoucherWorkspaceState
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       SizedBox(
-                        width: 84,
+                        width: 80,
                         child: Text(
                           row.className ?? 'Class ${row.classId}',
                           maxLines: 1,
@@ -5121,7 +5407,7 @@ class _SingleVoucherWorkspaceState
                         ),
                       ),
                       SizedBox(
-                        width: 72,
+                        width: 66,
                         child: Text(
                           _rs(gross),
                           textAlign: TextAlign.right,
@@ -5130,6 +5416,17 @@ class _SingleVoucherWorkspaceState
                       ),
                       SizedBox(
                         width: 64,
+                        child: Text(
+                          arrears > 0 ? _rs(arrears) : '\u2014',
+                          textAlign: TextAlign.right,
+                          style: AppTypography.monospace.copyWith(
+                            fontSize: 11,
+                            color: arrears > 0 ? sem.warning.fg : sem.textMuted,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 60,
                         child: Text(
                           discount > 0 ? _rs(discount) : '\u2014',
                           textAlign: TextAlign.right,
@@ -5142,7 +5439,24 @@ class _SingleVoucherWorkspaceState
                         ),
                       ),
                       SizedBox(
-                        width: 80,
+                        width: 68,
+                        child: Text(
+                          advDeducted > 0
+                              ? '-${_rs(advDeducted)}'
+                              : (row.availableAdvance > 0
+                                    ? _rs(row.availableAdvance)
+                                    : '\u2014'),
+                          textAlign: TextAlign.right,
+                          style: AppTypography.monospace.copyWith(
+                            fontSize: 11,
+                            color: advDeducted > 0 || row.availableAdvance > 0
+                                ? sem.info.fg
+                                : sem.textMuted,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 78,
                         child: Text(
                           _rs(net),
                           textAlign: TextAlign.right,
@@ -5178,6 +5492,7 @@ class _SingleVoucherWorkspaceState
                                 tooltip: 'Print Voucher',
                                 padding: EdgeInsets.zero,
                                 style: IconButton.styleFrom(
+                                  splashFactory: NoSplash.splashFactory,
                                   tapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
                                   minimumSize: const Size(32, 32),
@@ -5196,6 +5511,7 @@ class _SingleVoucherWorkspaceState
                                 tooltip: 'Delete Voucher',
                                 padding: EdgeInsets.zero,
                                 style: IconButton.styleFrom(
+                                  splashFactory: NoSplash.splashFactory,
                                   tapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
                                   minimumSize: const Size(32, 32),
@@ -5217,28 +5533,47 @@ class _SingleVoucherWorkspaceState
         .where((r) => _selected.contains(r.stuRegId) && r.hasVoucherThisMonth)
         .map((r) => r.stuRegId)
         .toSet();
+    var totalArrears = 0.0;
+    var totalAvailableAdvance = 0.0;
+    var totalAdvanceDeducted = 0.0;
     var totalNetPayable = 0.0;
     for (final row in _rows) {
       if (!_selected.contains(row.stuRegId)) continue;
-      totalNetPayable += _feeBreakdownFor(row, checkedHeads).$3;
+      final b = _feeBreakdownFor(
+        row,
+        checkedHeads,
+        includeArrears: filters.includeArrears,
+      );
+      totalArrears += b.arrears;
+      totalAvailableAdvance += b.availableAdvance;
+      totalAdvanceDeducted += b.advanceDeducted;
+      totalNetPayable += b.netPayable;
     }
 
     final selectionSummary = Consumer(
       builder: (context, ref, _) {
         final selectedGlobal = ref.watch(globalSelectedFeeParamIdsProvider);
         final options =
-            ref.watch(allFeeParametersProvider).valueOrNull ??
+            ref.watch(singleVoucherFeeParametersProvider).valueOrNull ??
             const <FeeParamOption>[];
         final checkedNames = [
           for (final option in options)
             if (selectedGlobal.contains(option.feeParamId))
               option.description.trim(),
         ];
+        final advSuffix = totalAdvanceDeducted > 0 || totalAvailableAdvance > 0
+            ? ' \u00b7 Avail Adv: ${_rs(totalAvailableAdvance)}'
+                  ' \u00b7 Adv Deducted: ${_rs(totalAdvanceDeducted)}'
+            : '';
+        final arrSuffix = totalArrears > 0
+            ? ' \u00b7 Arrears: ${_rs(totalArrears)}'
+            : '';
         return Expanded(
           child: Text(
             '${_selected.length} Student(s) Selected \u00b7 Checked Heads: '
-            '${checkedNames.isEmpty ? '\u2014' : checkedNames.join(', ')} '
-            '\u00b7 Total Net Payable: ${_rs(totalNetPayable)}',
+            '${checkedNames.isEmpty ? '\u2014' : checkedNames.join(', ')}'
+            '$arrSuffix$advSuffix'
+            ' \u00b7 Total Net Payable: ${_rs(totalNetPayable)}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.bodySmall.copyWith(
@@ -5257,6 +5592,8 @@ class _SingleVoucherWorkspaceState
       label: const Text('Delete Selected Vouchers'),
       style: TextButton.styleFrom(
         foregroundColor: sem.danger.fg,
+        splashFactory: NoSplash.splashFactory,
+        animationDuration: AppDuration.micro,
         visualDensity: VisualDensity.compact,
       ),
     );
@@ -5270,6 +5607,8 @@ class _SingleVoucherWorkspaceState
       label: Text('Print Selected Vouchers (${printableSelected.length})'),
       style: TextButton.styleFrom(
         foregroundColor: sem.brandPrimary,
+        splashFactory: NoSplash.splashFactory,
+        animationDuration: AppDuration.micro,
         visualDensity: VisualDensity.compact,
       ),
     );
@@ -5282,10 +5621,36 @@ class _SingleVoucherWorkspaceState
       style: ElevatedButton.styleFrom(
         backgroundColor: sem.brandPrimary,
         foregroundColor: sem.onBrand,
+        splashFactory: NoSplash.splashFactory,
+        animationDuration: AppDuration.micro,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
       ),
+    );
+
+    final tableSection = LayoutBuilder(
+      builder: (context, tableBox) {
+        const minTableWidth = 860.0;
+        final content = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            tableHeader,
+            Expanded(child: tableArea),
+          ],
+        );
+        if (tableBox.maxWidth < minTableWidth) {
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: minTableWidth,
+              height: tableBox.maxHeight,
+              child: content,
+            ),
+          );
+        }
+        return content;
+      },
     );
 
     return Container(
@@ -5294,28 +5659,31 @@ class _SingleVoucherWorkspaceState
       child: LayoutBuilder(
         builder: (context, constraints) {
           final narrow = constraints.maxWidth < 760;
+          final compactChrome = constraints.maxWidth < 1180;
 
-          final header = narrow
+          final header = compactChrome
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      children: [
-                        backButton,
-                        const SizedBox(width: AppSpacing.xs),
-                        cancelButton,
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(child: title),
-                      ],
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [backButton, cancelButton, title],
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    Row(
-                      children: [
-                        Expanded(child: classDropdown),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(child: searchField),
-                      ],
-                    ),
+                    if (constraints.maxWidth < 460) ...[
+                      classDropdown,
+                      const SizedBox(height: AppSpacing.xs),
+                      searchField,
+                    ] else
+                      Row(
+                        children: [
+                          Expanded(child: classDropdown),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(child: searchField),
+                        ],
+                      ),
                   ],
                 )
               : Row(
@@ -5333,22 +5701,27 @@ class _SingleVoucherWorkspaceState
                 );
 
           final body = narrow
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildWorkspaceOptionsBand(),
-                    leftPanel,
-                    const SizedBox(height: AppSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          tableHeader,
-                          Expanded(child: tableArea),
-                        ],
-                      ),
-                    ),
-                  ],
+              ? LayoutBuilder(
+                  builder: (context, bodyBox) {
+                    final maxPanelHeight = math.max(
+                      64.0,
+                      math.min(220.0, (bodyBox.maxHeight - 108.0) * 0.45),
+                    );
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildWorkspaceOptionsBand(),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: maxPanelHeight,
+                          ),
+                          child: leftPanel,
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Expanded(child: tableSection),
+                      ],
+                    );
+                  },
                 )
               : Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -5363,19 +5736,11 @@ class _SingleVoucherWorkspaceState
                         ],
                       ),
                     ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          tableHeader,
-                          Expanded(child: tableArea),
-                        ],
-                      ),
-                    ),
+                    Expanded(child: tableSection),
                   ],
                 );
 
-          final bottomBar = narrow
+          final bottomBar = compactChrome
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -5434,6 +5799,42 @@ class _SingleVoucherWorkspaceState
       ),
     );
   }
+}
+
+/// Computes billing months for the active year sorted chronologically DESC by
+/// `yyMM`, preserving any custom/explicit [billingMonth].
+List<String> _sortedBillingMonths(String billingMonth, String sessionYr) {
+  final parts = billingMonth.trim().split(RegExp(r'[\s\-/]+'));
+  final year =
+      (parts.length >= 2 ? int.tryParse(parts[1]) : null) ??
+      int.tryParse(sessionYr.split('-').first) ??
+      2017;
+  const months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  final byYyMm = <String, String>{};
+  for (final m in months) {
+    final raw = '$m $year';
+    final label = year >= 2020 ? normalizeBillingMonthForStorage(raw) : raw;
+    byYyMm[billingMonthToYyMm(label)] = label;
+  }
+  if (billingMonth.trim().isNotEmpty) {
+    byYyMm[billingMonthToYyMm(billingMonth)] = billingMonth;
+  }
+  final sorted = byYyMm.entries.toList()
+    ..sort((a, b) => b.key.compareTo(a.key));
+  return sorted.map((e) => e.value).toList(growable: false);
 }
 
 /// Shot 1c — shared high-contrast input decoration (scoped to this file;

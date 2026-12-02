@@ -143,6 +143,29 @@ String _yyMmPrefix(String monthName) {
   return billingMonthToYyMm(monthName);
 }
 
+/// Single-mode canonical defaults: when generating in `single` mode and
+/// Annually Charges (`FeeParamID = 16`) is enabled without a class tariff row
+/// (`Fee > 0` for head `16` or legacy `7`), inject the Rs. 1,200 default once.
+List<Map<String, dynamic>> applySingleModeDefaultTariffs(
+  List<Map<String, dynamic>> activeTariffs, {
+  required List<Map<String, dynamic>> allClassTariffs,
+  required VoucherGenFilters filters,
+}) {
+  if (filters.mode != 'single') return activeTariffs;
+  final hasAnnuallyHead = allClassTariffs.any((t) {
+    final id = (t['FeeParamID'] as num?)?.toInt();
+    final fee = (t['Fee'] as num?)?.toDouble() ?? 0.0;
+    return (id == 16 || id == 7) && fee > 0;
+  });
+  if (filters.excludedFeeParamIds.contains(16) || hasAnnuallyHead) {
+    return activeTariffs;
+  }
+  return dedupeTariffsByFeeParamId([
+    ...activeTariffs,
+    const {'FeeParamID': 16, 'Fee': 1200.0},
+  ]);
+}
+
 /// Deduplicates `Cls_Param_Fee` rows by `FeeParamID`, keeping the first row.
 ///
 /// Legacy/imported databases can carry more than one tariff row for the same
@@ -781,10 +804,15 @@ final voucherGenPreviewProvider = FutureProvider<List<VoucherPreviewRow>>((
       tariffCache[classId] = tariffs;
     }
 
-    final activeTariffs = dedupeTariffsByFeeParamId(
+    final rawActiveTariffs = dedupeTariffsByFeeParamId(
       tariffs.where(
         (t) => !filters.excludedFeeParamIds.contains(t['FeeParamID'] as int),
       ),
+    );
+    final activeTariffs = applySingleModeDefaultTariffs(
+      rawActiveTariffs,
+      allClassTariffs: tariffs,
+      filters: filters,
     );
 
     final subtotal = activeTariffs.fold<int>(
@@ -1008,8 +1036,9 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
 
     final db = await DatabaseService.instance.database;
 
-    // Filter validation
-    if (filters.classId != null) {
+    // Filter validation (in single mode, allow generation if Annually Charges
+    // canonical default head 16 or another selected head provides billing).
+    if (filters.classId != null && filters.mode != 'single') {
       final tariffs = await db.rawQuery(
         'SELECT FeeParamID FROM Cls_Param_Fee WHERE ClassID = ? AND FeeYr = ?',
         [filters.classId, filters.sessionYr],
@@ -1110,10 +1139,15 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
         [studentClassId, filters.sessionYr],
       );
 
-      final activeTariffs = dedupeTariffsByFeeParamId(
+      final rawActiveTariffs = dedupeTariffsByFeeParamId(
         tariffs.where(
           (t) => !filters.excludedFeeParamIds.contains(t['FeeParamID'] as int),
         ),
+      );
+      final activeTariffs = applySingleModeDefaultTariffs(
+        rawActiveTariffs,
+        allClassTariffs: tariffs,
+        filters: filters,
       );
 
       final isFullWaiver = (row.status == VoucherPreviewStatus.fullWaiver);
@@ -1792,9 +1826,13 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
   /// Loads every FeeParameters ID; degrades to an empty set when the provider
   /// cannot load (e.g. widget tests without a database), so the fast actions
   /// simply keep every class tariff head active.
-  Future<Set<int>> _loadAllFeeParamIds() async {
+  Future<Set<int>> _loadAllFeeParamIds({
+    bool includeSingleCanonical = false,
+  }) async {
     try {
-      final all = await ref.read(allFeeParametersProvider.future);
+      final all = includeSingleCanonical
+          ? await ref.read(singleVoucherFeeParametersProvider.future)
+          : await ref.read(allFeeParametersProvider.future);
       return all.map((f) => f.feeParamId).toSet();
     } catch (_) {
       return const <int>{};
@@ -1873,7 +1911,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
     var batchExclusions = const <int>{};
 
     try {
-      final allFeeIds = await _loadAllFeeParamIds();
+      final allFeeIds = await _loadAllFeeParamIds(includeSingleCanonical: true);
       final exclusions = allFeeIds.difference(selectedGlobal);
       batchExclusions = exclusions;
       final classIds = await listSchoolVoucherCandidateClasses(
@@ -2008,7 +2046,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
     final db = await DatabaseService.instance.database;
 
     try {
-      final allFeeIds = await _loadAllFeeParamIds();
+      final allFeeIds = await _loadAllFeeParamIds(includeSingleCanonical: true);
       final exclusions = allFeeIds.difference(selectedGlobal);
 
       state = state.copyWith(
@@ -2160,10 +2198,20 @@ class FeeParamOption {
   /// amount instead of Rs. 0.
   final double? maxFee;
 
+  /// Default fallback amount when no class tariff is configured (e.g. Rs. 1,200
+  /// for Annually Charges `FeeParamID = 16`).
+  final double defaultFee;
+
+  /// Whether the head carries auto-fill semantics in Single Student mode
+  /// (Arrears, Late Fee, SLC.Fee/).
+  final bool isAutoFill;
+
   const FeeParamOption({
     required this.feeParamId,
     required this.description,
     this.maxFee,
+    this.defaultFee = 0,
+    this.isAutoFill = false,
   });
 }
 
@@ -2206,6 +2254,69 @@ final allFeeParametersProvider = FutureProvider<List<FeeParamOption>>((
       )
       .toList();
 });
+
+/// Canonical primary fee-parameter IDs covering the 10 standard school billing
+/// heads (Admission, Tuition, Exam, Arrears, Paid Amount, Late Fee, Balance,
+/// Adjustment, SLC.Fee/, Annually Charges).
+const Set<int> _kCanonicalPrimaryFeeParamIds = {
+  1,
+  2,
+  3,
+  4,
+  5,
+  8,
+  9,
+  12,
+  14,
+  16,
+};
+
+/// Single-student fee heads: exposes ALL 10 canonical billing parameters from
+/// `FeeParameters` (even when `Cls_Param_Fee` has no `Fee > 0` tariff yet),
+/// plus any configured legacy/custom heads (`Fee > 0` or `FeeParamID > 16`).
+/// Annually Charges (`16`) carries `defaultFee: 1200.0`, while Arrears (`4`),
+/// Late Fee (`8`), and SLC.Fee/ (`14`) carry `isAutoFill: true`.
+final singleVoucherFeeParametersProvider = FutureProvider<List<FeeParamOption>>(
+  (ref) async {
+    ref.watch(dbDataVersionProvider);
+    final sessionYr = ref.watch(
+      voucherGenFiltersProvider.select((f) => f.sessionYr),
+    );
+    final db = await DatabaseService.instance.database;
+    final rows = await db.rawQuery(
+      '''
+      SELECT fp.FeeParamID,
+             COALESCE(fp.ParamDesciption, '') AS ParamDesciption,
+             MAX(CASE WHEN cpf.Fee > 0 THEN cpf.Fee ELSE NULL END) AS MaxFee
+      FROM FeeParameters fp
+      LEFT JOIN Cls_Param_Fee cpf
+        ON cpf.FeeParamID = fp.FeeParamID AND cpf.FeeYr = ?
+      GROUP BY fp.FeeParamID
+      ORDER BY fp.FeeParamID ASC
+    ''',
+      [sessionYr],
+    );
+    final options = <FeeParamOption>[];
+    for (final r in rows) {
+      final id = (r['FeeParamID'] as num).toInt();
+      final maxFee = (r['MaxFee'] as num?)?.toDouble();
+      final isConfigured = maxFee != null && maxFee > 0;
+      final include =
+          _kCanonicalPrimaryFeeParamIds.contains(id) || isConfigured || id > 16;
+      if (!include) continue;
+      options.add(
+        FeeParamOption(
+          feeParamId: id,
+          description: FeeHeadDisplay.of(r['ParamDesciption'] as String?),
+          maxFee: maxFee,
+          defaultFee: id == 16 && !isConfigured ? 1200.0 : 0.0,
+          isAutoFill: id == 4 || id == 8 || id == 14,
+        ),
+      );
+    }
+    return options;
+  },
+);
 
 /// Global (school-wide) fee-head selection used by the whole-school batch and
 /// the single/multi-student modal. Defaults to Tuition Fee (head 2), matching
@@ -2327,6 +2438,9 @@ class SingleVoucherStudentRow {
   final double vmDiscount;
   final bool fullDiscount;
   final String? voucherMasId;
+  final double arrears;
+  final double availableAdvance;
+  final double reservedAdvance;
 
   const SingleVoucherStudentRow({
     required this.stuRegId,
@@ -2339,6 +2453,9 @@ class SingleVoucherStudentRow {
     this.vmDiscount = 0,
     this.fullDiscount = false,
     this.voucherMasId,
+    this.arrears = 0,
+    this.availableAdvance = 0,
+    this.reservedAdvance = 0,
   });
 }
 
@@ -2417,7 +2534,11 @@ Future<List<SingleVoucherStudentRow>> searchStudentsForSingleVoucher({
               AND SUBSTR(vm.VoucherMasID, 1, 4) = ?
               AND vm.SessionYr = ?
             ORDER BY vm.VoucherMasID DESC
-            LIMIT 1) AS VoucherMasId
+            LIMIT 1) AS VoucherMasId,
+           COALESCE((
+             SELECT SUM(sa.AdvAmount) FROM StuAdv sa
+             WHERE sa.StuRegID = sc.Stu_RegID
+           ), 0) AS AvailableAdvance
     FROM Student_Class sc
     JOIN Stu_Reg sr ON sc.Stu_RegID = sr.Stu_RegID
     LEFT JOIN Class c ON c.ClassID = sc.ClassID
@@ -2431,58 +2552,94 @@ Future<List<SingleVoucherStudentRow>> searchStudentsForSingleVoucher({
     [yyMm, sessionYr, sessionYr, classId, classId],
   );
 
-  final all = rows
-      .map(
-        (r) => SingleVoucherStudentRow(
-          stuRegId: r['Stu_RegID'] as int,
-          fullName: formatStudentFullName(
-            r['NameFirst'] as String?,
-            r['NameMiddle'] as String?,
-            r['NameLast'] as String?,
-          ),
-          fatherName: (r['F_Name'] as String?)?.trim(),
-          classId: r['ClassID'] as int,
-          className: (r['ClassName'] as String?)?.trim(),
-          hasVoucherThisMonth: r['VoucherMasId'] != null,
-          discount: (r['Discount'] as num?)?.toDouble() ?? 0,
-          vmDiscount: (r['VMDiscount'] as num?)?.toDouble() ?? 0,
-          fullDiscount: (r['FullDiscount'] as int? ?? 0) == 1,
-          voucherMasId: r['VoucherMasId'] as String?,
-        ),
-      )
-      .toList();
-
   final q = query.trim().toLowerCase();
-  if (q.isEmpty) return all;
-  return all
-      .where(
-        (s) =>
-            s.stuRegId.toString().contains(q) ||
-            s.fullName.toLowerCase().contains(q) ||
-            (s.fatherName?.toLowerCase().contains(q) ?? false),
-      )
-      .toList(growable: false);
+  final matchedRows = <Map<String, dynamic>>[];
+  for (final r in rows) {
+    final fullName = formatStudentFullName(
+      r['NameFirst'] as String?,
+      r['NameMiddle'] as String?,
+      r['NameLast'] as String?,
+    );
+    final fatherName = (r['F_Name'] as String?)?.trim();
+    final stuRegId = r['Stu_RegID'] as int;
+    if (q.isEmpty ||
+        stuRegId.toString().contains(q) ||
+        fullName.toLowerCase().contains(q) ||
+        (fatherName?.toLowerCase().contains(q) ?? false)) {
+      matchedRows.add({...r, '_fullName': fullName, '_fatherName': fatherName});
+    }
+  }
+
+  final out = <SingleVoucherStudentRow>[];
+  for (final r in matchedRows) {
+    final stuRegId = r['Stu_RegID'] as int;
+    final voucherMasId = r['VoucherMasId'] as String?;
+    final arrears = await computeNonCompoundingArrears(
+      db,
+      stuRegId: stuRegId,
+      beforeYyMm: yyMm,
+    );
+    var reservedAdvance = 0.0;
+    if (voucherMasId != null) {
+      final resRows = await db.rawQuery(
+        'SELECT COALESCE(SUM(-AdvAmount), 0) AS adv FROM StuAdv '
+        'WHERE VoucherMasID = ? AND AdvAmount < 0',
+        [voucherMasId],
+      );
+      reservedAdvance = (resRows.first['adv'] as num?)?.toDouble() ?? 0.0;
+    }
+    final availableAdvance = math.max(
+      0.0,
+      (r['AvailableAdvance'] as num?)?.toDouble() ?? 0.0,
+    );
+    out.add(
+      SingleVoucherStudentRow(
+        stuRegId: stuRegId,
+        fullName: r['_fullName'] as String,
+        fatherName: r['_fatherName'] as String?,
+        classId: r['ClassID'] as int,
+        className: (r['ClassName'] as String?)?.trim(),
+        hasVoucherThisMonth: voucherMasId != null,
+        discount: (r['Discount'] as num?)?.toDouble() ?? 0,
+        vmDiscount: (r['VMDiscount'] as num?)?.toDouble() ?? 0,
+        fullDiscount: (r['FullDiscount'] as int? ?? 0) == 1,
+        voucherMasId: voucherMasId,
+        arrears: arrears.toDouble(),
+        availableAdvance: availableAdvance,
+        reservedAdvance: reservedAdvance,
+      ),
+    );
+  }
+  return out;
 }
 
 /// Shot 6d: class tariffs for EVERY class in [sessionYr], keyed
-/// `classId -> {feeParamId -> amount}` (only `Fee > 0` rows). Lets the
-/// Single/Selected Student workspace compute a live Gross/Discount/Net
-/// preview for students across all classes from the checked fee heads.
+/// `classId -> {feeParamId -> amount}` (only `Fee > 0` rows, deduplicated
+/// first-wins via [dedupeTariffsByFeeParamId]). Lets the Single/Selected
+/// Student workspace compute a live Gross/Discount/Net preview for students
+/// across all classes from the checked fee heads.
 Future<Map<int, Map<int, double>>> loadClassTariffMapForSession({
   required String sessionYr,
 }) async {
   final db = await DatabaseService.instance.database;
   final rows = await db.rawQuery(
     'SELECT ClassID, FeeParamID, Fee FROM Cls_Param_Fee '
-    'WHERE FeeYr = ? AND Fee > 0',
+    'WHERE FeeYr = ? AND Fee > 0 '
+    'ORDER BY ClassID ASC, Cls_Param_Fee_ID ASC',
     [sessionYr],
   );
-  final map = <int, Map<int, double>>{};
+  final rawByClass = <int, List<Map<String, dynamic>>>{};
   for (final r in rows) {
     final classId = r['ClassID'] as int;
-    final feeParamId = r['FeeParamID'] as int;
-    final fee = (r['Fee'] as num?)?.toDouble() ?? 0.0;
-    (map[classId] ??= {})[feeParamId] = fee;
+    (rawByClass[classId] ??= []).add(r);
+  }
+  final map = <int, Map<int, double>>{};
+  for (final entry in rawByClass.entries) {
+    final deduped = dedupeTariffsByFeeParamId(entry.value);
+    map[entry.key] = {
+      for (final row in deduped)
+        row['FeeParamID'] as int: (row['Fee'] as num?)?.toDouble() ?? 0.0,
+    };
   }
   return map;
 }
