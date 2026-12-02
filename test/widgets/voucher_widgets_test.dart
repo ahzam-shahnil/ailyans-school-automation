@@ -115,7 +115,7 @@ void main() {
       ),
     ];
 
-    testWidgets('5. collapsed by default showing summary header', (
+    testWidgets('5. expanded by default showing fee heads and summary header', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -133,10 +133,10 @@ void main() {
       );
 
       expect(find.text('3 fee heads · Rs 1,800 per student'), findsOneWidget);
-      expect(find.text('Tuition Fee'), findsNothing);
+      expect(find.text('Tuition Fee'), findsOneWidget);
     });
 
-    testWidgets('6. tap header expands rows', (tester) async {
+    testWidgets('6. tap header collapses and re-expands rows', (tester) async {
       await tester.pumpWidget(
         buildTestApp(
           FeeHeadsAccordion(
@@ -150,6 +150,11 @@ void main() {
           ),
         ),
       );
+
+      expect(find.text('Tuition Fee'), findsOneWidget);
+      await tester.tap(find.text('3 fee heads · Rs 1,800 per student'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tuition Fee'), findsNothing);
 
       await tester.tap(find.text('3 fee heads · Rs 1,800 per student'));
       await tester.pumpAndSettle();
@@ -177,9 +182,6 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('3 fee heads · Rs 1,800 per student'));
-      await tester.pumpAndSettle();
-
       await tester.tap(find.text('Exam Fee'));
       expect(toggledId, 2);
     });
@@ -198,10 +200,6 @@ void main() {
           ),
         ),
       );
-
-      // Expand accordion
-      await tester.tap(find.text('0 fee heads · Rs 0 per student'));
-      await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('fee_head_skeleton_0')), findsOneWidget);
       expect(find.byKey(const ValueKey('fee_head_skeleton_1')), findsOneWidget);
@@ -223,9 +221,6 @@ void main() {
           ),
         ),
       );
-
-      await tester.tap(find.text('0 fee heads · Rs 0 per student'));
-      await tester.pumpAndSettle();
 
       expect(find.text("Couldn't load fee heads."), findsOneWidget);
       expect(find.text('Retry'), findsOneWidget);
@@ -251,9 +246,6 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('0 fee heads · Rs 0 per student'));
-      await tester.pumpAndSettle();
-
       expect(find.text('No fees set up for this class.'), findsOneWidget);
       expect(find.text('Open Fee Parameters'), findsOneWidget);
       await tester.tap(find.text('Open Fee Parameters'));
@@ -261,7 +253,7 @@ void main() {
     });
 
     testWidgets(
-      '11. Reduce-motion: expands instantly without animation errors',
+      '11. Reduce-motion: toggles instantly without animation errors',
       (tester) async {
         await tester.pumpWidget(
           buildTestApp(
@@ -277,6 +269,11 @@ void main() {
             disableAnimations: true,
           ),
         );
+
+        expect(find.text('Tuition Fee'), findsOneWidget);
+        await tester.tap(find.text('3 fee heads · Rs 1,800 per student'));
+        await tester.pumpAndSettle();
+        expect(find.text('Tuition Fee'), findsNothing);
 
         await tester.tap(find.text('3 fee heads · Rs 1,800 per student'));
         await tester.pumpAndSettle();

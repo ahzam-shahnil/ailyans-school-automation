@@ -202,7 +202,7 @@ class _VoucherGenerationScreenState
   static const double _kPrintColWidth = 36;
   static const double _kDeleteColWidth = 36;
   static const double _kColGap = 6;
-  static const double _kRowHeight = 44;
+  static const double _kRowHeight = 40;
 
   @override
   void initState() {
@@ -274,9 +274,10 @@ class _VoucherGenerationScreenState
           ? DateFormat('MMM-yyyy').format(DateTime(now.year, now.month, 1))
           : '${monthNames[now.month - 1]} ${now.year}';
       final filters = ref.read(voucherGenFiltersProvider);
-      if (filters.billingMonth != expectedMonth) {
+      if ((filters.billingMonth.isEmpty || !filters.isBillingMonthExplicit) &&
+          filters.billingMonth != expectedMonth) {
         final notifier = ref.read(voucherGenFiltersProvider.notifier);
-        notifier.setBillingMonth(expectedMonth);
+        notifier.setBillingMonth(expectedMonth, explicit: false);
         notifier.setIssueDate(DateTime(now.year, now.month, 1));
         notifier.setDueDate(DateTime(now.year, now.month, 10));
       }
@@ -301,9 +302,9 @@ class _VoucherGenerationScreenState
   // LOGIC (unchanged)
   // ---------------------------------------------------------------------------
 
-  /// Shot 6g: the unified fee structure table starts collapsed every time
-  /// the screen opens; the 'N fee heads · Rs X per student' bar toggles it.
-  bool _isFeeStructureExpanded = false;
+  /// The unified fee structure table starts expanded by default so fee heads
+  /// and Late Fine controls are immediately visible without an extra click.
+  bool _isFeeStructureExpanded = true;
 
   Future<void> _handleGenerateTrigger(int eligibleCount) async {
     final execState = ref.read(voucherGenExecutionProvider);
@@ -1500,11 +1501,18 @@ class _VoucherGenerationScreenState
       'November',
       'December',
     ];
-    final list = months.map((m) => '$m $year').toList();
-    if (billingMonth.isNotEmpty && !list.contains(billingMonth)) {
-      list.insert(0, billingMonth);
+    final byYyMm = <String, String>{};
+    for (final m in months) {
+      final raw = '$m $year';
+      final label = year >= 2020 ? normalizeBillingMonthForStorage(raw) : raw;
+      byYyMm[billingMonthToYyMm(label)] = label;
     }
-    return list;
+    if (billingMonth.trim().isNotEmpty) {
+      byYyMm[billingMonthToYyMm(billingMonth)] = billingMonth;
+    }
+    final sorted = byYyMm.entries.toList()
+      ..sort((a, b) => b.key.compareTo(a.key));
+    return sorted.map((e) => e.value).toList(growable: false);
   }
 
   /// Shot 1c — full-bleed numbered institutional header band (38px) with a
@@ -2003,6 +2011,7 @@ class _VoucherGenerationScreenState
               child: IgnorePointer(
                 ignoring: true,
                 child: FeeHeadsAccordion(
+                  initiallyExpanded: false,
                   heads: [
                     for (final row in rows)
                       FeeHeadItem(
@@ -2681,14 +2690,14 @@ class _VoucherGenerationScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Shot 1c: full-bleed indigo header band.
+          // Shot 1c: full-bleed indigo header band + compact action strip.
           Container(
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.md,
-              AppSpacing.sm,
+              AppSpacing.xs + 2,
               AppSpacing.md,
-              AppSpacing.sm,
+              AppSpacing.xs + 2,
             ),
             decoration: BoxDecoration(
               color: _vgIndigoTint,
@@ -2696,89 +2705,116 @@ class _VoucherGenerationScreenState
                 bottom: BorderSide(color: _vgOxfordBlue, width: 2.5),
               ),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  flex: 2,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Cohort Billing Audit & Ledger Preview',
-                        style: AppTypography.h2.copyWith(
-                          color: _vgDeepNavy,
-                          fontWeight: FontWeight.w800,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Cohort Billing Audit & Ledger Preview',
+                            style: AppTypography.h2.copyWith(
+                              color: _vgDeepNavy,
+                              fontWeight: FontWeight.w800,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            'Live calculation state prior to permanent database commit',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: sem.textSecondary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Live calculation state prior to permanent database commit',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: sem.textSecondary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                    ),
+                    if (cohortFilter != null) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      cohortFilter,
                     ],
-                  ),
+                  ],
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                // Shot 6e: compact cohort filter (desktop only).
-                if (cohortFilter != null) ...[
-                  cohortFilter,
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                // Actions share a bounded flex slice so the Wrap can flow onto
-                // a second line on narrow cards instead of overflowing.
-                Flexible(
-                  flex: 3,
-                  child: Wrap(
-                    alignment: WrapAlignment.end,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.xs,
-                    children: [
+                const SizedBox(height: AppSpacing.xs),
+                LayoutBuilder(
+                  builder: (context, actionConstraints) {
+                    final actionButtons = <Widget>[
                       if (generatedCount > 0) ...[
                         ElevatedButton.icon(
+                          key: const Key('print_generated_vouchers_btn'),
                           onPressed: () => _openPrintPreview(),
-                          icon: const Icon(Icons.print, size: 16),
+                          icon: const Icon(Icons.print, size: 15),
                           label: Text(
                             'Print $generatedCount Vouchers (Ctrl+P)',
+                            style: const TextStyle(fontSize: 12),
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: sem.brandPrimary,
                             foregroundColor: sem.onBrand,
+                            splashFactory: NoSplash.splashFactory,
+                            animationDuration: AppDuration.micro,
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                           ),
                         ),
                         OutlinedButton.icon(
+                          key: const Key('delete_generated_vouchers_btn'),
                           onPressed: execState.isGenerating
                               ? null
                               : () => _deleteGeneratedVouchers(generatedRows),
-                          icon: const Icon(Icons.delete_outline, size: 16),
-                          label: const Text('Delete Generated'),
+                          icon: const Icon(Icons.delete_outline, size: 15),
+                          label: const Text(
+                            'Delete Generated',
+                            style: TextStyle(fontSize: 12),
+                          ),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: sem.danger.fg,
                             side: BorderSide(color: sem.danger.border),
+                            splashFactory: NoSplash.splashFactory,
+                            animationDuration: AppDuration.micro,
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                           ),
                         ),
                         OutlinedButton.icon(
+                          key: const Key('regenerate_unpaid_vouchers_btn'),
                           onPressed: execState.isGenerating
                               ? null
                               : _onRegenerateUnpaid,
-                          icon: const Icon(Icons.refresh, size: 16),
-                          label: const Text('Regenerate'),
+                          icon: const Icon(Icons.refresh, size: 15),
+                          label: const Text(
+                            'Regenerate',
+                            style: TextStyle(fontSize: 12),
+                          ),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: sem.brandPrimary,
                             side: BorderSide(color: sem.brandPrimary),
+                            splashFactory: NoSplash.splashFactory,
+                            animationDuration: AppDuration.micro,
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
@@ -2789,13 +2825,21 @@ class _VoucherGenerationScreenState
                           onPressed: execState.isGenerating
                               ? null
                               : _onRecalculateArrears,
-                          icon: const Icon(Icons.calculate_outlined, size: 16),
-                          label: const Text('Recalculate Arrears'),
+                          icon: const Icon(Icons.calculate_outlined, size: 15),
+                          label: const Text(
+                            'Recalculate Arrears',
+                            style: TextStyle(fontSize: 12),
+                          ),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: sem.textPrimary,
                             side: BorderSide(color: sem.borderSubtle),
                             splashFactory: NoSplash.splashFactory,
                             animationDuration: AppDuration.micro,
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
@@ -2803,11 +2847,21 @@ class _VoucherGenerationScreenState
                         ),
                       ] else ...[
                         OutlinedButton.icon(
-                          icon: const Icon(Icons.refresh, size: 16),
-                          label: const Text('Re-calculate'),
+                          icon: const Icon(Icons.refresh, size: 15),
+                          label: const Text(
+                            'Re-calculate',
+                            style: TextStyle(fontSize: 12),
+                          ),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: sem.textPrimary,
                             side: BorderSide(color: sem.borderSubtle),
+                            splashFactory: NoSplash.splashFactory,
+                            animationDuration: AppDuration.micro,
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
@@ -2817,26 +2871,67 @@ class _VoucherGenerationScreenState
                         ),
                         OutlinedButton.icon(
                           onPressed: () => context.go('/fees/ledger'),
-                          icon: const Icon(Icons.assessment_outlined, size: 16),
-                          label: const Text('View Full Ledger'),
+                          icon: const Icon(Icons.assessment_outlined, size: 15),
+                          label: const Text(
+                            'View Full Ledger',
+                            style: TextStyle(fontSize: 12),
+                          ),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: sem.textPrimary,
                             side: BorderSide(color: sem.borderSubtle),
+                            splashFactory: NoSplash.splashFactory,
+                            animationDuration: AppDuration.micro,
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                           ),
                         ),
                       ],
-                    ],
-                  ),
+                    ];
+
+                    if (actionConstraints.maxWidth >= 650) {
+                      return Align(
+                        alignment: Alignment.centerRight,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (
+                                var i = 0;
+                                i < actionButtons.length;
+                                i++
+                              ) ...[
+                                if (i > 0) const SizedBox(width: AppSpacing.xs),
+                                actionButtons[i],
+                              ],
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+
+                    return Wrap(
+                      alignment: WrapAlignment.end,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      children: actionButtons,
+                    );
+                  },
                 ),
               ],
             ),
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
+              padding: const EdgeInsets.all(AppSpacing.sm),
               child: SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

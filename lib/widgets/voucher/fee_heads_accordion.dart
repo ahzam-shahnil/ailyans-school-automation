@@ -30,6 +30,7 @@ class FeeHeadsAccordion extends StatefulWidget {
     required this.onRetry,
     required this.onOpenFeeParams,
     this.onEditTariffs,
+    this.initiallyExpanded = true,
     super.key,
   });
 
@@ -41,6 +42,7 @@ class FeeHeadsAccordion extends StatefulWidget {
   final VoidCallback? onRetry;
   final VoidCallback? onOpenFeeParams;
   final VoidCallback? onEditTariffs;
+  final bool initiallyExpanded;
 
   @override
   State<FeeHeadsAccordion> createState() => _FeeHeadsAccordionState();
@@ -48,7 +50,7 @@ class FeeHeadsAccordion extends StatefulWidget {
 
 class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
   AppSemanticColors get sem => context.sem;
-  bool _isExpanded = false;
+  late bool _isExpanded = widget.initiallyExpanded;
 
   Widget _buildSkeletonRows() {
     return Column(
@@ -250,6 +252,7 @@ class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               InkWell(
+                splashFactory: NoSplash.splashFactory,
                 onTap: () => setState(() => _isExpanded = !_isExpanded),
                 borderRadius: BorderRadius.circular(AppRadius.lg),
                 child: Container(
@@ -297,7 +300,7 @@ class _FeeHeadsAccordionState extends State<FeeHeadsAccordion> {
                           )
                         : const SizedBox.shrink())
                   : AnimatedSize(
-                      duration: AppDuration.normal,
+                      duration: AppDuration.micro,
                       curve: Curves.easeInOut,
                       child: _isExpanded
                           ? Padding(

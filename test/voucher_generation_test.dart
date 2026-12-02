@@ -528,9 +528,9 @@ void main() {
         // Shot 6j: the filters provider now defaults to 'All Classes'
         // (classId == null). This test exercises the per-class confirm
         // dialog, so select Class 10 explicitly.
-        final element =
-            tester.element(find.byType(VoucherGenerationScreen))
-                as ConsumerStatefulElement;
+        final element = tester.element(
+          find.byType(VoucherGenerationScreen),
+        ) as ConsumerStatefulElement;
         element.read(voucherGenFiltersProvider.notifier).setClassId(13);
         await tester.pumpAndSettle();
 
@@ -1261,8 +1261,9 @@ void main() {
       // Shot 6j: the filters provider now defaults to 'All Classes'
       // (classId == null). This test exercises the per-class regenerate
       // dialog, so select Class 10 explicitly.
-      final element = tester.element(find.byType(VoucherGenerationScreen))
-          as ConsumerStatefulElement;
+      final element = tester.element(
+        find.byType(VoucherGenerationScreen),
+      ) as ConsumerStatefulElement;
       element.read(voucherGenFiltersProvider.notifier).setClassId(13);
       await tester.pumpAndSettle();
 
@@ -1461,275 +1462,263 @@ void main() {
       expect(det.first['Discount'], 500.0);
     });
 
-    testWidgets(
-      'VoucherResultPanel success state renders after generation',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(1400, 900));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+    testWidgets('VoucherResultPanel success state renders after generation', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-        const summary = BatchGenerationSummary(
-          generatedCount: 10,
-          skippedCount: 0,
-          totalBilled: 19200,
-          arrearsRolledOver: 0,
-          concessionsApplied: 0,
-          skippedReasons: [],
-        );
-        const mockState = VoucherGenState(
-          isGenerating: false,
-          generatedCount: 10,
-          totalToGenerate: 10,
-          completionSummary: summary,
-        );
+      const summary = BatchGenerationSummary(
+        generatedCount: 10,
+        skippedCount: 0,
+        totalBilled: 19200,
+        arrearsRolledOver: 0,
+        concessionsApplied: 0,
+        skippedReasons: [],
+      );
+      const mockState = VoucherGenState(
+        isGenerating: false,
+        generatedCount: 10,
+        totalToGenerate: 10,
+        completionSummary: summary,
+      );
 
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              clockProvider.overrideWithValue(() => DateTime(2017, 10, 1)),
-              availableSessionsProvider.overrideWith(
-                (ref) async => ['2017-2018', '2026-27'],
-              ),
-              shellMetadataProvider.overrideWith(
-                (ref) async => const ShellMetadata(
-                  branchName: "Ailyans's Higher Secondary School Mianwali",
-                  branchAddress: 'Muslim Bazar Mianwali',
-                  sessionYear: '2017-2018',
-                  studentCount: 0,
-                  classCount: 0,
-                  staffCount: 0,
-                  pendingVouchers: 0,
-                ),
-              ),
-              classesProvider.overrideWith(
-                (ref) async => [
-                  const SchoolClass(classId: 13, cName: 'Class 10'),
-                ],
-              ),
-              sectionsProvider.overrideWith(
-                (ref) async => [
-                  const ClassSec(classSecId: 1, classId: 13, secName: 'A'),
-                ],
-              ),
-              voucherBankListProvider.overrideWith(
-                (ref) async => [
-                  const BankOption(
-                    bankInfoId: 1,
-                    bankName: 'Askari Bank',
-                    branch: 'Ballo Khel Road',
-                    acctNo: '4528',
-                    isDefault: true,
-                  ),
-                ],
-              ),
-              voucherClassTariffsProvider(13).overrideWith(
-                (ref) async => [
-                  const FeeHeadSummary(
-                    feeParamId: 2,
-                    description: 'Tuition Fee ',
-                    fee: 1500.0,
-                  ),
-                ],
-              ),
-              voucherGenPreviewProvider.overrideWith(
-                (ref) async => [],
-              ),
-              voucherGenExecutionProvider.overrideWith(
-                (ref) => _MockVoucherGenNotifier(ref, mockState),
-              ),
-            ],
-            child: const MaterialApp(
-              home: Scaffold(body: VoucherGenerationScreen()),
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            clockProvider.overrideWithValue(() => DateTime(2017, 10, 1)),
+            availableSessionsProvider.overrideWith(
+              (ref) async => ['2017-2018', '2026-27'],
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.textContaining('10 vouchers created'), findsOneWidget);
-        expect(find.text('Print all'), findsOneWidget);
-        expect(find.text('Save PDF'), findsOneWidget);
-        expect(find.text('Generate another'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'VoucherResultPanel partial state renders on mid-batch',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(1400, 900));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-
-        const summary = BatchGenerationSummary(
-          generatedCount: 6,
-          skippedCount: 0,
-          totalBilled: 11520,
-          arrearsRolledOver: 0,
-          concessionsApplied: 0,
-          skippedReasons: [],
-        );
-        const mockState = VoucherGenState(
-          isGenerating: false,
-          generatedCount: 6,
-          totalToGenerate: 10,
-          completionSummary: summary,
-        );
-
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              clockProvider.overrideWithValue(() => DateTime(2017, 10, 1)),
-              availableSessionsProvider.overrideWith(
-                (ref) async => ['2017-2018', '2026-27'],
+            shellMetadataProvider.overrideWith(
+              (ref) async => const ShellMetadata(
+                branchName: "Ailyans's Higher Secondary School Mianwali",
+                branchAddress: 'Muslim Bazar Mianwali',
+                sessionYear: '2017-2018',
+                studentCount: 0,
+                classCount: 0,
+                staffCount: 0,
+                pendingVouchers: 0,
               ),
-              shellMetadataProvider.overrideWith(
-                (ref) async => const ShellMetadata(
-                  branchName: "Ailyans's Higher Secondary School Mianwali",
-                  branchAddress: 'Muslim Bazar Mianwali',
-                  sessionYear: '2017-2018',
-                  studentCount: 0,
-                  classCount: 0,
-                  staffCount: 0,
-                  pendingVouchers: 0,
-                ),
-              ),
-              classesProvider.overrideWith(
-                (ref) async => [
-                  const SchoolClass(classId: 13, cName: 'Class 10'),
-                ],
-              ),
-              sectionsProvider.overrideWith(
-                (ref) async => [
-                  const ClassSec(classSecId: 1, classId: 13, secName: 'A'),
-                ],
-              ),
-              voucherBankListProvider.overrideWith(
-                (ref) async => [
-                  const BankOption(
-                    bankInfoId: 1,
-                    bankName: 'Askari Bank',
-                    branch: 'Ballo Khel Road',
-                    acctNo: '4528',
-                    isDefault: true,
-                  ),
-                ],
-              ),
-              voucherClassTariffsProvider(13).overrideWith(
-                (ref) async => [
-                  const FeeHeadSummary(
-                    feeParamId: 2,
-                    description: 'Tuition Fee ',
-                    fee: 1500.0,
-                  ),
-                ],
-              ),
-              voucherGenPreviewProvider.overrideWith(
-                (ref) async => [],
-              ),
-              voucherGenExecutionProvider.overrideWith(
-                (ref) => _MockVoucherGenNotifier(ref, mockState),
-              ),
-            ],
-            child: const MaterialApp(
-              home: Scaffold(body: VoucherGenerationScreen()),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(
-          find.textContaining('6 of 10 vouchers created'),
-          findsOneWidget,
-        );
-        expect(find.textContaining('4 not created'), findsOneWidget);
-        expect(find.text('Resume remaining'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'VoucherResultPanel cancelled state renders with 0 generated',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(1400, 900));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-
-        const summary = BatchGenerationSummary(
-          generatedCount: 0,
-          skippedCount: 0,
-          totalBilled: 0,
-          arrearsRolledOver: 0,
-          concessionsApplied: 0,
-          skippedReasons: [],
-        );
-        const mockState = VoucherGenState(
-          isGenerating: false,
-          generatedCount: 0,
-          totalToGenerate: 10,
-          completionSummary: summary,
-        );
-
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              clockProvider.overrideWithValue(() => DateTime(2017, 10, 1)),
-              availableSessionsProvider.overrideWith(
-                (ref) async => ['2017-2018', '2026-27'],
-              ),
-              shellMetadataProvider.overrideWith(
-                (ref) async => const ShellMetadata(
-                  branchName: "Ailyans's Higher Secondary School Mianwali",
-                  branchAddress: 'Muslim Bazar Mianwali',
-                  sessionYear: '2017-2018',
-                  studentCount: 0,
-                  classCount: 0,
-                  staffCount: 0,
-                  pendingVouchers: 0,
-                ),
-              ),
-              classesProvider.overrideWith(
-                (ref) async => [
-                  const SchoolClass(classId: 13, cName: 'Class 10'),
-                ],
-              ),
-              sectionsProvider.overrideWith(
-                (ref) async => [
-                  const ClassSec(classSecId: 1, classId: 13, secName: 'A'),
-                ],
-              ),
-              voucherBankListProvider.overrideWith(
-                (ref) async => [
-                  const BankOption(
-                    bankInfoId: 1,
-                    bankName: 'Askari Bank',
-                    branch: 'Ballo Khel Road',
-                    acctNo: '4528',
-                    isDefault: true,
-                  ),
-                ],
-              ),
-              voucherClassTariffsProvider(13).overrideWith(
-                (ref) async => [
-                  const FeeHeadSummary(
-                    feeParamId: 2,
-                    description: 'Tuition Fee ',
-                    fee: 1500.0,
-                  ),
-                ],
-              ),
-              voucherGenPreviewProvider.overrideWith(
-                (ref) async => [],
-              ),
-              voucherGenExecutionProvider.overrideWith(
-                (ref) => _MockVoucherGenNotifier(ref, mockState),
-              ),
-            ],
-            child: const MaterialApp(
-              home: Scaffold(body: VoucherGenerationScreen()),
+            classesProvider.overrideWith(
+              (ref) async => [
+                const SchoolClass(classId: 13, cName: 'Class 10'),
+              ],
             ),
+            sectionsProvider.overrideWith(
+              (ref) async => [
+                const ClassSec(classSecId: 1, classId: 13, secName: 'A'),
+              ],
+            ),
+            voucherBankListProvider.overrideWith(
+              (ref) async => [
+                const BankOption(
+                  bankInfoId: 1,
+                  bankName: 'Askari Bank',
+                  branch: 'Ballo Khel Road',
+                  acctNo: '4528',
+                  isDefault: true,
+                ),
+              ],
+            ),
+            voucherClassTariffsProvider(13).overrideWith(
+              (ref) async => [
+                const FeeHeadSummary(
+                  feeParamId: 2,
+                  description: 'Tuition Fee ',
+                  fee: 1500.0,
+                ),
+              ],
+            ),
+            voucherGenPreviewProvider.overrideWith((ref) async => []),
+            voucherGenExecutionProvider.overrideWith(
+              (ref) => _MockVoucherGenNotifier(ref, mockState),
+            ),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(body: VoucherGenerationScreen()),
           ),
-        );
-        await tester.pumpAndSettle();
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        expect(find.textContaining('Stopped.'), findsOneWidget);
-        expect(find.text('Print created'), findsOneWidget);
-      },
-    );
+      expect(find.textContaining('10 vouchers created'), findsOneWidget);
+      expect(find.text('Print all'), findsOneWidget);
+      expect(find.text('Save PDF'), findsOneWidget);
+      expect(find.text('Generate another'), findsOneWidget);
+    });
+
+    testWidgets('VoucherResultPanel partial state renders on mid-batch', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      const summary = BatchGenerationSummary(
+        generatedCount: 6,
+        skippedCount: 0,
+        totalBilled: 11520,
+        arrearsRolledOver: 0,
+        concessionsApplied: 0,
+        skippedReasons: [],
+      );
+      const mockState = VoucherGenState(
+        isGenerating: false,
+        generatedCount: 6,
+        totalToGenerate: 10,
+        completionSummary: summary,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            clockProvider.overrideWithValue(() => DateTime(2017, 10, 1)),
+            availableSessionsProvider.overrideWith(
+              (ref) async => ['2017-2018', '2026-27'],
+            ),
+            shellMetadataProvider.overrideWith(
+              (ref) async => const ShellMetadata(
+                branchName: "Ailyans's Higher Secondary School Mianwali",
+                branchAddress: 'Muslim Bazar Mianwali',
+                sessionYear: '2017-2018',
+                studentCount: 0,
+                classCount: 0,
+                staffCount: 0,
+                pendingVouchers: 0,
+              ),
+            ),
+            classesProvider.overrideWith(
+              (ref) async => [
+                const SchoolClass(classId: 13, cName: 'Class 10'),
+              ],
+            ),
+            sectionsProvider.overrideWith(
+              (ref) async => [
+                const ClassSec(classSecId: 1, classId: 13, secName: 'A'),
+              ],
+            ),
+            voucherBankListProvider.overrideWith(
+              (ref) async => [
+                const BankOption(
+                  bankInfoId: 1,
+                  bankName: 'Askari Bank',
+                  branch: 'Ballo Khel Road',
+                  acctNo: '4528',
+                  isDefault: true,
+                ),
+              ],
+            ),
+            voucherClassTariffsProvider(13).overrideWith(
+              (ref) async => [
+                const FeeHeadSummary(
+                  feeParamId: 2,
+                  description: 'Tuition Fee ',
+                  fee: 1500.0,
+                ),
+              ],
+            ),
+            voucherGenPreviewProvider.overrideWith((ref) async => []),
+            voucherGenExecutionProvider.overrideWith(
+              (ref) => _MockVoucherGenNotifier(ref, mockState),
+            ),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(body: VoucherGenerationScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('6 of 10 vouchers created'), findsOneWidget);
+      expect(find.textContaining('4 not created'), findsOneWidget);
+      expect(find.text('Resume remaining'), findsOneWidget);
+    });
+
+    testWidgets('VoucherResultPanel cancelled state renders with 0 generated', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      const summary = BatchGenerationSummary(
+        generatedCount: 0,
+        skippedCount: 0,
+        totalBilled: 0,
+        arrearsRolledOver: 0,
+        concessionsApplied: 0,
+        skippedReasons: [],
+      );
+      const mockState = VoucherGenState(
+        isGenerating: false,
+        generatedCount: 0,
+        totalToGenerate: 10,
+        completionSummary: summary,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            clockProvider.overrideWithValue(() => DateTime(2017, 10, 1)),
+            availableSessionsProvider.overrideWith(
+              (ref) async => ['2017-2018', '2026-27'],
+            ),
+            shellMetadataProvider.overrideWith(
+              (ref) async => const ShellMetadata(
+                branchName: "Ailyans's Higher Secondary School Mianwali",
+                branchAddress: 'Muslim Bazar Mianwali',
+                sessionYear: '2017-2018',
+                studentCount: 0,
+                classCount: 0,
+                staffCount: 0,
+                pendingVouchers: 0,
+              ),
+            ),
+            classesProvider.overrideWith(
+              (ref) async => [
+                const SchoolClass(classId: 13, cName: 'Class 10'),
+              ],
+            ),
+            sectionsProvider.overrideWith(
+              (ref) async => [
+                const ClassSec(classSecId: 1, classId: 13, secName: 'A'),
+              ],
+            ),
+            voucherBankListProvider.overrideWith(
+              (ref) async => [
+                const BankOption(
+                  bankInfoId: 1,
+                  bankName: 'Askari Bank',
+                  branch: 'Ballo Khel Road',
+                  acctNo: '4528',
+                  isDefault: true,
+                ),
+              ],
+            ),
+            voucherClassTariffsProvider(13).overrideWith(
+              (ref) async => [
+                const FeeHeadSummary(
+                  feeParamId: 2,
+                  description: 'Tuition Fee ',
+                  fee: 1500.0,
+                ),
+              ],
+            ),
+            voucherGenPreviewProvider.overrideWith((ref) async => []),
+            voucherGenExecutionProvider.overrideWith(
+              (ref) => _MockVoucherGenNotifier(ref, mockState),
+            ),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(body: VoucherGenerationScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Stopped.'), findsOneWidget);
+      expect(find.text('Print created'), findsOneWidget);
+    });
 
     testWidgets(
       'cancel button triggers cancelGeneration and compact tier wires onShare to VoucherResultPanel',
@@ -1796,16 +1785,14 @@ void main() {
                   ),
                 ],
               ),
-              voucherGenPreviewProvider.overrideWith(
-                (ref) async => [],
-              ),
-              voucherGenExecutionProvider.overrideWith(
-                (ref) {
-                  mockNotifier =
-                      _MockVoucherGenNotifier(ref, mockGeneratingState);
-                  return mockNotifier;
-                },
-              ),
+              voucherGenPreviewProvider.overrideWith((ref) async => []),
+              voucherGenExecutionProvider.overrideWith((ref) {
+                mockNotifier = _MockVoucherGenNotifier(
+                  ref,
+                  mockGeneratingState,
+                );
+                return mockNotifier;
+              }),
             ],
             child: const MaterialApp(
               home: Scaffold(body: VoucherGenerationScreen()),
@@ -1850,297 +1837,291 @@ void main() {
       },
     );
 
-    testWidgets(
-      'changing class clears completion summary and shows preview',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(1400, 900));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+    testWidgets('changing class clears completion summary and shows preview', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-        const summary = BatchGenerationSummary(
-          generatedCount: 10,
-          skippedCount: 0,
-          totalBilled: 19200,
-          arrearsRolledOver: 0,
-          concessionsApplied: 0,
-          skippedReasons: [],
-        );
-        const mockState = VoucherGenState(
-          isGenerating: false,
-          generatedCount: 10,
-          totalToGenerate: 10,
-          completionSummary: summary,
-        );
+      const summary = BatchGenerationSummary(
+        generatedCount: 10,
+        skippedCount: 0,
+        totalBilled: 19200,
+        arrearsRolledOver: 0,
+        concessionsApplied: 0,
+        skippedReasons: [],
+      );
+      const mockState = VoucherGenState(
+        isGenerating: false,
+        generatedCount: 10,
+        totalToGenerate: 10,
+        completionSummary: summary,
+      );
 
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              clockProvider.overrideWithValue(() => DateTime(2017, 10, 1)),
-              availableSessionsProvider.overrideWith(
-                (ref) async => ['2017-2018', '2026-27'],
-              ),
-              shellMetadataProvider.overrideWith(
-                (ref) async => const ShellMetadata(
-                  branchName: "Ailyans's Higher Secondary School Mianwali",
-                  branchAddress: 'Muslim Bazar Mianwali',
-                  sessionYear: '2017-2018',
-                  studentCount: 0,
-                  classCount: 0,
-                  staffCount: 0,
-                  pendingVouchers: 0,
-                ),
-              ),
-              classesProvider.overrideWith(
-                (ref) async => [
-                  const SchoolClass(classId: 13, cName: 'Class 10'),
-                  const SchoolClass(classId: 14, cName: 'Class 9'),
-                ],
-              ),
-              sectionsProvider.overrideWith(
-                (ref) async => [
-                  const ClassSec(classSecId: 1, classId: 13, secName: 'A'),
-                ],
-              ),
-              voucherBankListProvider.overrideWith(
-                (ref) async => [
-                  const BankOption(
-                    bankInfoId: 1,
-                    bankName: 'Askari Bank',
-                    branch: 'Ballo Khel Road',
-                    acctNo: '4528',
-                    isDefault: true,
-                  ),
-                ],
-              ),
-              voucherClassTariffsProvider(13).overrideWith(
-                (ref) async => [
-                  const FeeHeadSummary(
-                    feeParamId: 2,
-                    description: 'Tuition Fee ',
-                    fee: 1500.0,
-                  ),
-                ],
-              ),
-              voucherClassTariffsProvider(14).overrideWith(
-                (ref) async => [
-                  const FeeHeadSummary(
-                    feeParamId: 2,
-                    description: 'Tuition Fee ',
-                    fee: 1500.0,
-                  ),
-                ],
-              ),
-              voucherGenPreviewProvider.overrideWith(
-                (ref) async => [],
-              ),
-              voucherGenExecutionProvider.overrideWith(
-                (ref) => _MockVoucherGenNotifier(ref, mockState),
-              ),
-            ],
-            child: const MaterialApp(
-              home: Scaffold(body: VoucherGenerationScreen()),
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            clockProvider.overrideWithValue(() => DateTime(2017, 10, 1)),
+            availableSessionsProvider.overrideWith(
+              (ref) async => ['2017-2018', '2026-27'],
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        // 1. Initial state: VoucherResultPanel is shown
-        expect(find.byType(VoucherResultPanel), findsOneWidget);
-
-        // 2. Change class filter
-        final element = tester.element(find.byType(VoucherGenerationScreen))
-            as ConsumerStatefulElement;
-        element.read(voucherGenFiltersProvider.notifier).setClassId(14);
-        await tester.pumpAndSettle();
-
-        // 3. Result panel dismissed, preview pane is visible
-        expect(find.byType(VoucherResultPanel), findsNothing);
-        expect(
-          find.text('Cohort Billing Audit & Ledger Preview'),
-          findsOneWidget,
-        );
-      },
-    );
-
-    testWidgets(
-      'tapping Generate another resets class selection',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(1400, 900));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-
-        const summary = BatchGenerationSummary(
-          generatedCount: 10,
-          skippedCount: 0,
-          totalBilled: 19200,
-          arrearsRolledOver: 0,
-          concessionsApplied: 0,
-          skippedReasons: [],
-        );
-        const mockState = VoucherGenState(
-          isGenerating: false,
-          generatedCount: 10,
-          totalToGenerate: 10,
-          completionSummary: summary,
-        );
-
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              clockProvider.overrideWithValue(() => DateTime(2017, 10, 1)),
-              availableSessionsProvider.overrideWith(
-                (ref) async => ['2017-2018', '2026-27'],
+            shellMetadataProvider.overrideWith(
+              (ref) async => const ShellMetadata(
+                branchName: "Ailyans's Higher Secondary School Mianwali",
+                branchAddress: 'Muslim Bazar Mianwali',
+                sessionYear: '2017-2018',
+                studentCount: 0,
+                classCount: 0,
+                staffCount: 0,
+                pendingVouchers: 0,
               ),
-              shellMetadataProvider.overrideWith(
-                (ref) async => const ShellMetadata(
-                  branchName: "Ailyans's Higher Secondary School Mianwali",
-                  branchAddress: 'Muslim Bazar Mianwali',
-                  sessionYear: '2017-2018',
-                  studentCount: 0,
-                  classCount: 0,
-                  staffCount: 0,
-                  pendingVouchers: 0,
-                ),
-              ),
-              classesProvider.overrideWith(
-                (ref) async => [
-                  const SchoolClass(classId: 13, cName: 'Class 10'),
-                ],
-              ),
-              sectionsProvider.overrideWith(
-                (ref) async => [
-                  const ClassSec(classSecId: 1, classId: 13, secName: 'A'),
-                ],
-              ),
-              voucherBankListProvider.overrideWith(
-                (ref) async => [
-                  const BankOption(
-                    bankInfoId: 1,
-                    bankName: 'Askari Bank',
-                    branch: 'Ballo Khel Road',
-                    acctNo: '4528',
-                    isDefault: true,
-                  ),
-                ],
-              ),
-              voucherClassTariffsProvider(13).overrideWith(
-                (ref) async => [
-                  const FeeHeadSummary(
-                    feeParamId: 2,
-                    description: 'Tuition Fee ',
-                    fee: 1500.0,
-                  ),
-                ],
-              ),
-              voucherGenPreviewProvider.overrideWith(
-                (ref) async => [],
-              ),
-              voucherGenExecutionProvider.overrideWith(
-                (ref) => _MockVoucherGenNotifier(ref, mockState),
-              ),
-            ],
-            child: const MaterialApp(
-              home: Scaffold(body: VoucherGenerationScreen()),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        // 1. Initial state: VoucherResultPanel is shown
-        expect(find.byType(VoucherResultPanel), findsOneWidget);
-
-        // 2. Tap Generate another
-        expect(find.text('Generate another'), findsOneWidget);
-        await tester.tap(find.text('Generate another'));
-        await tester.pumpAndSettle();
-
-        // 3. Result panel gone, cohort filter reset to the all-classes
-        //    placeholder (Shot 6e: the class dropdown now lives in the
-        //    right preview header on desktop).
-        expect(find.byType(VoucherResultPanel), findsNothing);
-        expect(find.text('All Classes'), findsWidgets);
-
-        final element = tester.element(find.byType(VoucherGenerationScreen))
-            as ConsumerStatefulElement;
-        expect(element.read(voucherGenFiltersProvider).classId, isNull);
-      },
-    );
-
-    testWidgets(
-      'FeeHeadsAccordion expands and shows Edit tariffs button',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(1400, 900));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              clockProvider.overrideWithValue(() => DateTime(2017, 10, 1)),
-              availableSessionsProvider.overrideWith(
-                (ref) async => ['2017-2018', '2026-27'],
-              ),
-              shellMetadataProvider.overrideWith(
-                (ref) async => const ShellMetadata(
-                  branchName: "Ailyans's Higher Secondary School Mianwali",
-                  branchAddress: 'Muslim Bazar Mianwali',
-                  sessionYear: '2017-2018',
-                  studentCount: 0,
-                  classCount: 0,
-                  staffCount: 0,
-                  pendingVouchers: 0,
-                ),
-              ),
-              classesProvider.overrideWith(
-                (ref) async => [
-                  const SchoolClass(classId: 13, cName: 'Class 10'),
-                ],
-              ),
-              sectionsProvider.overrideWith(
-                (ref) async => [
-                  const ClassSec(classSecId: 1, classId: 13, secName: 'A'),
-                ],
-              ),
-              voucherBankListProvider.overrideWith(
-                (ref) async => [
-                  const BankOption(
-                    bankInfoId: 1,
-                    bankName: 'Askari Bank',
-                    branch: 'Ballo Khel Road',
-                    acctNo: '4528',
-                    isDefault: true,
-                  ),
-                ],
-              ),
-              voucherClassTariffsProvider(13).overrideWith(
-                (ref) async => [
-                  const FeeHeadSummary(
-                    feeParamId: 2,
-                    description: 'Tuition Fee ',
-                    fee: 1500.0,
-                  ),
-                ],
-              ),
-              voucherGenPreviewProvider.overrideWith(
-                (ref) async => [],
-              ),
-            ],
-            child: const MaterialApp(
-              home: Scaffold(body: VoucherGenerationScreen()),
+            classesProvider.overrideWith(
+              (ref) async => [
+                const SchoolClass(classId: 13, cName: 'Class 10'),
+                const SchoolClass(classId: 14, cName: 'Class 9'),
+              ],
             ),
+            sectionsProvider.overrideWith(
+              (ref) async => [
+                const ClassSec(classSecId: 1, classId: 13, secName: 'A'),
+              ],
+            ),
+            voucherBankListProvider.overrideWith(
+              (ref) async => [
+                const BankOption(
+                  bankInfoId: 1,
+                  bankName: 'Askari Bank',
+                  branch: 'Ballo Khel Road',
+                  acctNo: '4528',
+                  isDefault: true,
+                ),
+              ],
+            ),
+            voucherClassTariffsProvider(13).overrideWith(
+              (ref) async => [
+                const FeeHeadSummary(
+                  feeParamId: 2,
+                  description: 'Tuition Fee ',
+                  fee: 1500.0,
+                ),
+              ],
+            ),
+            voucherClassTariffsProvider(14).overrideWith(
+              (ref) async => [
+                const FeeHeadSummary(
+                  feeParamId: 2,
+                  description: 'Tuition Fee ',
+                  fee: 1500.0,
+                ),
+              ],
+            ),
+            voucherGenPreviewProvider.overrideWith((ref) async => []),
+            voucherGenExecutionProvider.overrideWith(
+              (ref) => _MockVoucherGenNotifier(ref, mockState),
+            ),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(body: VoucherGenerationScreen()),
           ),
-        );
-        await tester.pumpAndSettle();
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        // 1. Collapsed by default (Shot 6g): tap the summary bar to expand
-        //    the fee structure table, then the Edit tariffs shortcut shows.
-        expect(find.byType(FeeHeadsAccordion), findsOneWidget);
-        expect(find.text('Edit tariffs'), findsNothing);
-        // The accordion is wrapped in IgnorePointer (its internal duplicate
-        // grid is suppressed); the tap lands on the GestureDetector
-        // ancestor that toggles the fee table, so warnIfMissed is off.
-        await tester.tap(find.byType(FeeHeadsAccordion), warnIfMissed: false);
-        await tester.pumpAndSettle();
-        expect(find.text('Edit tariffs'), findsOneWidget);
-      },
-    );
+      // 1. Initial state: VoucherResultPanel is shown
+      expect(find.byType(VoucherResultPanel), findsOneWidget);
+
+      // 2. Change class filter
+      final element = tester.element(
+        find.byType(VoucherGenerationScreen),
+      ) as ConsumerStatefulElement;
+      element.read(voucherGenFiltersProvider.notifier).setClassId(14);
+      await tester.pumpAndSettle();
+
+      // 3. Result panel dismissed, preview pane is visible
+      expect(find.byType(VoucherResultPanel), findsNothing);
+      expect(
+        find.text('Cohort Billing Audit & Ledger Preview'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('tapping Generate another resets class selection', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      const summary = BatchGenerationSummary(
+        generatedCount: 10,
+        skippedCount: 0,
+        totalBilled: 19200,
+        arrearsRolledOver: 0,
+        concessionsApplied: 0,
+        skippedReasons: [],
+      );
+      const mockState = VoucherGenState(
+        isGenerating: false,
+        generatedCount: 10,
+        totalToGenerate: 10,
+        completionSummary: summary,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            clockProvider.overrideWithValue(() => DateTime(2017, 10, 1)),
+            availableSessionsProvider.overrideWith(
+              (ref) async => ['2017-2018', '2026-27'],
+            ),
+            shellMetadataProvider.overrideWith(
+              (ref) async => const ShellMetadata(
+                branchName: "Ailyans's Higher Secondary School Mianwali",
+                branchAddress: 'Muslim Bazar Mianwali',
+                sessionYear: '2017-2018',
+                studentCount: 0,
+                classCount: 0,
+                staffCount: 0,
+                pendingVouchers: 0,
+              ),
+            ),
+            classesProvider.overrideWith(
+              (ref) async => [
+                const SchoolClass(classId: 13, cName: 'Class 10'),
+              ],
+            ),
+            sectionsProvider.overrideWith(
+              (ref) async => [
+                const ClassSec(classSecId: 1, classId: 13, secName: 'A'),
+              ],
+            ),
+            voucherBankListProvider.overrideWith(
+              (ref) async => [
+                const BankOption(
+                  bankInfoId: 1,
+                  bankName: 'Askari Bank',
+                  branch: 'Ballo Khel Road',
+                  acctNo: '4528',
+                  isDefault: true,
+                ),
+              ],
+            ),
+            voucherClassTariffsProvider(13).overrideWith(
+              (ref) async => [
+                const FeeHeadSummary(
+                  feeParamId: 2,
+                  description: 'Tuition Fee ',
+                  fee: 1500.0,
+                ),
+              ],
+            ),
+            voucherGenPreviewProvider.overrideWith((ref) async => []),
+            voucherGenExecutionProvider.overrideWith(
+              (ref) => _MockVoucherGenNotifier(ref, mockState),
+            ),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(body: VoucherGenerationScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Initial state: VoucherResultPanel is shown
+      expect(find.byType(VoucherResultPanel), findsOneWidget);
+
+      // 2. Tap Generate another
+      expect(find.text('Generate another'), findsOneWidget);
+      await tester.tap(find.text('Generate another'));
+      await tester.pumpAndSettle();
+
+      // 3. Result panel gone, cohort filter reset to the all-classes
+      //    placeholder (Shot 6e: the class dropdown now lives in the
+      //    right preview header on desktop).
+      expect(find.byType(VoucherResultPanel), findsNothing);
+      expect(find.text('All Classes'), findsWidgets);
+
+      final element = tester.element(
+        find.byType(VoucherGenerationScreen),
+      ) as ConsumerStatefulElement;
+      expect(element.read(voucherGenFiltersProvider).classId, isNull);
+    });
+
+    testWidgets('FeeHeadsAccordion expands and shows Edit tariffs button', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            clockProvider.overrideWithValue(() => DateTime(2017, 10, 1)),
+            availableSessionsProvider.overrideWith(
+              (ref) async => ['2017-2018', '2026-27'],
+            ),
+            shellMetadataProvider.overrideWith(
+              (ref) async => const ShellMetadata(
+                branchName: "Ailyans's Higher Secondary School Mianwali",
+                branchAddress: 'Muslim Bazar Mianwali',
+                sessionYear: '2017-2018',
+                studentCount: 0,
+                classCount: 0,
+                staffCount: 0,
+                pendingVouchers: 0,
+              ),
+            ),
+            classesProvider.overrideWith(
+              (ref) async => [
+                const SchoolClass(classId: 13, cName: 'Class 10'),
+              ],
+            ),
+            sectionsProvider.overrideWith(
+              (ref) async => [
+                const ClassSec(classSecId: 1, classId: 13, secName: 'A'),
+              ],
+            ),
+            voucherBankListProvider.overrideWith(
+              (ref) async => [
+                const BankOption(
+                  bankInfoId: 1,
+                  bankName: 'Askari Bank',
+                  branch: 'Ballo Khel Road',
+                  acctNo: '4528',
+                  isDefault: true,
+                ),
+              ],
+            ),
+            voucherClassTariffsProvider(13).overrideWith(
+              (ref) async => [
+                const FeeHeadSummary(
+                  feeParamId: 2,
+                  description: 'Tuition Fee ',
+                  fee: 1500.0,
+                ),
+              ],
+            ),
+            voucherGenPreviewProvider.overrideWith((ref) async => []),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(body: VoucherGenerationScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Expanded by default (Phase L-3): FeeHeadsAccordion and
+      //    Edit tariffs are immediately visible without an extra tap, and
+      //    tapping the summary bar collapses/expands the table cleanly.
+      expect(find.byType(FeeHeadsAccordion), findsOneWidget);
+      expect(find.text('Edit tariffs'), findsOneWidget);
+      await tester.tap(find.byType(FeeHeadsAccordion), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('Edit tariffs'), findsNothing);
+      await tester.tap(find.byType(FeeHeadsAccordion), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('Edit tariffs'), findsOneWidget);
+    });
 
     testWidgets(
       'Shot 6a: desktop preview card never overflows at a short window height (1440x500)',
@@ -2228,87 +2209,15 @@ void main() {
       },
     );
 
-    testWidgets(
-      'Late Fine (Rs.) is visible on desktop at 1440x900',
-      (tester) async {
-        tester.view.physicalSize = const Size(1440, 900);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.reset);
+    testWidgets('Late Fine (Rs.) is visible on desktop at 1440x900', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
 
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              clockProvider.overrideWithValue(() => DateTime(2017, 10, 1)),
-              availableSessionsProvider.overrideWith(
-                (ref) async => ['2017-2018', '2026-27'],
-              ),
-              shellMetadataProvider.overrideWith(
-                (ref) async => const ShellMetadata(
-                  branchName: "Ailyans's Higher Secondary School Mianwali",
-                  branchAddress: 'Muslim Bazar Mianwali',
-                  sessionYear: '2017-2018',
-                  studentCount: 0,
-                  classCount: 0,
-                  staffCount: 0,
-                  pendingVouchers: 0,
-                ),
-              ),
-              classesProvider.overrideWith(
-                (ref) async => [
-                  const SchoolClass(classId: 13, cName: 'Class 10'),
-                ],
-              ),
-              sectionsProvider.overrideWith(
-                (ref) async => [
-                  const ClassSec(classSecId: 1, classId: 13, secName: 'A'),
-                ],
-              ),
-              voucherBankListProvider.overrideWith(
-                (ref) async => [
-                  const BankOption(
-                    bankInfoId: 1,
-                    bankName: 'Askari Bank',
-                    branch: 'Ballo Khel Road',
-                    acctNo: '4528',
-                    isDefault: true,
-                  ),
-                ],
-              ),
-              voucherClassTariffsProvider(13).overrideWith(
-                (ref) async => [],
-              ),
-              voucherGenPreviewProvider.overrideWith(
-                (ref) async => [],
-              ),
-            ],
-            child: const MaterialApp(
-              home: Scaffold(body: VoucherGenerationScreen()),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        // Shot 6g: the fee table is collapsed by default — expand it via the
-        // summary bar before asserting the Late Fine row.
-        // The accordion is wrapped in IgnorePointer (its internal duplicate
-        // grid is suppressed); the tap lands on the GestureDetector
-        // ancestor that toggles the fee table, so warnIfMissed is off.
-        await tester.tap(find.byType(FeeHeadsAccordion), warnIfMissed: false);
-        await tester.pumpAndSettle();
-
-        expect(find.text('Late Fine (Rs.)'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      },
-    );
-
-    testWidgets(
-      'Changing the Late Fine value updates the provider state',
-      (tester) async {
-        tester.view.physicalSize = const Size(1440, 900);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.reset);
-
-        final container = ProviderContainer(
+      await tester.pumpWidget(
+        ProviderScope(
           overrides: [
             clockProvider.overrideWithValue(() => DateTime(2017, 10, 1)),
             availableSessionsProvider.overrideWith(
@@ -2346,45 +2255,92 @@ void main() {
                 ),
               ],
             ),
-            voucherClassTariffsProvider(13).overrideWith(
-              (ref) async => [],
-            ),
-            voucherGenPreviewProvider.overrideWith(
-              (ref) async => [],
-            ),
+            voucherClassTariffsProvider(13).overrideWith((ref) async => []),
+            voucherGenPreviewProvider.overrideWith((ref) async => []),
           ],
-        );
-        addTearDown(container.dispose);
+          child: const MaterialApp(
+            home: Scaffold(body: VoucherGenerationScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container,
-            child: const MaterialApp(
-              home: Scaffold(body: VoucherGenerationScreen()),
+      // Expanded by default (Phase L-3): Late Fine (Rs.) is visible right away.
+      expect(find.text('Late Fine (Rs.)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Changing the Late Fine value updates the provider state', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final container = ProviderContainer(
+        overrides: [
+          clockProvider.overrideWithValue(() => DateTime(2017, 10, 1)),
+          availableSessionsProvider.overrideWith(
+            (ref) async => ['2017-2018', '2026-27'],
+          ),
+          shellMetadataProvider.overrideWith(
+            (ref) async => const ShellMetadata(
+              branchName: "Ailyans's Higher Secondary School Mianwali",
+              branchAddress: 'Muslim Bazar Mianwali',
+              sessionYear: '2017-2018',
+              studentCount: 0,
+              classCount: 0,
+              staffCount: 0,
+              pendingVouchers: 0,
             ),
           ),
-        );
-        await tester.pumpAndSettle();
+          classesProvider.overrideWith(
+            (ref) async => [const SchoolClass(classId: 13, cName: 'Class 10')],
+          ),
+          sectionsProvider.overrideWith(
+            (ref) async => [
+              const ClassSec(classSecId: 1, classId: 13, secName: 'A'),
+            ],
+          ),
+          voucherBankListProvider.overrideWith(
+            (ref) async => [
+              const BankOption(
+                bankInfoId: 1,
+                bankName: 'Askari Bank',
+                branch: 'Ballo Khel Road',
+                acctNo: '4528',
+                isDefault: true,
+              ),
+            ],
+          ),
+          voucherClassTariffsProvider(13).overrideWith((ref) async => []),
+          voucherGenPreviewProvider.overrideWith((ref) async => []),
+        ],
+      );
+      addTearDown(container.dispose);
 
-        // Shot 6g: expand the collapsed fee table via the summary bar first.
-        // The accordion is wrapped in IgnorePointer (its internal duplicate
-        // grid is suppressed); the tap lands on the GestureDetector
-        // ancestor that toggles the fee table, so warnIfMissed is off.
-        await tester.tap(find.byType(FeeHeadsAccordion), warnIfMissed: false);
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: Scaffold(body: VoucherGenerationScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        expect(container.read(voucherGenFiltersProvider).lateFineAmount, 100);
+      // Expanded by default (Phase L-3): Late Fine field is immediately visible.
+      expect(container.read(voucherGenFiltersProvider).lateFineAmount, 100);
 
-        final textFieldFinder = find.widgetWithText(TextField, '100');
-        expect(textFieldFinder, findsOneWidget);
+      final textFieldFinder = find.widgetWithText(TextField, '100');
+      expect(textFieldFinder, findsOneWidget);
 
-        await tester.enterText(textFieldFinder, '250');
-        await tester.pump();
+      await tester.enterText(textFieldFinder, '250');
+      await tester.pump();
 
-        expect(container.read(voucherGenFiltersProvider).lateFineAmount, 250);
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(container.read(voucherGenFiltersProvider).lateFineAmount, 250);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
 

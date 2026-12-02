@@ -37,6 +37,10 @@ class VoucherGenFilters {
   final String mode;
   final int? selectedStuRegId;
 
+  /// Whether the billing month was explicitly selected by the user, a test,
+  /// or a deep link rather than leaving the `'October 2017'` sentinel default.
+  final bool isBillingMonthExplicit;
+
   /// Whether the active academic session has been resolved from
   /// `app_config.default_session_yr` (or the shell metadata). Generation is
   /// refused while false so vouchers can never be written into the
@@ -56,6 +60,7 @@ class VoucherGenFilters {
     this.excludedFeeParamIds = const {},
     this.mode = 'batch',
     this.selectedStuRegId,
+    this.isBillingMonthExplicit = false,
     this.isSessionResolved = true,
   }) : issueDate = issueDate ?? DateTime(2017, 10, 1),
        dueDate = dueDate ?? DateTime(2017, 10, 10);
@@ -76,6 +81,7 @@ class VoucherGenFilters {
     String? mode,
     int? selectedStuRegId,
     bool clearSelectedStudent = false,
+    bool? isBillingMonthExplicit,
     bool? isSessionResolved,
   }) {
     return VoucherGenFilters(
@@ -93,6 +99,8 @@ class VoucherGenFilters {
       selectedStuRegId: clearSelectedStudent
           ? null
           : (selectedStuRegId ?? this.selectedStuRegId),
+      isBillingMonthExplicit:
+          isBillingMonthExplicit ?? this.isBillingMonthExplicit,
       isSessionResolved: isSessionResolved ?? this.isSessionResolved,
     );
   }
@@ -513,7 +521,7 @@ class VoucherGenFiltersNotifier extends StateNotifier<VoucherGenFilters> {
     );
   }
 
-  void setBillingMonth(String billingMonth) {
+  void setBillingMonth(String billingMonth, {bool explicit = true}) {
     // Also sync issueDate and dueDate to the selected month
     final normalized = normalizeBillingMonthForStorage(billingMonth);
     final parts = normalized.trim().split(RegExp(r'[\s\-/]+'));
@@ -556,10 +564,14 @@ class VoucherGenFiltersNotifier extends StateNotifier<VoucherGenFilters> {
         billingMonth: normalized,
         issueDate: newIssue,
         dueDate: newDue,
+        isBillingMonthExplicit: explicit || state.isBillingMonthExplicit,
       );
       return;
     }
-    state = state.copyWith(billingMonth: normalized);
+    state = state.copyWith(
+      billingMonth: normalized,
+      isBillingMonthExplicit: explicit || state.isBillingMonthExplicit,
+    );
   }
 
   void setIssueDate(DateTime date) {
