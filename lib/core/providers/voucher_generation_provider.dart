@@ -258,6 +258,36 @@ String billingMonthToYyMm(String billingMonth) {
   return '1710';
 }
 
+/// Finds the voucher already generated for a student in the billing month of
+/// [billingMonth], keyed by the authoritative `(Student_Class_StuRegID,
+/// SUBSTR(VoucherMasID, 1, 4), SessionYr)` tuple.
+///
+/// `VoucharMas.ForMonth` is a display label and can differ between the picker
+/// (`'October 2026'`) and storage (`'Oct-2026'`), or between legacy imports.
+/// The four-character voucher prefix is the stable month key, so detection
+/// must not depend on the label text.
+Future<Map<String, dynamic>?> findExistingVoucherForMonth(
+  dynamic db, {
+  required int stuRegId,
+  required String billingMonth,
+  required String sessionYr,
+}) async {
+  final yyMm = billingMonthToYyMm(billingMonth);
+  final rows = await db.rawQuery(
+    '''
+    SELECT VoucherMasID, SubTotal, Discount, IsPaid
+    FROM VoucharMas
+    WHERE Student_Class_StuRegID = ?
+      AND SUBSTR(VoucherMasID, 1, 4) = ?
+      AND SessionYr = ?
+    ORDER BY VoucherMasID DESC
+    LIMIT 1
+    ''',
+    [stuRegId, yyMm, sessionYr],
+  ) as List<Map<String, Object?>>;
+  return rows.isEmpty ? null : Map<String, dynamic>.from(rows.first);
+}
+
 /// True while running under `flutter test`, mirroring the guard used by the
 /// student list / bulk enrollment session bootstraps.
 bool get _isFlutterTest {
@@ -733,23 +763,27 @@ final voucherGenPreviewProvider = FutureProvider<List<VoucherPreviewRow>>((
     final netPayable = subtotal + arrears - discount;
 
     // 5. Duplicate Check & Persisted Values
-    final existing = await db.rawQuery(
-      'SELECT VoucherMasID, SubTotal, Discount FROM VoucharMas WHERE VoucherMasID = ? LIMIT 1',
-      [voucherId],
+    final existing = await findExistingVoucherForMonth(
+      db,
+      stuRegId: stuRegId,
+      billingMonth: filters.billingMonth,
+      sessionYr: filters.sessionYr,
     );
 
     int rowSubtotal = subtotal;
     int rowDiscount = discount;
     int rowNetPayable = netPayable;
     String? skipReason;
+    var resolvedVoucherId = voucherId;
 
-    if (existing.isNotEmpty) {
+    if (existing != null) {
       status = VoucherPreviewStatus.alreadyGenerated;
       skipReason = 'Already generated';
+      resolvedVoucherId = (existing['VoucherMasID'] as String?) ?? voucherId;
       final persistedSubTotal =
-          (existing.first['SubTotal'] as num?)?.toInt() ?? subtotal;
+          (existing['SubTotal'] as num?)?.toInt() ?? subtotal;
       final persistedDiscount =
-          (existing.first['Discount'] as num?)?.toInt() ?? discount;
+          (existing['Discount'] as num?)?.toInt() ?? discount;
       rowSubtotal = persistedSubTotal;
       rowDiscount = persistedDiscount;
       rowNetPayable = persistedSubTotal - persistedDiscount;
@@ -765,7 +799,7 @@ final voucherGenPreviewProvider = FutureProvider<List<VoucherPreviewRow>>((
         netPayable: rowNetPayable,
         status: status,
         skipReason: skipReason,
-        voucherId: voucherId,
+        voucherId: resolvedVoucherId,
       ),
     );
   }
@@ -955,17 +989,23 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
         continue;
       }
 
-      // Double check in DB to avoid race conditions
-      final existing = await db.rawQuery(
-        'SELECT VoucherMasID, IsPaid FROM VoucharMas WHERE VoucherMasID = ? LIMIT 1',
-        [row.voucherId],
+      // Double check in DB to avoid race conditions. Detection uses the same
+      // (student, yyMM prefix, session) tuple as the preview, so a voucher
+      // written with a legacy/differing id is still treated as a duplicate.
+      final existing = await findExistingVoucherForMonth(
+        db,
+        stuRegId: row.stuRegId,
+        billingMonth: filters.billingMonth,
+        sessionYr: filters.sessionYr,
       );
-      if (existing.isNotEmpty) {
-        existingPaidFlag = (existing.first['IsPaid'] as String?) ?? 'N';
+      final resolvedVoucherId =
+          (existing?['VoucherMasID'] as String?) ?? row.voucherId;
+      if (existing != null) {
+        existingPaidFlag = (existing['IsPaid'] as String?) ?? 'N';
         if (!overwriteExisting || existingPaidFlag == 'Y') {
           skipped++;
           skippedReasons.add(
-            'Duplicate voucher record skipped: ${row.studentName} (${row.voucherId}).',
+            'Duplicate voucher record skipped: ${row.studentName} ($resolvedVoucherId).',
           );
           state = state.copyWith(skippedCount: skipped);
           continue;
@@ -1004,11 +1044,11 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
           if (overwriteExisting && existingPaidFlag != null) {
             await txn.rawDelete(
               "DELETE FROM VoucharDet WHERE VoucharMasID = ?",
-              [row.voucherId],
+              [resolvedVoucherId],
             );
             await txn.rawDelete(
               "DELETE FROM VoucharMas WHERE VoucherMasID = ? AND COALESCE(IsPaid, 'N') != 'Y'",
-              [row.voucherId],
+              [resolvedVoucherId],
             );
           }
 
@@ -1023,7 +1063,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
 
           // 2. Insert VoucharMas with placeholder SubTotal: 0
           await txn.insert('VoucharMas', {
-            'VoucherMasID': row.voucherId,
+            'VoucherMasID': resolvedVoucherId,
             'VDate': vDateStr,
             'Student_Class_StuRegID': row.stuRegId,
             'SubTotal': 0,
@@ -1050,7 +1090,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
 
             await txn.insert('VoucharDet', {
               'VoucharDetID': nextDetId,
-              'VoucharMasID': row.voucherId,
+              'VoucharMasID': resolvedVoucherId,
               'feeParameterID': feeParamId,
               'Amount': fee,
               'Discount': detDiscount,
@@ -1066,7 +1106,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
 
             await txn.insert('VoucharDet', {
               'VoucharDetID': nextDetId,
-              'VoucharMasID': row.voucherId,
+              'VoucharMasID': resolvedVoucherId,
               'feeParameterID': 4, // Head 4: "Arears"
               'Amount': row.arrears.toDouble(),
               'Discount': 0.0,
@@ -1078,12 +1118,12 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
             await txn.rawUpdate(
               'UPDATE VoucharDet SET Discount = Amount '
               'WHERE VoucharMasID = ? AND feeParameterID = 2',
-              [row.voucherId],
+              [resolvedVoucherId],
             );
             await txn.rawUpdate(
               'UPDATE VoucharMas SET Discount = (SELECT COALESCE(SUM(Discount), 0) FROM VoucharDet WHERE VoucharMasID = ?) '
               'WHERE VoucherMasID = ?',
-              [row.voucherId, row.voucherId],
+              [resolvedVoucherId, resolvedVoucherId],
             );
           } else if (row.discount > 0) {
             final hasTuition = activeTariffs.any(
@@ -1093,17 +1133,17 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
               await txn.rawUpdate(
                 'UPDATE VoucharDet SET Discount = ? '
                 'WHERE VoucharMasID = ? AND feeParameterID = 2',
-                [row.discount.toDouble(), row.voucherId],
+                [row.discount.toDouble(), resolvedVoucherId],
               );
               await txn.rawUpdate(
                 'UPDATE VoucharMas SET Discount = (SELECT COALESCE(SUM(Discount), 0) FROM VoucharDet WHERE VoucharMasID = ?) '
                 'WHERE VoucherMasID = ?',
-                [row.voucherId, row.voucherId],
+                [resolvedVoucherId, resolvedVoucherId],
               );
             } else {
               await txn.rawUpdate(
                 'UPDATE VoucharMas SET Discount = ? WHERE VoucherMasID = ?',
-                [row.discount, row.voucherId],
+                [row.discount, resolvedVoucherId],
               );
             }
           }
@@ -1112,12 +1152,12 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
           await txn.rawUpdate(
             'UPDATE VoucharMas SET SubTotal = (SELECT COALESCE(SUM(Amount), 0) FROM VoucharDet WHERE VoucharMasID = ?) '
             'WHERE VoucherMasID = ?',
-            [row.voucherId, row.voucherId],
+            [resolvedVoucherId, resolvedVoucherId],
           );
         } catch (e) {
           // ignore: avoid_print
           print(
-            'Voucher generation transaction failed for ${row.voucherId}: $e',
+            'Voucher generation transaction failed for $resolvedVoucherId: $e',
           );
           rethrow;
         }
@@ -1167,7 +1207,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
   }) async {
     if (stuRegIds.isEmpty) return 0;
     final db = await DatabaseService.instance.database;
-    final month = normalizeBillingMonthForStorage(forMonth);
+    final yyMm = billingMonthToYyMm(forMonth);
     final ids = stuRegIds.toList();
     final idPlaceholders = List.filled(ids.length, '?').join(',');
     int deleted = 0;
@@ -1175,8 +1215,8 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
       final masRows = await txn.rawQuery(
         'SELECT VoucherMasID FROM VoucharMas '
         'WHERE Student_Class_StuRegID IN ($idPlaceholders) '
-        'AND ForMonth = ? AND SessionYr = ?',
-        [...ids, month, sessionYr],
+        'AND SUBSTR(VoucherMasID, 1, 4) = ? AND SessionYr = ?',
+        [...ids, yyMm, sessionYr],
       );
       final voucherIds = masRows
           .map((r) => r['VoucherMasID'] as String)
@@ -1317,7 +1357,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
       SELECT COUNT(*) AS paidCount
       FROM VoucharMas vm
       WHERE vm.ClassID = ?
-        AND vm.ForMonth = ?
+        AND SUBSTR(vm.VoucherMasID, 1, 4) = ?
         AND vm.SessionYr = ?
         AND vm.IsPaid = 'Y'
         AND (? IS NULL OR vm.Student_Class_StuRegID = ?)
@@ -1328,7 +1368,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
       ''',
       [
         filters.classId,
-        filters.billingMonth,
+        billingMonthPrefix,
         filters.sessionYr,
         singleStudentFilter,
         singleStudentFilter,
@@ -1359,7 +1399,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
           AND (? IS NULL OR Student_Class_StuRegID = ?)
           AND Student_Class_StuRegID IN (
             SELECT Student_Class_StuRegID FROM VoucharMas
-            WHERE ClassID = ? AND ForMonth = ? AND SessionYr = ?
+            WHERE ClassID = ? AND SUBSTR(VoucherMasID, 1, 4) = ? AND SessionYr = ?
               AND IsPaid IN ('N', 'O')
               AND (? IS NULL OR Student_Class_StuRegID = ?)
               AND (? IS NULL OR Student_Class_StuRegID IN (
@@ -1373,7 +1413,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
           singleStudentFilter,
           singleStudentFilter,
           filters.classId,
-          filters.billingMonth,
+          billingMonthPrefix,
           filters.sessionYr,
           singleStudentFilter,
           singleStudentFilter,
@@ -1390,7 +1430,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
         DELETE FROM VoucharDet
         WHERE VoucharMasID IN (
           SELECT VoucherMasID FROM VoucharMas
-          WHERE ClassID = ? AND ForMonth = ? AND SessionYr = ?
+          WHERE ClassID = ? AND SUBSTR(VoucherMasID, 1, 4) = ? AND SessionYr = ?
             AND IsPaid IN ('N', 'O')
             AND (? IS NULL OR Student_Class_StuRegID = ?)
             AND (? IS NULL OR Student_Class_StuRegID IN (
@@ -1401,7 +1441,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
         ''',
         [
           filters.classId,
-          filters.billingMonth,
+          billingMonthPrefix,
           filters.sessionYr,
           singleStudentFilter,
           singleStudentFilter,
@@ -1416,7 +1456,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
       await txn.rawDelete(
         '''
         DELETE FROM VoucharMas
-        WHERE ClassID = ? AND ForMonth = ? AND SessionYr = ?
+        WHERE ClassID = ? AND SUBSTR(VoucherMasID, 1, 4) = ? AND SessionYr = ?
           AND IsPaid IN ('N', 'O')
           AND (? IS NULL OR Student_Class_StuRegID = ?)
           AND (? IS NULL OR Student_Class_StuRegID IN (
@@ -1426,7 +1466,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
         ''',
         [
           filters.classId,
-          filters.billingMonth,
+          billingMonthPrefix,
           filters.sessionYr,
           singleStudentFilter,
           singleStudentFilter,
@@ -2065,7 +2105,7 @@ Future<List<SingleVoucherStudentRow>> searchStudentsForSingleVoucher({
   String query = '',
 }) async {
   final db = await DatabaseService.instance.database;
-  final forMonth = normalizeBillingMonthForStorage(billingMonth);
+  final yyMm = billingMonthToYyMm(billingMonth);
   final rows = await db.rawQuery(
     '''
     SELECT sc.Stu_RegID, sc.ClassID, c.CName AS ClassName,
@@ -2073,12 +2113,15 @@ Future<List<SingleVoucherStudentRow>> searchStudentsForSingleVoucher({
            COALESCE(sr.Discount, 0) AS Discount,
            COALESCE(sr.VMDiscount, 0) AS VMDiscount,
            COALESCE(sr.FullDiscount, 0) AS FullDiscount,
-           vm.VoucherMasID AS VoucherMasId
+           (SELECT vm.VoucherMasID FROM VoucharMas vm
+            WHERE vm.Student_Class_StuRegID = sc.Stu_RegID
+              AND SUBSTR(vm.VoucherMasID, 1, 4) = ?
+              AND vm.SessionYr = ?
+            ORDER BY vm.VoucherMasID DESC
+            LIMIT 1) AS VoucherMasId
     FROM Student_Class sc
     JOIN Stu_Reg sr ON sc.Stu_RegID = sr.Stu_RegID
     LEFT JOIN Class c ON c.ClassID = sc.ClassID
-    LEFT JOIN VoucharMas vm ON vm.Student_Class_StuRegID = sc.Stu_RegID
-      AND vm.ForMonth = ? AND vm.SessionYr = ?
     WHERE COALESCE(sc.Present, 1) = 1
       AND sc.SessionYr = ?
       AND NOT EXISTS (SELECT 1 FROM SchLeaving sl WHERE sl.StuRegID = sc.Stu_RegID)
@@ -2086,7 +2129,7 @@ Future<List<SingleVoucherStudentRow>> searchStudentsForSingleVoucher({
     ORDER BY sc.ClassID ASC, sc.ClassRollNo ASC, sc.Stu_RegID ASC
     LIMIT 200
   ''',
-    [forMonth, sessionYr, sessionYr, classId, classId],
+    [yyMm, sessionYr, sessionYr, classId, classId],
   );
 
   final all = rows
