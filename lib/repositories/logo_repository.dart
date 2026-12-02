@@ -48,8 +48,9 @@ class LogoRepository {
 
     final documentsPath = await getDocumentsPath();
     final tenantId = await resolveTenantId();
-    final brandingDir =
-        Directory(p.join(documentsPath, 'ByteWave', tenantId, 'branding'));
+    final brandingDir = Directory(
+      p.join(documentsPath, 'ByteWave', tenantId, 'branding'),
+    );
     if (!await brandingDir.exists()) {
       await brandingDir.create(recursive: true);
     }
@@ -143,6 +144,30 @@ class LogoRepository {
     }
   }
 
+  /// Writes optimized logo [bytes] into `<brandingDir>/logo<extension>`,
+  /// clearing any previous `logo.*` files first so stale extensions do not remain.
+  /// Returns the absolute destination path, or null on failure.
+  Future<String?> saveLogoBytes(
+    Uint8List bytes, {
+    required String extension,
+  }) async {
+    try {
+      final normalizedExt = extension.startsWith('.')
+          ? extension
+          : '.$extension';
+      final dir = await getBrandingDirectory();
+      await _deleteFilesInDir(dir);
+      final dest = File(p.join(dir.path, 'logo$normalizedExt'));
+      if (!await dest.parent.exists()) {
+        await dest.parent.create(recursive: true);
+      }
+      await dest.writeAsBytes(bytes, flush: true);
+      return dest.path;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Removes any `logo.*` file in the branding directory. Safe to call when absent.
   Future<void> deleteLogo() async {
     try {
@@ -176,7 +201,9 @@ class LogoRepository {
   /// Base64-authoritative logo bytes loader.
   /// Pure reader: NEVER writes to disk or database.
   /// Catch-all: returns null on missing DB, missing keys, invalid base64, missing file.
-  static Future<Uint8List?> loadLogoBytes([DatabaseExecutor? dbOverride]) async {
+  static Future<Uint8List?> loadLogoBytes([
+    DatabaseExecutor? dbOverride,
+  ]) async {
     try {
       if (dbOverride == null &&
           Platform.environment.containsKey('FLUTTER_TEST')) {
@@ -210,7 +237,9 @@ class LogoRepository {
         }
       }
       if (hasB64) {
-        if (b64 == null || b64.isEmpty) return null; // globally removed; overrides stale local file
+        if (b64 == null || b64.isEmpty) {
+          return null; // globally removed; overrides stale local file
+        }
         final decoded = base64Decode(b64);
         return decoded.isEmpty ? null : decoded;
       }

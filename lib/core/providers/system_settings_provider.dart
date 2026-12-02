@@ -12,6 +12,7 @@ import '../sync/node_id_allocator.dart';
 import '../sync/supabase_client.dart';
 import '../sync/sync_provider.dart';
 import '../sync/sync_service.dart';
+import '../utils/logo_processor.dart';
 import '../utils/photo_picker.dart';
 import '../../repositories/logo_repository.dart';
 import 'available_sessions_provider.dart';
@@ -694,21 +695,63 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
     );
   }
 
-  // --- Logo actions (device-local, never synced) ---
+  // --- Logo actions ---
 
-  /// Picks a photo via the canonical picker, copies it to the branding dir,
-  /// persists the path and base64 in app_config, cleans the path outbox, and updates state.
+  /// Picks a photo via the canonical picker, optimizes it with [LogoProcessor],
+  /// writes the optimized bytes locally + base64 in `app_config`, cleans the
+  /// protected path outbox, and refreshes shell metadata.
   Future<void> uploadLogo(BuildContext context) async {
     final pickedPath = await pickPhotoWithValidation(context);
     if (!mounted || pickedPath == null) return;
+    await uploadLogoFromPath(pickedPath);
+  }
 
-    final destPath = await LogoRepository().copyLogo(pickedPath);
-    if (!mounted || destPath == null) return;
+  /// Processes and persists the logo from [pickedPath].
+  /// Surfacing decode/validation errors cleanly via [SystemSettingsState.errorMessage].
+  Future<void> uploadLogoFromPath(
+    String pickedPath, {
+    LogoRepository? logoRepository,
+  }) async {
+    final repo = logoRepository ?? LogoRepository();
+    ProcessedLogo processed;
+    try {
+      final srcFile = File(pickedPath);
+      if (!await srcFile.exists()) {
+        if (!mounted) return;
+        state = state.copyWith(
+          errorMessage: () => 'Selected logo file could not be found.',
+        );
+        return;
+      }
+      final rawBytes = await srcFile.readAsBytes();
+      processed = LogoProcessor.processLogoBytes(rawBytes);
+    } on FormatException catch (e) {
+      if (!mounted) return;
+      state = state.copyWith(errorMessage: () => e.message);
+      return;
+    } catch (e) {
+      if (!mounted) return;
+      state = state.copyWith(
+        errorMessage: () => 'Failed to process selected logo: $e',
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    final destPath = await repo.saveLogoBytes(
+      processed.bytes,
+      extension: processed.extension,
+    );
+    if (!mounted) return;
+    if (destPath == null) {
+      state = state.copyWith(
+        errorMessage: () => 'Failed to save processed logo file.',
+      );
+      return;
+    }
 
     try {
-      final file = File(destPath);
-      final bytes = await file.readAsBytes();
-      final b64 = base64Encode(bytes);
+      final b64 = base64Encode(processed.bytes);
 
       final db = await DatabaseService.instance.database;
       if (!mounted) return;
@@ -729,10 +772,16 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
         '_sync_outbox',
         where: "table_name = 'app_config' AND record_pk = 'school_logo_path'",
       );
-    } catch (_) {}
+    } catch (e) {
+      if (!mounted) return;
+      state = state.copyWith(
+        errorMessage: () => 'Failed to persist logo to database: $e',
+      );
+      return;
+    }
 
     if (!mounted) return;
-    state = state.copyWith(logoPath: () => destPath);
+    state = state.copyWith(logoPath: () => destPath, errorMessage: () => null);
     _ref?.invalidate(shellMetadataProvider);
   }
 
