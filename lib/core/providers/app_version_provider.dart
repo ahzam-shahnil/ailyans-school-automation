@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 /// Default fallback version matching pubspec.yaml if platform channels fail or in tests.
-const String kDefaultAppVersion = '2.2.4+8';
+const String kDefaultAppVersion = '2.2.5+9';
 
 /// Asynchronous provider for the platform app version and build number.
 /// Gracefully returns [kDefaultAppVersion] if platform channels are unavailable.
