@@ -33,6 +33,7 @@ void main() {
     await DatabaseSeeder.seedIfEmpty(db);
     await DatabaseSeeder.seedFeeTariffsIfEmpty(db);
     // Isolate cohort tests from the seeded October vouchers.
+    await db.delete('FeeTransaction', where: "VoucharNo LIKE '1710-%'");
     await db.delete('VoucharDet', where: "VoucharMasID LIKE '1710-%'");
     await db.delete('VoucharMas', where: "ForMonth = 'October 2017'");
     await db.rawUpdate("UPDATE VoucharMas SET IsPaid = 'Y'");

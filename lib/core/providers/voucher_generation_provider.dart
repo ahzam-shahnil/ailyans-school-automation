@@ -367,6 +367,21 @@ String billingMonthToYyMm(String billingMonth) {
 /// (`'October 2026'`) and storage (`'Oct-2026'`), or between legacy imports.
 /// The four-character voucher prefix is the stable month key, so detection
 /// must not depend on the label text.
+/// Returns `true` when an existing voucher is permanently locked against
+/// overwrite, update, deletion, or regeneration (`IsPaid != 'N'`, any
+/// cash payment in `FeeTransaction`, or any `PaidAmt` beyond tied `StuAdv`
+/// reservations).
+bool isVoucherModificationLocked({
+  required String isPaid,
+  required num paidAmt,
+  required num cashPaid,
+  num advPaid = 0,
+}) {
+  if (isPaid.trim() != 'N') return true;
+  if (cashPaid > 0) return true;
+  return paidAmt > advPaid;
+}
+
 Future<Map<String, dynamic>?> findExistingVoucherForMonth(
   dynamic db, {
   required int stuRegId,
@@ -376,12 +391,24 @@ Future<Map<String, dynamic>?> findExistingVoucherForMonth(
   final yyMm = billingMonthToYyMm(billingMonth);
   final rows = await db.rawQuery(
     '''
-    SELECT VoucherMasID, SubTotal, Discount, IsPaid
-    FROM VoucharMas
-    WHERE Student_Class_StuRegID = ?
-      AND SUBSTR(VoucherMasID, 1, 4) = ?
-      AND SessionYr = ?
-    ORDER BY VoucherMasID DESC
+    SELECT vm.VoucherMasID,
+           vm.SubTotal,
+           COALESCE(vm.Discount, 0) AS Discount,
+           COALESCE(vm.IsPaid, 'N') AS IsPaid,
+           COALESCE(vm.PaidAmt, 0) AS PaidAmt,
+           COALESCE((
+             SELECT SUM(ft.PaidAmount) FROM FeeTransaction ft
+             WHERE ft.VoucharNo = vm.VoucherMasID
+           ), 0) AS CashPaid,
+           COALESCE((
+             SELECT SUM(-sa.AdvAmount) FROM StuAdv sa
+             WHERE sa.VoucherMasID = vm.VoucherMasID AND sa.AdvAmount < 0
+           ), 0) AS AdvPaid
+    FROM VoucharMas vm
+    WHERE vm.Student_Class_StuRegID = ?
+      AND SUBSTR(vm.VoucherMasID, 1, 4) = ?
+      AND vm.SessionYr = ?
+    ORDER BY vm.VoucherMasID DESC
     LIMIT 1
     ''',
     [stuRegId, yyMm, sessionYr],
@@ -1114,10 +1141,21 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
           (existing?['VoucherMasID'] as String?) ?? row.voucherId;
       if (existing != null) {
         existingPaidFlag = (existing['IsPaid'] as String?) ?? 'N';
-        if (!overwriteExisting || existingPaidFlag == 'Y') {
+        final existingPaidAmt = (existing['PaidAmt'] as num?) ?? 0;
+        final existingCashPaid = (existing['CashPaid'] as num?) ?? 0;
+        final existingAdvPaid = (existing['AdvPaid'] as num?) ?? 0;
+        final isLocked = isVoucherModificationLocked(
+          isPaid: existingPaidFlag,
+          paidAmt: existingPaidAmt,
+          cashPaid: existingCashPaid,
+          advPaid: existingAdvPaid,
+        );
+        if (!overwriteExisting || isLocked) {
           skipped++;
           skippedReasons.add(
-            'Duplicate voucher record skipped: ${row.studentName} ($resolvedVoucherId).',
+            isLocked && overwriteExisting
+                ? 'Locked paid/partial voucher skipped: ${row.studentName} ($resolvedVoucherId).'
+                : 'Duplicate voucher record skipped: ${row.studentName} ($resolvedVoucherId).',
           );
           state = state.copyWith(skippedCount: skipped);
           continue;
@@ -1152,30 +1190,41 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
 
       final isFullWaiver = (row.status == VoucherPreviewStatus.fullWaiver);
 
+      var effectiveRowArrears = row.arrears;
+      var effectiveRowNetBilled = row.netPayable;
+
       await db.transaction((txn) async {
         try {
           final billingMonthPrefix = _yyMmPrefix(filters.billingMonth);
 
-          // 0. Overwrite mode: drop the student's existing UNPAID voucher for
-          //    this month/session (tied advance + details + master) before
-          //    re-inserting so reserved advance is released cleanly first.
+          // 0. Overwrite/Update mode: reverse tied StuAdv and delete the
+          //    existing UNPAID voucher (`IsPaid = 'N'`) before re-inserting.
           if (overwriteExisting && existingPaidFlag != null) {
             await txn.rawDelete(
               'DELETE FROM StuAdv WHERE VoucherMasID = ? AND AdvAmount < 0',
               [resolvedVoucherId],
             );
             await txn.rawDelete(
-              "DELETE FROM VoucharDet WHERE VoucharMasID = ?",
+              'DELETE FROM VoucharDet WHERE VoucharMasID = ?',
               [resolvedVoucherId],
             );
             await txn.rawDelete(
-              "DELETE FROM VoucharMas WHERE VoucherMasID = ? AND COALESCE(IsPaid, 'N') != 'Y'",
+              "DELETE FROM VoucharMas WHERE VoucherMasID = ? AND COALESCE(IsPaid, 'N') = 'N'",
               [resolvedVoucherId],
             );
           }
 
+          // Recompute prior non-compounding arrears atomically inside txn.
+          effectiveRowArrears = filters.includeArrears
+              ? await computeNonCompoundingArrears(
+                  txn,
+                  stuRegId: row.stuRegId,
+                  beforeYyMm: billingMonthPrefix,
+                )
+              : 0;
+
           // 1. Arrears rollover: mark prior unpaid as 'O' (strictly prior billing months)
-          if (filters.includeArrears) {
+          if (filters.includeArrears && effectiveRowArrears > 0) {
             await txn.rawUpdate(
               "UPDATE VoucharMas SET IsPaid = 'O' "
               "WHERE Student_Class_StuRegID = ? AND IsPaid = 'N' AND SUBSTR(VoucherMasID, 1, 4) < ?",
@@ -1220,7 +1269,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
           }
 
           // 4. If includeArrears and arrears > 0: inject FeeParamID = 4 ("Arears")
-          if (filters.includeArrears && row.arrears > 0) {
+          if (filters.includeArrears && effectiveRowArrears > 0) {
             final detIdRows = await txn.rawQuery(
               'SELECT COALESCE(MAX(VoucharDetID), 0) + 1 AS nextId FROM VoucharDet',
             );
@@ -1230,7 +1279,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
               'VoucharDetID': nextDetId,
               'VoucharMasID': resolvedVoucherId,
               'feeParameterID': 4, // Head 4: "Arears"
-              'Amount': row.arrears.toDouble(),
+              'Amount': effectiveRowArrears.toDouble(),
               'Discount': 0.0,
             });
           }
@@ -1326,6 +1375,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
             }
           }
 
+          effectiveRowNetBilled = voucherNetPayable;
           await LedgerReconciler.reconcileVoucher(txn, resolvedVoucherId);
         } catch (e) {
           // ignore: avoid_print
@@ -1337,8 +1387,8 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
       });
 
       generated++;
-      totalBilled += row.netPayable;
-      arrearsRolled += row.arrears;
+      totalBilled += effectiveRowNetBilled;
+      arrearsRolled += effectiveRowArrears;
       concessions += row.discount;
 
       state = state.copyWith(generatedCount: generated);
@@ -1417,22 +1467,53 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
     return deleted;
   }
 
-  /// Shared delete helper: removes tied advance deductions (`StuAdv`),
-  /// `VoucharDet`, and `VoucharMas` rows for the given master IDs inside an
-  /// open transaction. Returns the master row count.
+  /// Shared delete helper: removes ONLY unlocked unpaid vouchers (where
+  /// [isVoucherModificationLocked] is `false`) along with their tied `StuAdv`
+  /// and `VoucharDet` rows inside an open transaction. Paid & partially paid
+  /// vouchers are permanently skipped. Returns the deleted master row count.
   Future<int> _deleteVoucherRows(dynamic txn, List<String> voucherIds) async {
+    if (voucherIds.isEmpty) return 0;
     final placeholders = List.filled(voucherIds.length, '?').join(',');
+    final candidates = await txn.rawQuery('''
+      SELECT vm.VoucherMasID,
+             COALESCE(vm.IsPaid, 'N') AS IsPaid,
+             COALESCE(vm.PaidAmt, 0) AS PaidAmt,
+             COALESCE((
+               SELECT SUM(ft.PaidAmount) FROM FeeTransaction ft
+               WHERE ft.VoucharNo = vm.VoucherMasID
+             ), 0) AS CashPaid,
+             COALESCE((
+               SELECT SUM(-sa.AdvAmount) FROM StuAdv sa
+               WHERE sa.VoucherMasID = vm.VoucherMasID AND sa.AdvAmount < 0
+             ), 0) AS AdvPaid
+      FROM VoucharMas vm
+      WHERE vm.VoucherMasID IN ($placeholders)
+      ''', voucherIds) as List<Map<String, Object?>>;
+
+    final deletableIds = <String>[
+      for (final r in candidates)
+        if (!isVoucherModificationLocked(
+          isPaid: (r['IsPaid'] as String?) ?? 'N',
+          paidAmt: (r['PaidAmt'] as num?) ?? 0,
+          cashPaid: (r['CashPaid'] as num?) ?? 0,
+          advPaid: (r['AdvPaid'] as num?) ?? 0,
+        ))
+          r['VoucherMasID'] as String,
+    ];
+    if (deletableIds.isEmpty) return 0;
+
+    final delPlaceholders = List.filled(deletableIds.length, '?').join(',');
     await txn.rawDelete(
-      'DELETE FROM StuAdv WHERE VoucherMasID IN ($placeholders) AND AdvAmount < 0',
-      voucherIds,
+      'DELETE FROM StuAdv WHERE VoucherMasID IN ($delPlaceholders) AND AdvAmount < 0',
+      deletableIds,
     );
     await txn.rawDelete(
-      'DELETE FROM VoucharDet WHERE VoucharMasID IN ($placeholders)',
-      voucherIds,
+      'DELETE FROM VoucharDet WHERE VoucharMasID IN ($delPlaceholders)',
+      deletableIds,
     );
     return txn.rawDelete(
-      'DELETE FROM VoucharMas WHERE VoucherMasID IN ($placeholders)',
-      voucherIds,
+      'DELETE FROM VoucharMas WHERE VoucherMasID IN ($delPlaceholders)',
+      deletableIds,
     );
   }
 
@@ -1529,15 +1610,24 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
         filters.mode == 'single' && filters.selectedStuRegId != null;
     final singleStudentFilter = isSingle ? filters.selectedStuRegId : null;
 
-    // 1. Block if any paid voucher exists in cohort
+    // 1. Block if any paid or partially-paid voucher exists in cohort
     final paidCheck = await db.rawQuery(
       '''
-      SELECT COUNT(*) AS paidCount
+      SELECT vm.VoucherMasID,
+             COALESCE(vm.IsPaid, 'N') AS IsPaid,
+             COALESCE(vm.PaidAmt, 0) AS PaidAmt,
+             COALESCE((
+               SELECT SUM(ft.PaidAmount) FROM FeeTransaction ft
+               WHERE ft.VoucharNo = vm.VoucherMasID
+             ), 0) AS CashPaid,
+             COALESCE((
+               SELECT SUM(-sa.AdvAmount) FROM StuAdv sa
+               WHERE sa.VoucherMasID = vm.VoucherMasID AND sa.AdvAmount < 0
+             ), 0) AS AdvPaid
       FROM VoucharMas vm
       WHERE vm.ClassID = ?
         AND SUBSTR(vm.VoucherMasID, 1, 4) = ?
         AND vm.SessionYr = ?
-        AND vm.IsPaid = 'Y'
         AND (? IS NULL OR vm.Student_Class_StuRegID = ?)
         AND (? IS NULL OR vm.Student_Class_StuRegID IN (
           SELECT Stu_RegID FROM Student_Class
@@ -1556,11 +1646,18 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
         filters.sessionYr,
       ],
     );
-    final paidCount = (paidCheck.first['paidCount'] as num?)?.toInt() ?? 0;
-    if (paidCount > 0) {
+    final lockedCount = paidCheck.where((r) {
+      return isVoucherModificationLocked(
+        isPaid: (r['IsPaid'] as String?) ?? 'N',
+        paidAmt: (r['PaidAmt'] as num?) ?? 0,
+        cashPaid: (r['CashPaid'] as num?) ?? 0,
+        advPaid: (r['AdvPaid'] as num?) ?? 0,
+      );
+    }).length;
+    if (lockedCount > 0) {
       state = state.copyWith(
         error:
-            'Cannot regenerate: $paidCount paid voucher(s) exist in this cohort. Revoke payments first.',
+            'Cannot regenerate: $lockedCount paid voucher(s) exist in this cohort. Revoke payments first.',
       );
       return null;
     }
@@ -2438,6 +2535,9 @@ class SingleVoucherStudentRow {
   final double vmDiscount;
   final bool fullDiscount;
   final String? voucherMasId;
+  final String isPaid;
+  final double paidAmt;
+  final double cashPaid;
   final double arrears;
   final double availableAdvance;
   final double reservedAdvance;
@@ -2453,10 +2553,22 @@ class SingleVoucherStudentRow {
     this.vmDiscount = 0,
     this.fullDiscount = false,
     this.voucherMasId,
+    this.isPaid = 'N',
+    this.paidAmt = 0,
+    this.cashPaid = 0,
     this.arrears = 0,
     this.availableAdvance = 0,
     this.reservedAdvance = 0,
   });
+
+  bool get isLocked =>
+      hasVoucherThisMonth &&
+      isVoucherModificationLocked(
+        isPaid: isPaid,
+        paidAmt: paidAmt,
+        cashPaid: cashPaid,
+        advPaid: reservedAdvance,
+      );
 }
 
 /// Counts whole-school candidates: ACTIVE students enrolled in [sessionYr]
@@ -2580,13 +2692,35 @@ Future<List<SingleVoucherStudentRow>> searchStudentsForSingleVoucher({
       beforeYyMm: yyMm,
     );
     var reservedAdvance = 0.0;
+    var isPaid = 'N';
+    var paidAmt = 0.0;
+    var cashPaid = 0.0;
     if (voucherMasId != null) {
-      final resRows = await db.rawQuery(
-        'SELECT COALESCE(SUM(-AdvAmount), 0) AS adv FROM StuAdv '
-        'WHERE VoucherMasID = ? AND AdvAmount < 0',
+      final vmMeta = await db.rawQuery(
+        '''
+        SELECT COALESCE(vm.IsPaid, 'N') AS IsPaid,
+               COALESCE(vm.PaidAmt, 0) AS PaidAmt,
+               COALESCE((
+                 SELECT SUM(ft.PaidAmount) FROM FeeTransaction ft
+                 WHERE ft.VoucharNo = vm.VoucherMasID
+               ), 0) AS CashPaid,
+               COALESCE((
+                 SELECT SUM(-sa.AdvAmount) FROM StuAdv sa
+                 WHERE sa.VoucherMasID = vm.VoucherMasID AND sa.AdvAmount < 0
+               ), 0) AS ReservedAdvance
+        FROM VoucharMas vm
+        WHERE vm.VoucherMasID = ?
+        LIMIT 1
+        ''',
         [voucherMasId],
       );
-      reservedAdvance = (resRows.first['adv'] as num?)?.toDouble() ?? 0.0;
+      if (vmMeta.isNotEmpty) {
+        isPaid = (vmMeta.first['IsPaid'] as String?) ?? 'N';
+        paidAmt = (vmMeta.first['PaidAmt'] as num?)?.toDouble() ?? 0.0;
+        cashPaid = (vmMeta.first['CashPaid'] as num?)?.toDouble() ?? 0.0;
+        reservedAdvance =
+            (vmMeta.first['ReservedAdvance'] as num?)?.toDouble() ?? 0.0;
+      }
     }
     final availableAdvance = math.max(
       0.0,
@@ -2604,6 +2738,9 @@ Future<List<SingleVoucherStudentRow>> searchStudentsForSingleVoucher({
         vmDiscount: (r['VMDiscount'] as num?)?.toDouble() ?? 0,
         fullDiscount: (r['FullDiscount'] as int? ?? 0) == 1,
         voucherMasId: voucherMasId,
+        isPaid: isPaid,
+        paidAmt: paidAmt,
+        cashPaid: cashPaid,
         arrears: arrears.toDouble(),
         availableAdvance: availableAdvance,
         reservedAdvance: reservedAdvance,

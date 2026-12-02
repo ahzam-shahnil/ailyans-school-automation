@@ -2358,7 +2358,7 @@ class ThreeCopyVouchersPdf {
               children: [
                 pw.Expanded(
                   child: pw.Text(
-                    'Arrears / Prior Balance:',
+                    'Fee Arrears (Fees Baqayajat):',
                     style: const pw.TextStyle(
                       fontSize: 9.5,
                       color: ReportTheme.dangerTextColor,

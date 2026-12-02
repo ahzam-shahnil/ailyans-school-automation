@@ -421,7 +421,7 @@ void main() {
         );
 
         expect(find.byKey(const Key('single_voucher_dialog')), findsOneWidget);
-        expect(find.text('Already Generated'), findsOneWidget);
+        expect(find.text('Update'), findsOneWidget);
 
         // Canonical parameters (10) rendered including unconfigured ones.
         final headsList = find.byKey(
@@ -483,7 +483,7 @@ void main() {
         await tester.pump();
         await waitForAsyncLoad(tester);
         expect(notifier.state.billingMonth, 'Nov-2026');
-        expect(find.text('Ready'), findsOneWidget);
+        expect(find.text('New'), findsOneWidget);
 
         // Edit Start & End dates using MM/DD/YYYY (parseFlexibleDate).
         await tester.enterText(

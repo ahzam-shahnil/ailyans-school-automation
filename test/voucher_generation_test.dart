@@ -41,6 +41,7 @@ void main() {
     await DatabaseSeeder.seedFeeTariffsIfEmpty(db);
 
     // Clean up any pre-seeded October vouchers so cohort generation tests are isolated
+    await db.delete('FeeTransaction', where: "VoucharNo LIKE '1710-%'");
     await db.delete('VoucharDet', where: "VoucharMasID LIKE '1710-%'");
     await db.delete('VoucharMas', where: "ForMonth = 'October 2017'");
 

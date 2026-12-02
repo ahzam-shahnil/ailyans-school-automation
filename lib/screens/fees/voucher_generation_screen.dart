@@ -381,15 +381,29 @@ class _VoucherGenerationScreenState
         .generateVouchers(overwriteExisting: true);
   }
 
-  /// Deletes every already-generated voucher in the current preview cohort
-  /// (VoucharDet + VoucharMas) via the execution notifier.
+  /// Deletes every already-generated UNPAID voucher in the current preview cohort
+  /// (`VoucharDet` + `VoucharMas`), keeping Paid and Partially-Paid vouchers locked.
   Future<void> _deleteGeneratedVouchers(
     List<VoucherPreviewRow> generatedRows,
   ) async {
     if (generatedRows.isEmpty) return;
-    await ref.read(voucherGenExecutionProvider.notifier).deleteVouchersByIds({
-      for (final r in generatedRows) r.voucherId,
-    });
+    final deleted = await ref
+        .read(voucherGenExecutionProvider.notifier)
+        .deleteVouchersByIds({for (final r in generatedRows) r.voucherId});
+    if (!mounted) return;
+    final locked = generatedRows.length - deleted;
+    if (locked > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            deleted > 0
+                ? 'Deleted $deleted unpaid voucher(s); $locked paid/partial voucher(s) remain locked.'
+                : 'Cannot delete: $locked paid/partial voucher(s) remain permanently locked.',
+          ),
+          backgroundColor: sem.warning.fg,
+        ),
+      );
+    }
   }
 
   Future<void> _onRegenerateUnpaid() async {
@@ -3381,39 +3395,28 @@ class _VoucherGenerationScreenState
                           fontSize: 12,
                         ),
                       ),
-                      if (row.advanceDeducted > 0)
+                      if (row.arrears > 0 ||
+                          row.advanceDeducted > 0 ||
+                          row.discount > 0)
                         Text(
-                          '-Rs. ${currencyFormat.format(row.advanceDeducted)} Adv',
+                          [
+                            if (row.arrears > 0)
+                              '+Rs. ${currencyFormat.format(row.arrears)} Fees Baqayajat',
+                            if (row.advanceDeducted > 0)
+                              '-Rs. ${currencyFormat.format(row.advanceDeducted)} Adv',
+                            if (row.discount > 0)
+                              '-Rs. ${currencyFormat.format(row.discount)} Disc',
+                          ].join(' \u00b7 '),
                           textAlign: TextAlign.right,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.bodySmall.copyWith(
                             fontSize: 9.5,
-                            color: sem.info.fg,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        )
-                      else if (row.arrears > 0)
-                        Text(
-                          '+Rs. ${currencyFormat.format(row.arrears)} Arrears',
-                          textAlign: TextAlign.right,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.bodySmall.copyWith(
-                            fontSize: 9.5,
-                            color: sem.warning.fg,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        )
-                      else if (row.discount > 0)
-                        Text(
-                          '-Rs. ${currencyFormat.format(row.discount)} Disc',
-                          textAlign: TextAlign.right,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.bodySmall.copyWith(
-                            fontSize: 9.5,
-                            color: sem.success.fg,
+                            color: row.advanceDeducted > 0
+                                ? sem.info.fg
+                                : (row.arrears > 0
+                                      ? sem.warning.fg
+                                      : sem.success.fg),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -4175,7 +4178,7 @@ class _VoucherGenerationScreenState
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Rs. ${currencyFormat.format(row.netPayable)}',
+                        'Rs. ${currencyFormat.format(row.payableAfterAdvance)}',
                         style: AppTypography.monospace.copyWith(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
@@ -4189,14 +4192,26 @@ class _VoucherGenerationScreenState
                   if (row.arrears > 0) ...[
                     const SizedBox(height: 2),
                     Text(
-                      '+Rs. ${currencyFormat.format(row.arrears)} Arrears',
+                      '+Rs. ${currencyFormat.format(row.arrears)} Fees Baqayajat',
                       style: AppTypography.bodySmall.copyWith(
                         fontSize: 10,
                         color: sem.warning.fg,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                  ] else if (row.discount > 0) ...[
+                  ],
+                  if (row.advanceDeducted > 0) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      '-Rs. ${currencyFormat.format(row.advanceDeducted)} Adv',
+                      style: AppTypography.bodySmall.copyWith(
+                        fontSize: 10,
+                        color: sem.info.fg,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                  if (row.discount > 0) ...[
                     const SizedBox(height: 2),
                     Text(
                       '-Rs. ${currencyFormat.format(row.discount)} Disc',
@@ -4571,21 +4586,38 @@ class _SingleVoucherWorkspaceState
     _load();
   }
 
+  Iterable<SingleVoucherStudentRow> get _unlockedRows =>
+      _rows.where((r) => !r.isLocked);
+
   bool get _allSelectableSelected {
-    // Shot 6a: every row is selectable — already-generated (unpaid) vouchers
-    // can be re-checked for regeneration too.
-    return _rows.isNotEmpty &&
-        _rows.every((r) => _selected.contains(r.stuRegId));
+    final unlocked = _unlockedRows.toList();
+    return unlocked.isNotEmpty &&
+        unlocked.every((r) => _selected.contains(r.stuRegId));
   }
 
-  /// Deletes the currently selected students' vouchers for the dialog's
-  /// billing month/session, then refreshes the table.
+  /// Deletes the currently selected unlocked students' vouchers for the
+  /// dialog's billing month/session, then refreshes the table. Paid/partial
+  /// vouchers remain locked and untouched.
   Future<void> _deleteSelected() async {
     if (_selected.isEmpty) return;
+    final actionable = _selected
+        .where((id) => !_rows.any((r) => r.stuRegId == id && r.isLocked))
+        .toSet();
+    if (actionable.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Selected voucher(s) are paid or partially paid and locked.',
+          ),
+          backgroundColor: sem.warning.fg,
+        ),
+      );
+      return;
+    }
     final deleted = await ref
         .read(voucherGenExecutionProvider.notifier)
         .deleteVouchersByStudentIds(
-          stuRegIds: Set<int>.from(_selected),
+          stuRegIds: actionable,
           forMonth: widget.billingMonth,
           sessionYr: widget.sessionYr,
         );
@@ -4594,8 +4626,8 @@ class _SingleVoucherWorkspaceState
       SnackBar(
         content: Text(
           deleted > 0
-              ? '$deleted voucher(s) deleted.'
-              : 'No vouchers found to delete.',
+              ? '$deleted unpaid voucher(s) deleted.'
+              : 'No unlocked vouchers found to delete.',
         ),
       ),
     );
@@ -4603,12 +4635,24 @@ class _SingleVoucherWorkspaceState
     _load();
   }
 
-  /// Deletes one student's voucher for the dialog's billing month/session.
-  Future<void> _deleteRow(int stuRegId) async {
+  /// Deletes one unlocked student's voucher for the dialog's billing
+  /// month/session.
+  Future<void> _deleteRow(SingleVoucherStudentRow row) async {
+    if (row.isLocked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Paid or partially paid vouchers are permanently locked.',
+          ),
+          backgroundColor: sem.warning.fg,
+        ),
+      );
+      return;
+    }
     await ref
         .read(voucherGenExecutionProvider.notifier)
         .deleteVouchersByStudentIds(
-          stuRegIds: {stuRegId},
+          stuRegIds: {row.stuRegId},
           forMonth: widget.billingMonth,
           sessionYr: widget.sessionYr,
         );
@@ -4619,7 +4663,7 @@ class _SingleVoucherWorkspaceState
   void _toggleAll(bool? value) {
     setState(() {
       if (value == true) {
-        _selected.addAll(_rows.map((r) => r.stuRegId));
+        _selected.addAll(_unlockedRows.map((r) => r.stuRegId));
       } else {
         _selected.clear();
       }
@@ -4627,6 +4671,8 @@ class _SingleVoucherWorkspaceState
   }
 
   void _toggleRow(int stuRegId) {
+    final row = _rows.where((r) => r.stuRegId == stuRegId).firstOrNull;
+    if (row != null && row.isLocked) return;
     setState(() {
       if (_selected.contains(stuRegId)) {
         _selected.remove(stuRegId);
@@ -4636,13 +4682,15 @@ class _SingleVoucherWorkspaceState
     });
   }
 
-  /// Shot 6d: generates vouchers for the checked students from the inline
-  /// workspace bottom bar, then shows the post-generation summary dialog
-  /// with an immediate print action.
+  /// Shot 6d: generates or atomically updates vouchers for the checked
+  /// unlocked students, then shows the summary dialog with Print action.
   Future<void> _generateSelected() async {
-    if (_selected.isEmpty) return;
+    final actionable = _selected
+        .where((id) => !_rows.any((r) => r.stuRegId == id && r.isLocked))
+        .toSet();
+    if (actionable.isEmpty) return;
     if (ref.read(voucherGenExecutionProvider).isGenerating) return;
-    final generated = Set<int>.from(_selected);
+    final generated = Set<int>.from(actionable);
     final summary = await ref
         .read(voucherGenExecutionProvider.notifier)
         .generateForSelectedStudents(generated);
@@ -5361,7 +5409,9 @@ class _SingleVoucherWorkspaceState
                         width: 40,
                         child: Checkbox(
                           value: checked,
-                          onChanged: (_) => _toggleRow(row.stuRegId),
+                          onChanged: row.isLocked
+                              ? null
+                              : (_) => _toggleRow(row.stuRegId),
                           visualDensity: VisualDensity.compact,
                         ),
                       ),
@@ -5469,14 +5519,40 @@ class _SingleVoucherWorkspaceState
                       const SizedBox(width: AppSpacing.xs),
                       SizedBox(
                         width: 100,
-                        child: Text(
-                          hasVoucher ? 'Already Generated' : 'Ready',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.label.copyWith(
-                            color: hasVoucher ? sem.warning.fg : sem.success.fg,
-                          ),
-                        ),
+                        child: row.isLocked
+                            ? Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.lock_outline,
+                                    size: 13,
+                                    color: sem.danger.fg,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Flexible(
+                                    child: Text(
+                                      row.isPaid == 'Y'
+                                          ? 'Locked (Paid)'
+                                          : 'Locked (Partial)',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.label.copyWith(
+                                        color: sem.danger.fg,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Text(
+                                hasVoucher ? 'Update' : 'New',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.label.copyWith(
+                                  color: hasVoucher
+                                      ? sem.warning.fg
+                                      : sem.success.fg,
+                                ),
+                              ),
                       ),
                       SizedBox(
                         width: 84,
@@ -5501,7 +5577,7 @@ class _SingleVoucherWorkspaceState
                                 onPressed: () =>
                                     widget.onPrintVouchers({row.stuRegId}),
                               ),
-                            if (hasVoucher)
+                            if (hasVoucher && !row.isLocked)
                               IconButton(
                                 icon: const Icon(
                                   Icons.delete_outline,
@@ -5517,7 +5593,7 @@ class _SingleVoucherWorkspaceState
                                   minimumSize: const Size(32, 32),
                                   fixedSize: const Size(32, 32),
                                 ),
-                                onPressed: () => _deleteRow(row.stuRegId),
+                                onPressed: () => _deleteRow(row),
                               ),
                           ],
                         ),
@@ -5566,7 +5642,7 @@ class _SingleVoucherWorkspaceState
                   ' \u00b7 Adv Deducted: ${_rs(totalAdvanceDeducted)}'
             : '';
         final arrSuffix = totalArrears > 0
-            ? ' \u00b7 Arrears: ${_rs(totalArrears)}'
+            ? ' \u00b7 Fees Baqayajat: ${_rs(totalArrears)}'
             : '';
         return Expanded(
           child: Text(
@@ -5585,9 +5661,25 @@ class _SingleVoucherWorkspaceState
       },
     );
 
+    final selectedActionableRows = _rows
+        .where((r) => _selected.contains(r.stuRegId) && !r.isLocked)
+        .toList();
+    final actionableCount = selectedActionableRows.length;
+    final updateSelectedCount = selectedActionableRows
+        .where((r) => r.hasVoucherThisMonth)
+        .length;
+    final newSelectedCount = actionableCount - updateSelectedCount;
+    final generateLabel = actionableCount == 0
+        ? 'Generate Selected (0)'
+        : updateSelectedCount > 0 && newSelectedCount == 0
+        ? 'Update Selected ($actionableCount)'
+        : updateSelectedCount > 0
+        ? 'Generate / Update ($actionableCount)'
+        : 'Generate New ($actionableCount)';
+
     final deleteBtn = TextButton.icon(
       key: const Key('delete_selected_vouchers_btn'),
-      onPressed: _selected.isEmpty ? null : _deleteSelected,
+      onPressed: updateSelectedCount == 0 ? null : _deleteSelected,
       icon: const Icon(Icons.delete_outline, size: 16),
       label: const Text('Delete Selected Vouchers'),
       style: TextButton.styleFrom(
@@ -5615,9 +5707,9 @@ class _SingleVoucherWorkspaceState
 
     final generateBtn = ElevatedButton.icon(
       key: const Key('confirm_single_voucher_generate_btn'),
-      onPressed: _selected.isEmpty ? null : _generateSelected,
+      onPressed: actionableCount == 0 ? null : _generateSelected,
       icon: const Icon(Icons.receipt_long, size: 16),
-      label: Text('Generate Selected (${_selected.length})'),
+      label: Text(generateLabel),
       style: ElevatedButton.styleFrom(
         backgroundColor: sem.brandPrimary,
         foregroundColor: sem.onBrand,
