@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../models/fee_receipt_view.dart' show VoucherPaymentInstallment;
 import '../../repositories/logo_repository.dart';
+import 'class_name_display.dart';
 import 'fee_head_display.dart';
 
 // ============================================================================
@@ -490,8 +491,8 @@ class ReceiptPdfGenerator {
 
   static pw.Widget _buildStudentBox(FeeReceiptPrintData r) {
     final sec = (r.classSecName ?? r.sectionName)?.trim();
-    final cls = r.className?.trim();
-    final classSection = (cls != null && cls.isNotEmpty)
+    final cls = ClassNameDisplay.of(r.className);
+    final classSection = cls.isNotEmpty
         ? ((sec != null && sec.isNotEmpty && sec != 'N/A') ? '$cls-$sec' : cls)
         : 'Unknown';
     return pw.Container(

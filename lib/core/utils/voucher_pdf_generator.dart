@@ -9,6 +9,7 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../models/fee_receipt_view.dart';
 import '../../repositories/logo_repository.dart';
 import '../config/build_config.dart';
+import 'class_name_display.dart';
 import 'fee_head_display.dart';
 
 // ============================================================================
@@ -498,7 +499,7 @@ class ClassSectionListGenerator {
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
                   pw.Text(
-                    'Class: ${group.className} (ID: ${group.classId})  |  Section: ${group.sectionName} (SecID: ${group.classSecId})',
+                    'Class: ${ClassNameDisplay.of(group.className)} (ID: ${group.classId})  |  Section: ${group.sectionName} (SecID: ${group.classSecId})',
                     style: ReportTheme.sectionBannerStyle,
                   ),
                   pw.Text(
@@ -1083,7 +1084,7 @@ class FeeLedgerVoucherGenerator {
               _ledgerCell(tx.voucharNo, align: pw.Alignment.centerLeft),
               _ledgerCell('${tx.stuRegId}', align: pw.Alignment.centerLeft),
               _ledgerCell(
-                '${tx.studentFullName} (${tx.className})',
+                '${tx.studentFullName} (${ClassNameDisplay.of(tx.className)})',
                 align: pw.Alignment.centerLeft,
               ),
               _ledgerCell(tx.forMonth, align: pw.Alignment.centerLeft),
@@ -2161,31 +2162,44 @@ class ThreeCopyVouchersPdf {
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Flexible(
-                child: pw.Text(
-                  'Class: ${v.className ?? "Unknown"}-${v.sectionName ?? "A"}',
-                  style: const pw.TextStyle(fontSize: 9.0),
-                  maxLines: 1,
+                flex: 2,
+                child: pw.FittedBox(
+                  fit: pw.BoxFit.scaleDown,
+                  alignment: pw.Alignment.centerLeft,
+                  child: pw.Text(
+                    'Class: ${(v.className != null && v.className!.trim().isNotEmpty) ? ClassNameDisplay.of(v.className) : "Unknown"}-${v.sectionName ?? "A"}',
+                    style: const pw.TextStyle(fontSize: 9.0),
+                    maxLines: 1,
+                  ),
                 ),
               ),
               pw.SizedBox(width: 4),
               pw.Flexible(
-                child: pw.Text(
-                  'Reg #: ${v.stuRegId}',
-                  style: const pw.TextStyle(
-                    fontSize: 9.0,
-                    fontWeight: pw.FontWeight.bold,
-                    color: ReportTheme.primaryColor,
+                child: pw.FittedBox(
+                  fit: pw.BoxFit.scaleDown,
+                  alignment: pw.Alignment.centerLeft,
+                  child: pw.Text(
+                    'Reg #: ${v.stuRegId}',
+                    style: const pw.TextStyle(
+                      fontSize: 9.0,
+                      fontWeight: pw.FontWeight.bold,
+                      color: ReportTheme.primaryColor,
+                    ),
+                    maxLines: 1,
                   ),
-                  maxLines: 1,
                 ),
               ),
               if (v.rollNo != null) ...[
                 pw.SizedBox(width: 4),
                 pw.Flexible(
-                  child: pw.Text(
-                    'Roll No: ${v.rollNo}',
-                    style: const pw.TextStyle(fontSize: 9.0),
-                    maxLines: 1,
+                  child: pw.FittedBox(
+                    fit: pw.BoxFit.scaleDown,
+                    alignment: pw.Alignment.centerLeft,
+                    child: pw.Text(
+                      'Roll No: ${v.rollNo}',
+                      style: const pw.TextStyle(fontSize: 9.0),
+                      maxLines: 1,
+                    ),
                   ),
                 ),
               ],
