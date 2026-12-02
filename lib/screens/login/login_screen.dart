@@ -16,6 +16,7 @@ import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/tenant_storage.dart';
 import '../../repositories/auth_repository.dart';
 import '../../widgets/shell/app_status_bar.dart';
+import '../../widgets/shell/school_logo_frame.dart';
 import 'change_password_dialog.dart';
 
 /// Production administrative Login Screen.
@@ -256,19 +257,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               children: [
                                 // 1. Header Region
                                 Center(
-                                  child: Container(
-                                    width: 48.0,
-                                    height: 48.0,
-                                    decoration: BoxDecoration(
-                                      color: sem.brandPrimary,
-                                      borderRadius: BorderRadius.circular(10.0),
-                                    ),
-                                    child: Icon(
-                                      Icons.school_rounded,
-                                      color: sem.surfaceCard,
-                                      size: 26.0,
-                                    ),
-                                  ),
+                                  child:
+                                      (metadata?.logoBytes != null &&
+                                          metadata!.logoBytes!.isNotEmpty)
+                                      ? SchoolLogoFrame(
+                                          frameKey: const ValueKey(
+                                            'login_logo_frame',
+                                          ),
+                                          size: 56.0,
+                                          borderRadius: 10.0,
+                                          padding: 4.0,
+                                          logoBytes: metadata.logoBytes!,
+                                          fallbackBuilder: (_) => Icon(
+                                            Icons.school_rounded,
+                                            color: sem.brandPrimary,
+                                            size: 26.0,
+                                          ),
+                                        )
+                                      : Container(
+                                          width: 48.0,
+                                          height: 48.0,
+                                          decoration: BoxDecoration(
+                                            color: sem.brandPrimary,
+                                            borderRadius: BorderRadius.circular(
+                                              10.0,
+                                            ),
+                                          ),
+                                          child: Icon(
+                                            Icons.school_rounded,
+                                            color: sem.surfaceCard,
+                                            size: 26.0,
+                                          ),
+                                        ),
                                 ),
                                 const SizedBox(height: AppSpacing.md),
                                 Text(

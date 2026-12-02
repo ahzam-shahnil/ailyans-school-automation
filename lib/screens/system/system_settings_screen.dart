@@ -24,6 +24,7 @@ import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../core/utils/tenant_storage.dart';
+import '../../widgets/shell/school_logo_frame.dart';
 import '../../widgets/shell/update_available_banner.dart';
 
 /// Screen 27: System Settings & Configuration Screen (/system/settings).
@@ -1418,87 +1419,114 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
         const SizedBox(height: AppSpacing.lg),
         _buildSectionTitle(
           'SCHOOL LOGO',
-          'Upload a school logo for use in reports and printed documents (max 50 KB).',
+          'Upload a school logo for use in reports and printed documents (auto-optimized to ≤ 256px / 80 KB).',
         ),
         const SizedBox(height: AppSpacing.sm),
-        Center(
-          child: (state.logoPath != null && File(state.logoPath!).existsSync())
-              ? Image.file(
-                  File(state.logoPath!),
-                  key: const ValueKey('school_logo_preview'),
-                  height: 96,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.business, size: 64),
-                      SizedBox(height: AppSpacing.xs),
-                      Text('No logo uploaded'),
-                    ],
+        Builder(
+          builder: (context) {
+            final sem = context.sem;
+            final shellLogoBytes = ref
+                .watch(shellMetadataProvider)
+                .valueOrNull
+                ?.logoBytes;
+            final hasLocalFile =
+                state.logoPath != null && File(state.logoPath!).existsSync();
+            final hasSyncedBytes =
+                shellLogoBytes != null && shellLogoBytes.isNotEmpty;
+
+            Widget emptyPlaceholder() => Container(
+              width: 176,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.md,
+              ),
+              decoration: BoxDecoration(
+                color: sem.surfaceSunken,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                border: Border.all(color: sem.borderSubtle),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.business, size: 48, color: sem.textMuted),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'No logo uploaded',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: sem.textMuted,
+                    ),
                   ),
-                )
-              : (ref.watch(shellMetadataProvider).valueOrNull?.logoBytes !=
-                        null &&
-                    ref
-                        .watch(shellMetadataProvider)
-                        .valueOrNull!
-                        .logoBytes!
-                        .isNotEmpty)
-              ? Image.memory(
-                  ref.watch(shellMetadataProvider).valueOrNull!.logoBytes!,
-                  key: const ValueKey('school_logo_preview'),
-                  height: 96,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.business, size: 64),
-                      SizedBox(height: AppSpacing.xs),
-                      Text('No logo uploaded'),
-                    ],
-                  ),
-                )
-              : const Column(
-                  mainAxisSize: MainAxisSize.min,
+                ],
+              ),
+            );
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: (hasLocalFile || hasSyncedBytes)
+                      ? SchoolLogoFrame(
+                          frameKey: const ValueKey('school_logo_preview_frame'),
+                          imageKey: const ValueKey('school_logo_preview'),
+                          size: 112.0,
+                          borderRadius: AppRadius.lg,
+                          padding: AppSpacing.sm,
+                          logoFile: hasLocalFile ? File(state.logoPath!) : null,
+                          logoBytes: hasLocalFile ? null : shellLogoBytes,
+                          fallbackBuilder: (_) => Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.business,
+                                size: 40,
+                                color: sem.textMuted,
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                'No logo uploaded',
+                                textAlign: TextAlign.center,
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: sem.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : emptyPlaceholder(),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
                   children: [
-                    Icon(Icons.business, size: 64),
-                    SizedBox(height: AppSpacing.xs),
-                    Text('No logo uploaded'),
+                    ElevatedButton(
+                      key: const ValueKey('school_logo_upload'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: sem.brandPrimary,
+                        foregroundColor: sem.onBrand,
+                        splashFactory: NoSplash.splashFactory,
+                      ),
+                      onPressed: () => notifier.uploadLogo(context),
+                      child: const Text('Upload Logo'),
+                    ),
+                    if (state.logoPath != null || hasSyncedBytes)
+                      OutlinedButton(
+                        key: const ValueKey('school_logo_remove'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: sem.danger.fg,
+                          side: BorderSide(color: sem.danger.border),
+                          splashFactory: NoSplash.splashFactory,
+                        ),
+                        onPressed: notifier.removeLogo,
+                        child: const Text('Remove Logo'),
+                      ),
                   ],
                 ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            ElevatedButton(
-              key: const ValueKey('school_logo_upload'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: context.sem.brandPrimary,
-                foregroundColor: context.sem.onBrand,
-              ),
-              onPressed: () => notifier.uploadLogo(context),
-              child: const Text('Upload Logo'),
-            ),
-            if (state.logoPath != null ||
-                (ref.watch(shellMetadataProvider).valueOrNull?.logoBytes !=
-                        null &&
-                    ref
-                        .watch(shellMetadataProvider)
-                        .valueOrNull!
-                        .logoBytes!
-                        .isNotEmpty))
-              OutlinedButton(
-                key: const ValueKey('school_logo_remove'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: context.sem.danger.fg,
-                  side: BorderSide(color: context.sem.danger.border),
-                ),
-                onPressed: notifier.removeLogo,
-                child: const Text('Remove Logo'),
-              ),
-          ],
+              ],
+            );
+          },
         ),
       ],
     );

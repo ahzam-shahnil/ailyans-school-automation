@@ -8,6 +8,7 @@ import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
 import '../../core/utils/tenant_storage.dart';
+import 'school_logo_frame.dart';
 
 /// Riverpod provider managing sidebar expanded vs collapsed rail state.
 /// Defaults to collapsed: the desktop shell starts as the icon rail, and the
@@ -389,29 +390,30 @@ class AppSidebar extends ConsumerWidget {
                     ? MainAxisAlignment.center
                     : MainAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 36.0,
-                    height: 36.0,
-                    decoration: BoxDecoration(
-                      color: sem.brandPrimary,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
+                  if (metadata?.logoBytes != null &&
+                      metadata!.logoBytes!.isNotEmpty)
+                    SchoolLogoFrame(
+                      frameKey: const ValueKey('sidebar_logo_frame'),
+                      size: 36.0,
+                      borderRadius: AppRadius.md,
+                      padding: 2.5,
+                      logoBytes: metadata.logoBytes!,
+                      fallbackBuilder: (_) => Icon(
+                        Icons.school,
+                        color: sem.brandPrimary,
+                        size: 20.0,
+                      ),
+                    )
+                  else
+                    Container(
+                      width: 36.0,
+                      height: 36.0,
+                      decoration: BoxDecoration(
+                        color: sem.brandPrimary,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      child: Icon(Icons.school, color: sem.onBrand, size: 20.0),
                     ),
-                    child:
-                        (metadata?.logoBytes != null &&
-                            metadata!.logoBytes!.isNotEmpty)
-                        ? Image.memory(
-                            metadata.logoBytes!,
-                            width: 20.0,
-                            height: 20.0,
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) => Icon(
-                              Icons.school,
-                              color: sem.onBrand,
-                              size: 20.0,
-                            ),
-                          )
-                        : Icon(Icons.school, color: sem.onBrand, size: 20.0),
-                  ),
                   if (!isCollapsed) ...[
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
