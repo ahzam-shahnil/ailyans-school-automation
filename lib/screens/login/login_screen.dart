@@ -112,9 +112,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         // Focus password field after initial load
         _passwordFocusNode.requestFocus();
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
-        setState(() => _isLoadingUsers = false);
+        setState(() {
+          _isLoadingUsers = false;
+          _errorMessage = 'Failed to load operator accounts: $e';
+        });
       }
     }
   }

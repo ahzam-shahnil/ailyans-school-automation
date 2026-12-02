@@ -51,6 +51,42 @@ class DatabaseService {
   @visibleForTesting
   String? documentsPathOverride;
 
+  /// Optional test hook overriding `rootBundle.load('assets/db/seed_school_database.db')`.
+  @visibleForTesting
+  Future<Uint8List?> Function()? bundledSeedLoaderOverride;
+
+  void _deleteWalSidecars(String dbPath) {
+    for (final suffix in const ['-wal', '-shm']) {
+      final sidecar = File('$dbPath$suffix');
+      if (sidecar.existsSync()) {
+        sidecar.deleteSync();
+      }
+    }
+  }
+
+  Future<Database> _openAndMigrate(String dbPath) async {
+    final db = await databaseFactory.openDatabase(
+      dbPath,
+      options: OpenDatabaseOptions(
+        onConfigure: (db) async {
+          // Enable foreign keys
+          await db.rawQuery('PRAGMA foreign_keys = ON');
+          // Use WAL journaling where the engine supports it.
+          try {
+            await db.rawQuery('PRAGMA journal_mode = WAL');
+          } catch (_) {}
+        },
+      ),
+    );
+    await SchemaMigrations.migrate(db);
+    return db;
+  }
+
+  Future<int> _tableCount(Database db, String table) async {
+    final rows = await db.rawQuery('SELECT COUNT(*) AS cnt FROM $table');
+    return (rows.first['cnt'] as num?)?.toInt() ?? 0;
+  }
+
   Future<Database> _initDatabase() async {
     if (Platform.isAndroid || Platform.isIOS) {
       // Native sqflite (Java/Kotlin plugin). No sqfliteFfiInit needed.
@@ -68,35 +104,13 @@ class DatabaseService {
     final dbFile = File(dbPath);
     final databaseWasNew = !await dbFile.exists() || await dbFile.length() == 0;
 
-    // Phase G-9.7a: fresh installs bootstrap from the bundled sanitized
-    // production snapshot (assets/db/seed_school_database.db) instead of the
-    // synthetic 10-student seeder. Only file-based databases that do not
-    // exist yet are bootstrapped; existing installs and :memory: test
-    // databases are untouched.
-    //
-    // G-10 Shot 3: the Ailyans production seed is only bundled in the
-    // Ailyans Edition (--dart-define=SEED_PROFILE=ailyans). The clean SaaS
-    // edition never copies it.
+    // Phase G-9.7a / G-10 Shot 3: fresh Ailyans installs bootstrap from the
+    // bundled sanitized production snapshot (assets/db/seed_school_database.db).
     if (BuildConfig.isAilyansEdition) {
       await _bootstrapFromBundledSeed(dbPath);
     }
 
-    final db = await databaseFactory.openDatabase(
-      dbPath,
-      options: OpenDatabaseOptions(
-        onConfigure: (db) async {
-          // Enable foreign keys
-          await db.rawQuery('PRAGMA foreign_keys = ON');
-          // Use WAL journaling where the engine supports it.
-          try {
-            await db.rawQuery('PRAGMA journal_mode = WAL');
-          } catch (_) {}
-        },
-      ),
-    );
-
-    // Run initial schema load (if PRAGMA user_version == 0) and any pending migrations
-    await SchemaMigrations.migrate(db);
+    var db = await _openAndMigrate(dbPath);
 
     // G-10 Shot 3: edition-aware first-open provisioning.
     if (databaseWasNew) {
@@ -111,6 +125,44 @@ class DatabaseService {
         await DatabaseSeeder.ensureCanonicalFeeParameters(db);
         await DatabaseSeeder.seedFeeTariffsIfEmpty(db);
         await DatabaseSeeder.seedAnnualChargesDefaultsIfMissing(db);
+      }
+    }
+
+    // L-4 Hotfix: recover Ailyans databases whose Users table is empty (e.g. an
+    // empty clean school_default.db renamed to school_ailyans.db during J-6).
+    if (BuildConfig.isAilyansEdition) {
+      final usersCount = await _tableCount(db, 'Users');
+      if (usersCount == 0) {
+        final classCount = await _tableCount(db, 'Class');
+        final stuCount = await _tableCount(db, 'Stu_Reg');
+        final voucherCount = await _tableCount(db, 'VoucharMas');
+
+        if (classCount == 0 && stuCount == 0 && voucherCount == 0) {
+          // Completely unseeded DB shell: close handle cleanly (Windows lock
+          // safety), remove stale WAL/SHM sidecars, write seed DB, and re-open
+          // through the full migration + provisioning path.
+          await db.close();
+          _deleteWalSidecars(dbPath);
+          final copied = await _bootstrapFromBundledSeed(
+            dbPath,
+            forceOverwrite: true,
+          );
+          db = await _openAndMigrate(dbPath);
+          if (!copied) {
+            await DatabaseSeeder.seedIfEmpty(db);
+          }
+          await db.insert('app_config', {
+            'config_key': 'school_id',
+            'config_value': 'ailyans',
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
+          await db.insert('app_config', {
+            'config_key': 'default_session_yr',
+            'config_value': getCurrentSessionYr(),
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
+        } else {
+          // Existing school data is present: seed only default operators/rights.
+          await DatabaseSeeder.ensureDefaultOperators(db);
+        }
       }
     }
 
@@ -143,35 +195,39 @@ class DatabaseService {
   }
 
   /// Copies the bundled sanitized production snapshot to [dbPath] when the
-  /// on-disk database file does not exist yet (or is 0 bytes), so first launch
-  /// boots with the full production dataset (673 students, schema v10) instead
-  /// of the synthetic seeder fixture.
+  /// on-disk database file does not exist yet (or is 0 bytes), or when
+  /// [forceOverwrite] is true for unseeded Ailyans recovery.
   ///
-  /// Never runs for in-memory databases, and never overwrites an existing
-  /// database file. Wrapped in try/catch: if the asset bundle is unavailable
-  /// (e.g. some test environments), we gracefully fall back to the normal
-  /// SchemaMigrations.migrate + DatabaseSeeder.seedIfEmpty path.
-  Future<void> _bootstrapFromBundledSeed(String dbPath) async {
+  /// Returns `true` if bytes were written to [dbPath].
+  Future<bool> _bootstrapFromBundledSeed(
+    String dbPath, {
+    bool forceOverwrite = false,
+  }) async {
     try {
-      if (dbPath == inMemoryDatabasePath) return;
+      if (dbPath == inMemoryDatabasePath) return false;
       final file = File(dbPath);
-      if (file.existsSync() && file.lengthSync() > 0) return;
+      if (!forceOverwrite && file.existsSync() && file.lengthSync() > 0) {
+        return false;
+      }
 
-      final ByteData asset = await rootBundle.load(
-        'assets/db/seed_school_database.db',
-      );
+      Uint8List? bytes = await bundledSeedLoaderOverride?.call();
+      if (bytes == null) {
+        final ByteData asset = await rootBundle.load(
+          'assets/db/seed_school_database.db',
+        );
+        bytes = asset.buffer.asUint8List();
+      }
 
       // Remove stale WAL/SHM siblings so the clean snapshot is not
       // contaminated by leftover journal files from a previous install.
-      for (final suffix in const ['-wal', '-shm']) {
-        final sidecar = File('$dbPath$suffix');
-        if (sidecar.existsSync()) sidecar.deleteSync();
-      }
+      _deleteWalSidecars(dbPath);
 
-      await file.writeAsBytes(asset.buffer.asUint8List(), flush: true);
+      await file.writeAsBytes(bytes, flush: true);
       debugPrint('Bootstrapped database from bundled seed asset: $dbPath');
+      return true;
     } catch (e) {
       debugPrint('Bundled seed bootstrap skipped: $e');
+      return false;
     }
   }
 

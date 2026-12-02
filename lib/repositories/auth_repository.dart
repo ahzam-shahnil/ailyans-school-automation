@@ -36,7 +36,9 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<List<String>> getAllUsernames() async {
     final db = await _dbService.database;
-    final results = await db.rawQuery('SELECT Name FROM Users ORDER BY Name');
+    final results = await db.rawQuery(
+      'SELECT Name FROM Users WHERE COALESCE(IsActive, 1) = 1 ORDER BY Name',
+    );
     return results.map((row) => row['Name'] as String).toList();
   }
 

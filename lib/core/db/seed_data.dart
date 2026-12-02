@@ -67,6 +67,16 @@ class DatabaseSeeder {
     }
   }
 
+  /// Ensures default operator rows (`Users`, `InstBranch`, `AccObj`, `AccRhts`)
+  /// exist when `Users` is empty, without modifying existing school data.
+  static Future<void> ensureDefaultOperators(Database db) async {
+    final countResult = await db.rawQuery('SELECT COUNT(*) as cnt FROM Users');
+    final userCount = (countResult.first['cnt'] as num?)?.toInt() ?? 0;
+    if (userCount == 0) {
+      await _seedUsersAndRights(db);
+    }
+  }
+
   /// Seeds core administration: InstBranch, Users, AccObj, AccRhts.
   static Future<void> _seedUsersAndRights(Database db) async {
     await db.transaction((txn) async {
