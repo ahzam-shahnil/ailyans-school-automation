@@ -56,12 +56,18 @@ void main() async {
 
   if (const bool.fromEnvironment('CLOUD_SYNC_CONFIGURED', defaultValue: true)) {
     bool syncBootstrapped = false;
-    SupabaseClientWrapper.init().then((ready) async {
-      if (!ready || syncBootstrapped) return;
-      syncBootstrapped = true;
-      await SyncService.runStartupPush();
-      await SyncService.runStartupPull();
-    });
+    SupabaseClientWrapper.init()
+        .then((ready) async {
+          if (!ready || syncBootstrapped) return;
+          syncBootstrapped = true;
+          await SyncService.runStartupPush();
+          await SyncService.runStartupPull();
+        })
+        .catchError((Object error, StackTrace stack) {
+          // Offline boot must never crash or block the app. Local SQLite is
+          // already open; sync retries on the next connectivity edge.
+          debugPrint('[main] Startup sync failed (offline?): $error');
+        });
   }
 
   runApp(

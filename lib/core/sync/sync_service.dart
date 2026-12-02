@@ -417,9 +417,35 @@ class SyncService {
     );
   }
 
+  /// Returns true when cloud sync may run. Fail-open: a subscription lookup
+  /// failure (offline first run, uninitialized plugin) must never block local
+  /// writes or the app; only an explicit `expired` status pauses sync.
+  static Future<bool> _isSyncAllowedOrFailOpen() async {
+    try {
+      return await SubscriptionService.instance.isSyncAllowed();
+    } catch (e) {
+      debugPrint('[SubscriptionGate] status check failed, allowing sync: $e');
+      return true;
+    }
+  }
+
   /// Startup push: awaits idempotent init, resets any stale re-entrancy guard,
   /// then drains the outbox. Skipped if offline/unconfigured. Never throws.
   static Future<SyncPushResult> runStartupPush() async {
+    // Gate before touching Supabase so an expired subscription does not even
+    // initialize the network client.
+    if (!await _isSyncAllowedOrFailOpen()) {
+      debugPrint(
+        '[SubscriptionGate] Startup push skipped: subscription expired',
+      );
+      return const SyncPushResult(
+        pushedCount: 0,
+        failedCount: 0,
+        errors: ['Subscription expired — renew to resume cloud sync'],
+        skipped: true,
+      );
+    }
+
     // G-10 Shot 12a: before any push, make sure the pre-existing master-table
     // rows are enqueued for their first cloud push (one-time, marker-guarded).
     // Runs at the very top so EVERY sync entry point that drains the outbox
@@ -431,7 +457,18 @@ class SyncService {
       debugPrint('[G-10 12a] Master-table backfill skipped: $e');
     }
 
-    final ready = await SupabaseClientWrapper.init();
+    bool ready;
+    try {
+      ready = await SupabaseClientWrapper.init();
+    } catch (e) {
+      debugPrint('[F-4a-2] Startup push init failed (offline?): $e');
+      return SyncPushResult(
+        pushedCount: 0,
+        failedCount: 0,
+        errors: [e.toString()],
+        skipped: true,
+      );
+    }
     if (!ready) {
       debugPrint('[F-4a-2] Skipping startup push (not ready/offline)');
       return SyncPushResult.skippedResult;
@@ -459,7 +496,32 @@ class SyncService {
   /// Startup pull: awaits idempotent init, then pulls deltas for all 28 tables.
   /// Skipped if offline/unconfigured. Never throws.
   static Future<SyncPullResult> runStartupPull() async {
-    final ready = await SupabaseClientWrapper.init();
+    // Gate before touching Supabase so an expired subscription does not even
+    // initialize the network client.
+    if (!await _isSyncAllowedOrFailOpen()) {
+      debugPrint(
+        '[SubscriptionGate] Startup pull skipped: subscription expired',
+      );
+      return const SyncPullResult(
+        pulledCount: 0,
+        failedCount: 0,
+        errors: ['Subscription expired — renew to resume cloud sync'],
+        skipped: true,
+      );
+    }
+
+    bool ready;
+    try {
+      ready = await SupabaseClientWrapper.init();
+    } catch (e) {
+      debugPrint('[F-4b] Startup pull init failed (offline?): $e');
+      return SyncPullResult(
+        pulledCount: 0,
+        failedCount: 0,
+        errors: [e.toString()],
+        skipped: true,
+      );
+    }
     if (!ready) {
       debugPrint('[F-4b] Skipping startup pull (not ready/offline)');
       return SyncPullResult.skippedResult;
@@ -484,8 +546,29 @@ class SyncService {
   static Future<SyncPushResult> runForcePushAll({
     SyncService Function()? serviceFactory,
   }) async {
+    if (!await _isSyncAllowedOrFailOpen()) {
+      debugPrint('[SubscriptionGate] Force push skipped: subscription expired');
+      return const SyncPushResult(
+        pushedCount: 0,
+        failedCount: 0,
+        errors: ['Subscription expired — renew to resume cloud sync'],
+        skipped: true,
+      );
+    }
+
     if (serviceFactory == null) {
-      final ready = await SupabaseClientWrapper.init();
+      bool ready;
+      try {
+        ready = await SupabaseClientWrapper.init();
+      } catch (e) {
+        debugPrint('[F-6] Force push init failed (offline?): $e');
+        return SyncPushResult(
+          pushedCount: 0,
+          failedCount: 0,
+          errors: [e.toString()],
+          skipped: true,
+        );
+      }
       if (!ready) {
         debugPrint('[F-6] Skipping force push (not ready/offline)');
         return SyncPushResult.skippedResult;
@@ -556,8 +639,29 @@ class SyncService {
   static Future<SyncPullResult> runForcePullAll({
     SyncService Function()? serviceFactory,
   }) async {
+    if (!await _isSyncAllowedOrFailOpen()) {
+      debugPrint('[SubscriptionGate] Force pull skipped: subscription expired');
+      return const SyncPullResult(
+        pulledCount: 0,
+        failedCount: 0,
+        errors: ['Subscription expired — renew to resume cloud sync'],
+        skipped: true,
+      );
+    }
+
     if (serviceFactory == null) {
-      final ready = await SupabaseClientWrapper.init();
+      bool ready;
+      try {
+        ready = await SupabaseClientWrapper.init();
+      } catch (e) {
+        debugPrint('[F-6] Force pull init failed (offline?): $e');
+        return SyncPullResult(
+          pulledCount: 0,
+          failedCount: 0,
+          errors: [e.toString()],
+          skipped: true,
+        );
+      }
       if (!ready) {
         debugPrint('[F-6] Skipping force pull (not ready/offline)');
         return SyncPullResult.skippedResult;

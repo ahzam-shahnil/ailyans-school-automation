@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/dashboard_metrics_provider.dart';
@@ -58,21 +59,20 @@ class SyncPushState {
     ConnectivityResult? connectivity,
     bool? hasHadFirstCheck,
     bool? hasSeenOnline,
-  }) =>
-      SyncPushState(
-        isPushing: isPushing ?? this.isPushing,
-        lastPushedCount: lastPushedCount ?? this.lastPushedCount,
-        lastFailedCount: lastFailedCount ?? this.lastFailedCount,
-        lastErrors: lastErrors ?? this.lastErrors,
-        lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
-        isPulling: isPulling ?? this.isPulling,
-        lastPulledCount: lastPulledCount ?? this.lastPulledCount,
-        lastPullFailedCount: lastPullFailedCount ?? this.lastPullFailedCount,
-        lastPulledAt: lastPulledAt ?? this.lastPulledAt,
-        connectivity: connectivity ?? this.connectivity,
-        hasHadFirstCheck: hasHadFirstCheck ?? this.hasHadFirstCheck,
-        hasSeenOnline: hasSeenOnline ?? this.hasSeenOnline,
-      );
+  }) => SyncPushState(
+    isPushing: isPushing ?? this.isPushing,
+    lastPushedCount: lastPushedCount ?? this.lastPushedCount,
+    lastFailedCount: lastFailedCount ?? this.lastFailedCount,
+    lastErrors: lastErrors ?? this.lastErrors,
+    lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
+    isPulling: isPulling ?? this.isPulling,
+    lastPulledCount: lastPulledCount ?? this.lastPulledCount,
+    lastPullFailedCount: lastPullFailedCount ?? this.lastPullFailedCount,
+    lastPulledAt: lastPulledAt ?? this.lastPulledAt,
+    connectivity: connectivity ?? this.connectivity,
+    hasHadFirstCheck: hasHadFirstCheck ?? this.hasHadFirstCheck,
+    hasSeenOnline: hasSeenOnline ?? this.hasSeenOnline,
+  );
 }
 
 /// G-10 Shot 10b: global data-version signal. Bumped every time a pull lands
@@ -110,22 +110,34 @@ class SyncPushNotifier extends StateNotifier<SyncPushState> {
     Future<SyncPushResult> Function()? pushRunner,
     Future<SyncPullResult> Function()? pullRunner,
     this.onPullComplete,
-  })  : _pushRunner = pushRunner ?? SyncService.runStartupPush,
-        _pullRunner = pullRunner ?? SyncService.runStartupPull,
-        super(const SyncPushState());
+  }) : _pushRunner = pushRunner ?? SyncService.runStartupPush,
+       _pullRunner = pullRunner ?? SyncService.runStartupPull,
+       super(const SyncPushState());
 
   /// Push-only. Kept for backward compat with existing callers.
+  ///
+  /// A network/offline failure must never leave [isPushing] stuck at true
+  /// (which would silently disable every later sync) and must never escape to
+  /// the caller: local writes are already committed, so a failed background
+  /// push is reported in state and retried on the next trigger.
   Future<void> triggerPush() async {
     if (state.isPushing) return;
     state = state.copyWith(isPushing: true);
-    final result = await _pushRunner();
-    state = state.copyWith(
-      isPushing: false,
-      lastPushedCount: result.pushedCount,
-      lastFailedCount: result.failedCount,
-      lastErrors: result.errors,
-      lastAttemptAt: DateTime.now(),
-    );
+    try {
+      final result = await _pushRunner();
+      state = state.copyWith(
+        lastPushedCount: result.pushedCount,
+        lastFailedCount: result.failedCount,
+        lastErrors: result.errors,
+      );
+    } catch (e) {
+      state = state.copyWith(
+        lastFailedCount: state.lastFailedCount + 1,
+        lastErrors: [...state.lastErrors, e.toString()],
+      );
+    } finally {
+      state = state.copyWith(isPushing: false, lastAttemptAt: DateTime.now());
+    }
   }
 
   /// Push then pull (full sync). Guards on both isPushing and isPulling.
@@ -144,32 +156,55 @@ class SyncPushNotifier extends StateNotifier<SyncPushState> {
   Future<void> _runSync({required bool manual}) async {
     if (state.isPushing || state.isPulling) return;
 
-    // Push phase.
+    // Push phase. Offline/network failures are captured in state instead of
+    // bubbling up: the local outbox is durable and the next trigger retries.
     state = state.copyWith(isPushing: true);
-    final pushResult = await _pushRunner();
-    state = state.copyWith(
-      isPushing: false,
-      lastPushedCount: pushResult.pushedCount,
-      lastFailedCount: pushResult.failedCount,
-      lastErrors: pushResult.errors,
-      lastAttemptAt: DateTime.now(),
-    );
+    try {
+      final pushResult = await _pushRunner();
+      state = state.copyWith(
+        lastPushedCount: pushResult.pushedCount,
+        lastFailedCount: pushResult.failedCount,
+        lastErrors: pushResult.errors,
+      );
+    } catch (e) {
+      state = state.copyWith(
+        lastFailedCount: state.lastFailedCount + 1,
+        lastErrors: [...state.lastErrors, e.toString()],
+      );
+    } finally {
+      state = state.copyWith(isPushing: false, lastAttemptAt: DateTime.now());
+    }
 
-    // Pull phase.
+    // Pull phase. Runs even when the push failed so a device that can read but
+    // not write (or a transient push error) still receives remote deltas.
     state = state.copyWith(isPulling: true);
-    final pullResult = await _pullRunner();
-    state = state.copyWith(
-      isPulling: false,
-      lastPulledCount: pullResult.pulledCount,
-      lastPullFailedCount: pullResult.failedCount,
-      lastPulledAt: DateTime.now(),
-    );
+    try {
+      final pullResult = await _pullRunner();
+      state = state.copyWith(
+        lastPulledCount: pullResult.pulledCount,
+        lastPullFailedCount: pullResult.failedCount,
+        lastPulledAt: DateTime.now(),
+      );
 
-    // G-10 Shot 9: the pull wrote new/updated rows into local SQLite —
-    // notify the active Riverpod UI providers so open screens update
-    // immediately without an app restart.
-    if (manual || pullResult.pulledCount > 0) {
-      onPullComplete?.call(pullResult.pulledCount);
+      // G-10 Shot 9: the pull wrote new/updated rows into local SQLite —
+      // notify the active Riverpod UI providers so open screens update
+      // immediately without an app restart.
+      if (manual || pullResult.pulledCount > 0) {
+        try {
+          onPullComplete?.call(pullResult.pulledCount);
+        } catch (e) {
+          // A provider refresh must never turn a successful pull into a
+          // failed sync (or leave the sync flags stuck).
+          debugPrint('[sync] post-pull refresh failed: $e');
+        }
+      }
+    } catch (e) {
+      state = state.copyWith(
+        lastPullFailedCount: state.lastPullFailedCount + 1,
+        lastPulledAt: DateTime.now(),
+      );
+    } finally {
+      state = state.copyWith(isPulling: false);
     }
   }
 
@@ -200,8 +235,7 @@ class SyncPushNotifier extends StateNotifier<SyncPushState> {
   }
 }
 
-final syncPushProvider =
-    StateNotifierProvider<SyncPushNotifier, SyncPushState>(
+final syncPushProvider = StateNotifierProvider<SyncPushNotifier, SyncPushState>(
   (ref) => SyncPushNotifier(
     // G-10 Shot 9: wire the post-pull UI refresh into the real provider.
     // Periodic background sync (AppShell timer) lands here with the
