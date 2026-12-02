@@ -105,12 +105,18 @@ class DatabaseService {
         // dataset; seedIfEmpty only fills gaps if the asset bootstrap failed.
         await DatabaseSeeder.seedIfEmpty(db);
       } else {
-        // Clean SaaS edition: default fee tariffs only — no synthetic
-        // students, no legacy users. The onboarding wizard's admin account
-        // is the sole operator.
+        // Clean SaaS edition: seed canonical fee parameters + default fee
+        // tariffs only — no synthetic students, no legacy users. The
+        // onboarding wizard's admin account is the sole operator.
+        await DatabaseSeeder.ensureCanonicalFeeParameters(db);
         await DatabaseSeeder.seedFeeTariffsIfEmpty(db);
+        await DatabaseSeeder.seedAnnualChargesDefaultsIfMissing(db);
       }
     }
+
+    // Ensure canonical fee parameters exist on existing DBs too (0-write
+    // pre-check when already present -> zero outbox sync churn).
+    await DatabaseSeeder.ensureCanonicalFeeParameters(db);
 
     // Provision the setup-wizard admin account. Idempotent and re-checked on
     // every open: `main.dart` opens the database before the wizard runs, so

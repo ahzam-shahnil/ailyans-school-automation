@@ -6,6 +6,8 @@ import 'dart:io';
 import 'package:bcrypt/bcrypt.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../sync/node_id_allocator.dart';
+
 /// Computes the current academic session year (April-March fiscal year).
 /// April 2026 onwards -> '2026-27'; January-March 2026 -> '2025-26'.
 String getCurrentSessionYr() {
@@ -1116,36 +1118,173 @@ class DatabaseSeeder {
     });
   }
 
-  /// Seeds 16 canonical fee parameters from legacy SDB_Ailyans.mdb catalog.
-  static Future<void> _seedFeeParameters(Database db) async {
-    await db.transaction((txn) async {
-      const feeParams = [
-        {'FeeParamID': 1, 'ParamDesciption': 'Admission Fee '},
-        {'FeeParamID': 2, 'ParamDesciption': 'Tuition Fee '},
-        {'FeeParamID': 3, 'ParamDesciption': 'Exam Fee'},
-        {'FeeParamID': 4, 'ParamDesciption': 'Arears'},
-        {'FeeParamID': 5, 'ParamDesciption': 'Paid Amount'},
-        {'FeeParamID': 6, 'ParamDesciption': 'Arears'},
-        {'FeeParamID': 7, 'ParamDesciption': 'Annual Cgarges'},
-        {'FeeParamID': 8, 'ParamDesciption': 'Late Fee'},
-        {'FeeParamID': 9, 'ParamDesciption': 'Balance'},
-        {'FeeParamID': 10, 'ParamDesciption': 'Balance'},
-        {'FeeParamID': 11, 'ParamDesciption': 'Examination Fee'},
-        {'FeeParamID': 12, 'ParamDesciption': 'adjustment'},
-        {'FeeParamID': 13, 'ParamDesciption': 'Late Fee'},
-        {'FeeParamID': 14, 'ParamDesciption': 'SLC.Fee/'},
-        {'FeeParamID': 15, 'ParamDesciption': 'Paid Amount'},
-        {'FeeParamID': 16, 'ParamDesciption': 'Annually Charges'},
-      ];
+  /// Canonical 16 fee-parameter rows covering all 10 required billing/receipt
+  /// heads and legacy SDB_Ailyans.mdb aliases.
+  static const List<Map<String, Object?>> canonicalFeeParameters = [
+    {'FeeParamID': 1, 'ParamDesciption': 'Admission Fee '},
+    {'FeeParamID': 2, 'ParamDesciption': 'Tuition Fee '},
+    {'FeeParamID': 3, 'ParamDesciption': 'Exam Fee'},
+    {'FeeParamID': 4, 'ParamDesciption': 'Arears'},
+    {'FeeParamID': 5, 'ParamDesciption': 'Paid Amount'},
+    {'FeeParamID': 6, 'ParamDesciption': 'Arears'},
+    {'FeeParamID': 7, 'ParamDesciption': 'Annual Cgarges'},
+    {'FeeParamID': 8, 'ParamDesciption': 'Late Fee'},
+    {'FeeParamID': 9, 'ParamDesciption': 'Balance'},
+    {'FeeParamID': 10, 'ParamDesciption': 'Balance'},
+    {'FeeParamID': 11, 'ParamDesciption': 'Examination Fee'},
+    {'FeeParamID': 12, 'ParamDesciption': 'adjustment'},
+    {'FeeParamID': 13, 'ParamDesciption': 'Late Fee'},
+    {'FeeParamID': 14, 'ParamDesciption': 'SLC.Fee/'},
+    {'FeeParamID': 15, 'ParamDesciption': 'Paid Amount'},
+    {'FeeParamID': 16, 'ParamDesciption': 'Annually Charges'},
+  ];
 
-      for (final param in feeParams) {
+  /// Idempotently seeds missing canonical `FeeParameters` (IDs `1..16`) and
+  /// any optional [extraDescriptions] missing by `LOWER(TRIM(ParamDesciption))`.
+  ///
+  /// Pre-checks existing rows with `SELECT` first so already-seeded databases
+  /// perform **0 writes** and emit **0 `_sync_outbox` triggers**.
+  static Future<void> ensureCanonicalFeeParameters(
+    Database db, {
+    List<String> extraDescriptions = const [],
+  }) async {
+    final existingRows = await db.rawQuery(
+      "SELECT FeeParamID, LOWER(TRIM(COALESCE(ParamDesciption, ''))) AS normDesc "
+      'FROM FeeParameters',
+    );
+    final existingIds = <int>{};
+    final existingNorms = <String>{};
+    for (final r in existingRows) {
+      final id = (r['FeeParamID'] as num?)?.toInt();
+      if (id != null) existingIds.add(id);
+      final norm = r['normDesc'] as String?;
+      if (norm != null && norm.isNotEmpty) existingNorms.add(norm);
+    }
+
+    final missingCanonical = [
+      for (final p in canonicalFeeParameters)
+        if (!existingIds.contains(p['FeeParamID'] as int)) p,
+    ];
+    final missingExtra = <String>[];
+    final seenExtra = <String>{};
+    for (final raw in extraDescriptions) {
+      final trimmed = raw.trim();
+      final norm = trimmed.toLowerCase();
+      if (norm.isEmpty ||
+          existingNorms.contains(norm) ||
+          !seenExtra.add(norm)) {
+        continue;
+      }
+      missingExtra.add(trimmed);
+    }
+
+    if (missingCanonical.isEmpty && missingExtra.isEmpty) return;
+
+    await db.transaction((txn) async {
+      for (final param in missingCanonical) {
         await txn.insert(
           'FeeParameters',
           param,
           conflictAlgorithm: ConflictAlgorithm.ignore,
         );
       }
+
+      if (missingExtra.isNotEmpty) {
+        final insideRows = await txn.rawQuery(
+          "SELECT LOWER(TRIM(COALESCE(ParamDesciption, ''))) AS normDesc "
+          'FROM FeeParameters',
+        );
+        final insideNorms = {
+          for (final r in insideRows)
+            if ((r['normDesc'] as String?)?.isNotEmpty ?? false)
+              r['normDesc'] as String,
+        };
+        for (final desc in missingExtra) {
+          if (!insideNorms.add(desc.toLowerCase())) continue;
+          final nextId = await NodeIdAllocator.allocateInTransaction(
+            txn,
+            tableName: 'FeeParameters',
+            pkColumn: 'FeeParamID',
+          );
+          await txn.insert('FeeParameters', {
+            'FeeParamID': nextId,
+            'ParamDesciption': desc,
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
+        }
+      }
     });
+  }
+
+  /// Seeds default Annually Charges (`FeeParamID = 16`, Rs. 1,200/-) in
+  /// `Cls_Param_Fee` ONLY for classes missing `(ClassID, 16, FeeYr)`.
+  ///
+  /// Existing custom class tariffs are never overwritten, and databases where
+  /// every class already has `(ClassID, 16, FeeYr)` perform **0 writes**.
+  static Future<void> seedAnnualChargesDefaultsIfMissing(
+    Database db, {
+    String? feeYr,
+    double defaultAmount = 1200.0,
+  }) async {
+    String resolvedFeeYr = feeYr?.trim() ?? '';
+    if (resolvedFeeYr.isEmpty) {
+      final cfg = await db.query(
+        'app_config',
+        columns: ['config_value'],
+        where: "config_key = 'default_session_yr'",
+        limit: 1,
+      );
+      resolvedFeeYr =
+          (cfg.isNotEmpty ? cfg.first['config_value'] as String? : null)
+              ?.trim() ??
+          '';
+      if (resolvedFeeYr.isEmpty) {
+        resolvedFeeYr = getCurrentSessionYr();
+      }
+    }
+
+    final classRows = await db.rawQuery(
+      'SELECT ClassID FROM Class ORDER BY ClassID ASC',
+    );
+    if (classRows.isEmpty) return;
+
+    final existingRows = await db.rawQuery(
+      'SELECT ClassID FROM Cls_Param_Fee WHERE FeeParamID = 16 AND FeeYr = ?',
+      [resolvedFeeYr],
+    );
+    final configuredClasses = {
+      for (final r in existingRows)
+        if (r['ClassID'] != null) (r['ClassID'] as num).toInt(),
+    };
+
+    final missingClassIds = [
+      for (final c in classRows)
+        if (!configuredClasses.contains((c['ClassID'] as num).toInt()))
+          (c['ClassID'] as num).toInt(),
+    ];
+    if (missingClassIds.isEmpty) return;
+
+    await ensureCanonicalFeeParameters(db);
+
+    await db.transaction((txn) async {
+      final idRows = await txn.rawQuery(
+        'SELECT COALESCE(MAX(Cls_Param_Fee_ID), 0) AS maxId FROM Cls_Param_Fee',
+      );
+      var nextId = ((idRows.first['maxId'] as num?)?.toInt() ?? 0) + 1;
+      for (final classId in missingClassIds) {
+        await txn.insert('Cls_Param_Fee', {
+          'Cls_Param_Fee_ID': nextId++,
+          'ClassID': classId,
+          'FeeParamID': 16,
+          'FeeYr': resolvedFeeYr,
+          'Fee': defaultAmount,
+        }, conflictAlgorithm: ConflictAlgorithm.ignore);
+      }
+    });
+  }
+
+  /// Seeds 16 canonical fee parameters from legacy SDB_Ailyans.mdb catalog.
+  static Future<void> _seedFeeParameters(Database db) async {
+    await ensureCanonicalFeeParameters(db);
   }
 
   /// Seeds today's attendance for Class 10-A (AttMas + 10 AttDet rows).
@@ -1192,6 +1331,7 @@ class DatabaseSeeder {
 
   /// Seeds Cls_Param_Fee tariff table for batch billing (idempotent).
   static Future<void> seedFeeTariffsIfEmpty(Database db) async {
+    await ensureCanonicalFeeParameters(db);
     final tuples = <({String className, int feeParamId, double fee})>[
       (className: 'Class 10', feeParamId: 2, fee: 1500.0),
       (className: 'Class 10', feeParamId: 3, fee: 300.0),

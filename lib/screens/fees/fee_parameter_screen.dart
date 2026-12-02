@@ -1633,7 +1633,12 @@ class _AddFeeParamDialogState extends ConsumerState<_AddFeeParamDialog> {
                   );
                 }).toList(),
                 onChanged: (val) {
-                  setState(() => _selectedParamId = val);
+                  setState(() {
+                    _selectedParamId = val;
+                    if (val == 16 && _amountCtrl.text.trim().isEmpty) {
+                      _amountCtrl.text = '1200';
+                    }
+                  });
                 },
               ),
               const SizedBox(height: AppSpacing.md),

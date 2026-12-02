@@ -7,6 +7,7 @@ class FeeHeadDisplay {
   static const Map<String, String> _corrections = {
     'Annual Cgarges': 'Annual Charges',
     'Arears': 'Arrears', // also correct in display
+    'adjustment': 'Adjustment',
     // Add more as discovered
   };
 
