@@ -77,6 +77,12 @@ int? _fourDigitYear(dynamic value) {
   return match == null ? null : int.tryParse(match.group(1)!);
 }
 
+/// First four characters of a voucher id — the `yyMM` billing-month key
+/// (`1710-4411` → `1710`). Matches SQL `SUBSTR(VoucherMasID, 1, 4)`.
+String _voucherPrefix(String voucherMasId) {
+  return voucherMasId.length <= 4 ? voucherMasId : voucherMasId.substring(0, 4);
+}
+
 /// Riverpod FutureProvider.family fetching all student profile data by registration ID.
 ///
 /// G-10 Shot 10a: `.autoDispose` so the cached `StudentProfileBundle` is
@@ -188,23 +194,88 @@ final studentProfileProvider = FutureProvider.autoDispose
           ? currentEnrollment.sectionName
           : '';
 
-      // 3. Fetch vouchers with payment transactions
+      // 3. Fetch vouchers with payment totals
+      //
+      // `VoucharMas` is the single source of truth for the bill (SubTotal,
+      // Discount, IsPaid). Payments are reconciled exactly like
+      // `LedgerReconciler`: cash = SUM(FeeTransaction.PaidAmount) and advances =
+      // SUM(-StuAdv.AdvAmount) for negative rows linked by VoucherMasID.
+      //
+      // The old query LEFT JOINed FeeTransaction directly, so a voucher with
+      // several installments produced one row per payment — duplicating the
+      // ledger and inflating `totalBilled`. Aggregate per voucher here instead.
       final voucherRows = await db.rawQuery(
         '''
-    SELECT vm.VoucherMasID, vm.VDate, vm.Student_Class_StuRegID, vm.SubTotal, 
-           vm.ForMonth, vm.ClassID, vm.Remarks, vm.Discount, vm.DueDate, vm.IsPaid, 
-           vm.SessionYr, ft.PaidAmount, ft.SubmissionDate
+    SELECT vm.VoucherMasID, vm.VDate, vm.Student_Class_StuRegID, vm.SubTotal,
+           vm.ForMonth, vm.ClassID, vm.Remarks, vm.Discount, vm.DueDate, vm.IsPaid,
+           vm.SessionYr, COALESCE(vm.PaidAmt, 0) AS PaidAmt, vm.PaidDate
     FROM VoucharMas vm
-    LEFT JOIN FeeTransaction ft ON vm.VoucherMasID = ft.VoucharNo
     WHERE vm.Student_Class_StuRegID = ?
-    ORDER BY vm.VDate DESC
     ''',
         [stuRegId],
       );
 
-      final vouchers = voucherRows
-          .map((r) => StudentVoucher.fromMap(r))
-          .toList();
+      final cashRows = await db.rawQuery(
+        '''
+    SELECT ft.VoucharNo AS voucherMasId,
+           COALESCE(SUM(ft.PaidAmount), 0) AS cashPaid,
+           MAX(ft.SubmissionDate) AS lastSubmissionDate
+    FROM FeeTransaction ft
+    JOIN VoucharMas vm ON vm.VoucherMasID = ft.VoucharNo
+    WHERE vm.Student_Class_StuRegID = ?
+    GROUP BY ft.VoucharNo
+    ''',
+        [stuRegId],
+      );
+      final cashByVoucher = <String, ({int cashPaid, String? lastDate})>{
+        for (final r in cashRows)
+          r['voucherMasId'] as String: (
+            cashPaid: (r['cashPaid'] as num?)?.toInt() ?? 0,
+            lastDate: r['lastSubmissionDate'] as String?,
+          ),
+      };
+
+      final advanceLedgerRows = await db.rawQuery(
+        '''
+    SELECT sa.VoucherMasID AS voucherMasId,
+           COALESCE(SUM(-sa.AdvAmount), 0) AS advancePaid
+    FROM StuAdv sa
+    JOIN VoucharMas vm ON vm.VoucherMasID = sa.VoucherMasID
+    WHERE vm.Student_Class_StuRegID = ? AND sa.AdvAmount < 0
+    GROUP BY sa.VoucherMasID
+    ''',
+        [stuRegId],
+      );
+      final advanceByVoucher = <String, int>{
+        for (final r in advanceLedgerRows)
+          r['voucherMasId'] as String: (r['advancePaid'] as num?)?.toInt() ?? 0,
+      };
+
+      final vouchers = voucherRows.map((r) {
+        final voucherId = r['VoucherMasID'] as String? ?? '';
+        final cash = cashByVoucher[voucherId];
+        final rawPaid =
+            (cash?.cashPaid ?? 0) + (advanceByVoucher[voucherId] ?? 0);
+        // `VoucharMas.PaidAmt` is the value LedgerReconciler writes (cash +
+        // advance) and what the dashboard/defaulter read. Prefer it, but fall
+        // back to the raw ledger when a legacy/unreconciled row still carries
+        // 0 while its transactions/advances exist.
+        final reconciledPaid = (r['PaidAmt'] as num?)?.toInt() ?? 0;
+        final paid = reconciledPaid > rawPaid ? reconciledPaid : rawPaid;
+        final map = Map<String, dynamic>.from(r);
+        if (paid > 0) {
+          map['PaidAmount'] = paid;
+        }
+        final lastDate = cash?.lastDate;
+        final fallbackDate = r['PaidDate'] as String?;
+        final paidDate = (lastDate != null && lastDate.isNotEmpty)
+            ? lastDate
+            : fallbackDate;
+        if (paidDate != null && paidDate.isNotEmpty) {
+          map['SubmissionDate'] = paidDate;
+        }
+        return StudentVoucher.fromMap(map);
+      }).toList();
 
       // 4. Financial calculations
       // Shot 2a (Ailyans production `#4810 Ahzam Shah`): the old query billed
@@ -212,33 +283,34 @@ final studentProfileProvider = FutureProvider.autoDispose
       // discounted voucher reported a phantom outstanding balance equal to its
       // concession (voucher 2610-4810: SubTotal 4500, Discount 1000, 3500 paid
       // → falsely "Rs. 1,000 outstanding"). Each voucher's unpaid balance is
-      // now MAX(0, SubTotal - Discount - Paid), and a voucher marked settled
+      // MAX(0, SubTotal - Discount - Paid), and a voucher marked settled
       // (`IsPaid = 'Y'`) can never contribute arrears.
-      // The voucher query LEFT JOINs FeeTransaction, so one voucher with several
-      // installments yields several rows — aggregate per VoucherMasID first.
-      final voucherAggregates = <String, List<StudentVoucher>>{};
-      for (final v in vouchers) {
-        voucherAggregates.putIfAbsent(v.voucherMasId, () => []).add(v);
-      }
-
       int totalBilled = 0; // net billable = SubTotal - Discount
       int totalPaid = 0;
       int outstandingArrears = 0;
 
-      for (final rows in voucherAggregates.values) {
-        final head = rows.first;
-        final net = head.subtotal - head.discount;
-        int paid = 0;
-        for (final r in rows) {
-          if (r.paidAmount != null && r.paidAmount! > 0) paid += r.paidAmount!;
-        }
-        final balance = head.isPaid == 'Y'
-            ? 0
-            : (net - paid > 0 ? net - paid : 0);
+      for (final v in vouchers) {
+        final net = v.subtotal - v.discount;
+        final paid = v.paidAmount ?? 0;
+        final balance = v.isPaid == 'Y' ? 0 : (net - paid > 0 ? net - paid : 0);
         totalBilled += net;
         totalPaid += paid;
         outstandingArrears += balance;
       }
+
+      // Ledger order: newest billing month first (the yyMM prefix is the
+      // authoritative month key), then issue date DESC parsed with the same
+      // flexible parser used by reports — legacy `MM/DD/YY` values would sort
+      // incorrectly as raw strings.
+      vouchers.sort((a, b) {
+        final prefixCmp = _voucherPrefix(b.voucherMasId)
+            .compareTo(_voucherPrefix(a.voucherMasId));
+        if (prefixCmp != 0) return prefixCmp;
+        final dateCmp = b.vDate.compareTo(a.vDate);
+        if (dateCmp != 0) return dateCmp;
+        return b.voucherMasId.compareTo(a.voucherMasId);
+      });
+
       final currencyFormat = NumberFormat('#,##0');
 
       final feeBalanceSummary = outstandingArrears <= 0

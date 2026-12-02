@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import '../core/utils/date_parse.dart';
+
 /// Domain model representing a billing voucher for the student fee ledger (`VoucharMas`).
 class StudentVoucher {
   final String voucherMasId;
@@ -52,25 +54,11 @@ class StudentVoucher {
 
   factory StudentVoucher.fromMap(Map<String, dynamic> map) {
     DateTime parseDate(dynamic val, [DateTime? fallback]) {
-      if (val == null) return fallback ?? DateTime.now();
-      final str = val.toString().trim();
-      if (str.isEmpty) return fallback ?? DateTime.now();
-      try {
-        return DateTime.parse(str);
-      } catch (_) {
-        return fallback ?? DateTime.now();
-      }
+      return parseFlexibleDate(val) ?? fallback ?? DateTime.now();
     }
 
     DateTime? parseNullableDate(dynamic val) {
-      if (val == null) return null;
-      final str = val.toString().trim();
-      if (str.isEmpty) return null;
-      try {
-        return DateTime.parse(str);
-      } catch (_) {
-        return null;
-      }
+      return parseFlexibleDate(val);
     }
 
     int? parseInt(dynamic val) {
