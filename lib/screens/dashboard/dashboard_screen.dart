@@ -1585,6 +1585,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               ),
               for (int i = 0; i < payments.length; i++)
                 _buildTableRowWrapper(
+                  tableId: 'recent_payments',
                   rowIndex: i,
                   hoveredRow: _recentPaymentsHoveredRow,
                   alignments: const [
@@ -1753,6 +1754,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               ),
               for (int i = 0; i < classes.length; i++)
                 _buildTableRowWrapper(
+                  tableId: 'class_strength',
                   rowIndex: i,
                   hoveredRow: _classStrengthHoveredRow,
                   alignments: const [
@@ -1886,17 +1888,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   }
 
   TableRow _buildTableRowWrapper({
+    required String tableId,
     required int rowIndex,
     required ValueNotifier<int?> hoveredRow,
     required List<Widget> children,
     List<Alignment>? alignments,
   }) {
     return TableRow(
-      key: ValueKey('row_$rowIndex'),
+      key: ValueKey('${tableId}_row_$rowIndex'),
       children: [
         for (int i = 0; i < children.length; i++)
           _DashboardTableCell(
-            key: ValueKey('cell_${rowIndex}_$i'),
+            key: ValueKey('${tableId}_cell_${rowIndex}_$i'),
             rowIndex: rowIndex,
             hoveredRow: hoveredRow,
             sem: context.sem,
@@ -2647,17 +2650,20 @@ class _DashboardTableCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
-
     return MouseRegion(
       onEnter: (_) => hoveredRow.value = rowIndex,
+      onHover: (_) {
+        if (hoveredRow.value != rowIndex) {
+          hoveredRow.value = rowIndex;
+        }
+      },
       child: ValueListenableBuilder<int?>(
         valueListenable: hoveredRow,
         builder: (context, hoveredIdx, _) {
           final isHovered = hoveredIdx == rowIndex;
-          return AnimatedContainer(
-            duration: reduceMotion ? Duration.zero : AppDuration.micro,
-            curve: Curves.easeOut,
+          // Instant crisp transition: avoids AnimatedContainer cross-fading two
+          // adjacent rows simultaneously as the pointer moves across row bounds.
+          return Container(
             height: 36,
             alignment: alignment,
             padding: const EdgeInsets.symmetric(horizontal: 10),
