@@ -16,8 +16,7 @@ import 'fee_ledger_provider.dart';
 import 'shell_metadata_provider.dart';
 import 'student_profile_provider.dart';
 
-/// Default offset between issue date and due date, in days.
-/// Preserves the pre-G-7 behavior of issueDate=day 1 -> dueDate=day 10.
+/// Default offset between issue date and due date, in days./// Preserves the pre-G-7 behavior of issueDate=day 1 -> dueDate=day 10.
 const int kDefaultDueOffsetDays = 9;
 
 /// Filter state for cohort voucher generation.
@@ -131,6 +130,26 @@ class BankOption {
 /// Helper method to compute a 4-char yyMM prefix for the selected billing month.
 String _yyMmPrefix(String monthName) {
   return billingMonthToYyMm(monthName);
+}
+
+/// Deduplicates `Cls_Param_Fee` rows by `FeeParamID`, keeping the first row.
+///
+/// Legacy/imported databases can carry more than one tariff row for the same
+/// class + head (e.g. a stale `FeeYr` row that still matches the active
+/// session filter). Summing or inserting every row would double-charge the
+/// head and write duplicate `VoucharDet` rows, so every generation/UI path
+/// funnels tariffs through this helper.
+List<Map<String, dynamic>> dedupeTariffsByFeeParamId(
+  Iterable<Map<String, dynamic>> rows,
+) {
+  final seen = <int>{};
+  final out = <Map<String, dynamic>>[];
+  for (final row in rows) {
+    final id = (row['FeeParamID'] as num?)?.toInt();
+    if (id == null || !seen.add(id)) continue;
+    out.add(row);
+  }
+  return out;
 }
 
 /// Helper to normalize full month names (e.g., "October 2026") to 3-letter format ("Oct-2026").
@@ -527,7 +546,10 @@ final voucherClassTariffsProvider =
         [classId, filters.sessionYr],
       );
 
-      return rows.map((r) {
+      final deduped = dedupeTariffsByFeeParamId(
+        rows.map((r) => Map<String, dynamic>.from(r)),
+      );
+      return deduped.map((r) {
         return FeeHeadSummary(
           feeParamId: r['FeeParamID'] as int,
           description: FeeHeadDisplay.of(r['ParamDesciption'] as String?),
@@ -647,11 +669,11 @@ final voucherGenPreviewProvider = FutureProvider<List<VoucherPreviewRow>>((
       tariffCache[classId] = tariffs;
     }
 
-    final activeTariffs = tariffs
-        .where(
-          (t) => !filters.excludedFeeParamIds.contains(t['FeeParamID'] as int),
-        )
-        .toList();
+    final activeTariffs = dedupeTariffsByFeeParamId(
+      tariffs.where(
+        (t) => !filters.excludedFeeParamIds.contains(t['FeeParamID'] as int),
+      ),
+    );
 
     final subtotal = activeTariffs.fold<int>(
       0,
@@ -965,12 +987,11 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
         [studentClassId, filters.sessionYr],
       );
 
-      final activeTariffs = tariffs
-          .where(
-            (t) =>
-                !filters.excludedFeeParamIds.contains(t['FeeParamID'] as int),
-          )
-          .toList();
+      final activeTariffs = dedupeTariffsByFeeParamId(
+        tariffs.where(
+          (t) => !filters.excludedFeeParamIds.contains(t['FeeParamID'] as int),
+        ),
+      );
 
       final isFullWaiver = (row.status == VoucherPreviewStatus.fullWaiver);
 
