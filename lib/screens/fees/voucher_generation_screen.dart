@@ -933,7 +933,7 @@ class _VoucherGenerationScreenState
           color: sem.surfaceCanvas,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
+            vertical: AppSpacing.sm,
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -991,23 +991,30 @@ class _VoucherGenerationScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildHeader(eligibleCount, filters, execState),
-        const SizedBox(height: AppSpacing.sm),
-
-        // Main workspace: Left parameter card (34%) + Right preview pane (66%)
+        // Main workspace: Left column (Title + Parameters, 34%) aligned at
+        // the exact same top edge as Right preview pane (66%).
         Expanded(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
                 flex: 34,
-                child: _buildConfigurationCard(
-                  context,
-                  filters,
-                  readyCount,
-                  generatedCount,
-                  execState.isGenerating,
-                  showCohortFilters: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildHeader(eligibleCount, filters, execState),
+                    const SizedBox(height: AppSpacing.xs),
+                    Expanded(
+                      child: _buildConfigurationCard(
+                        context,
+                        filters,
+                        readyCount,
+                        generatedCount,
+                        execState.isGenerating,
+                        showCohortFilters: false,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -1215,89 +1222,43 @@ class _VoucherGenerationScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Home  >  Fees  >  Monthly Voucher Generation',
-          style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(
-              child: Row(
-                children: [
-                  if (from != null && from.isNotEmpty) ...[
-                    OutlinedButton.icon(
-                      onPressed: () => context.go(from),
-                      icon: const Icon(Icons.arrow_back, size: 14),
-                      label: Text(
-                        from.contains('dashboard')
-                            ? 'Back to Dashboard'
-                            : 'Back',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        minimumSize: const Size(0, 32),
-                        foregroundColor: sem.textPrimary,
-                        side: BorderSide(color: sem.borderSubtle),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                  ],
-                  Flexible(
-                    child: Text(
-                      'Monthly Voucher Generation Engine',
-                      style: AppTypography.h1.copyWith(color: sem.textPrimary),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: sem.surfaceSunken,
-                      borderRadius: BorderRadius.circular(AppRadius.full),
-                      border: Border.all(color: sem.borderSubtle),
-                    ),
-                    child: Text(
-                      '$eligibleCount Eligible Students',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodySmall.copyWith(
-                        color: sem.textSecondary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            OutlinedButton.icon(
-              onPressed: () => context.go('/fees/receipts?from=vouchers'),
-              icon: const Icon(Icons.point_of_sale_outlined, size: 16),
-              label: const Text('Collect Fee'),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
+            if (from != null && from.isNotEmpty)
+              OutlinedButton.icon(
+                onPressed: () => context.go(from),
+                icon: const Icon(Icons.arrow_back, size: 14),
+                label: Text(
+                  from.contains('dashboard') ? 'Back to Dashboard' : 'Back',
+                  style: const TextStyle(fontSize: 12),
                 ),
-                minimumSize: const Size(0, 32),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  minimumSize: const Size(0, 32),
+                  foregroundColor: sem.textPrimary,
+                  side: BorderSide(color: sem.borderSubtle),
+                  splashFactory: NoSplash.splashFactory,
+                  animationDuration: AppDuration.micro,
+                ),
               ),
+            Text(
+              'Monthly Voucher Generation Engine',
+              style: (isMedium ? AppTypography.h1 : AppTypography.h2).copyWith(
+                color: sem.textPrimary,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.xs),
-        // Header strip: [Batch | Single] ........ StepIndicator
         if (isMedium) ...[
+          const SizedBox(height: AppSpacing.xs),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [_buildModeSwitch(filters)],
@@ -1307,13 +1268,6 @@ class _VoucherGenerationScreenState
             scrollDirection: Axis.horizontal,
             child: _buildStepIndicator(filters, execState),
           ),
-        ] else ...[
-          // Shot 6g: the desktop header is decluttered — the [Batch | Single]
-          // pill toggle and the 1 Select > 2 Preview > 3 Confirm > 4 Print
-          // stepper are removed (Single Student mode is reached from the
-          // 'Single / Selected Student Voucher' fast action and profile
-          // deep-links; the workspace has its own back button).
-          const SizedBox.shrink(),
         ],
       ],
     );
@@ -2678,11 +2632,9 @@ class _VoucherGenerationScreenState
           // Shot 1c: full-bleed indigo header band + compact action strip.
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.xs + 2,
-              AppSpacing.md,
-              AppSpacing.xs + 2,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
             ),
             decoration: BoxDecoration(
               color: _vgIndigoTint,
@@ -2727,9 +2679,57 @@ class _VoucherGenerationScreenState
                     ],
                   ],
                 ),
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: 6),
                 LayoutBuilder(
                   builder: (context, actionConstraints) {
+                    final collectFeeBtn = OutlinedButton.icon(
+                      key: const Key('preview_collect_fee_btn'),
+                      onPressed: () =>
+                          context.go('/fees/receipts?from=vouchers'),
+                      icon: const Icon(Icons.point_of_sale_outlined, size: 15),
+                      label: const Text(
+                        'Collect Fee',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: sem.textPrimary,
+                        side: BorderSide(color: sem.borderSubtle),
+                        splashFactory: NoSplash.splashFactory,
+                        animationDuration: AppDuration.micro,
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                      ),
+                    );
+                    final viewLedgerBtn = OutlinedButton.icon(
+                      key: const Key('preview_view_full_ledger_btn'),
+                      onPressed: () => context.go('/fees/ledger'),
+                      icon: const Icon(Icons.assessment_outlined, size: 15),
+                      label: const Text(
+                        'View Full Ledger',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: sem.textPrimary,
+                        side: BorderSide(color: sem.borderSubtle),
+                        splashFactory: NoSplash.splashFactory,
+                        animationDuration: AppDuration.micro,
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                      ),
+                    );
+
                     final actionButtons = <Widget>[
                       if (generatedCount > 0) ...[
                         ElevatedButton.icon(
@@ -2830,8 +2830,11 @@ class _VoucherGenerationScreenState
                             ),
                           ),
                         ),
+                        collectFeeBtn,
+                        viewLedgerBtn,
                       ] else ...[
                         OutlinedButton.icon(
+                          key: const Key('preview_recalculate_btn'),
                           icon: const Icon(Icons.refresh, size: 15),
                           label: const Text(
                             'Re-calculate',
@@ -2854,28 +2857,8 @@ class _VoucherGenerationScreenState
                           onPressed: () =>
                               ref.invalidate(voucherGenPreviewProvider),
                         ),
-                        OutlinedButton.icon(
-                          onPressed: () => context.go('/fees/ledger'),
-                          icon: const Icon(Icons.assessment_outlined, size: 15),
-                          label: const Text(
-                            'View Full Ledger',
-                            style: TextStyle(fontSize: 12),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: sem.textPrimary,
-                            side: BorderSide(color: sem.borderSubtle),
-                            splashFactory: NoSplash.splashFactory,
-                            animationDuration: AppDuration.micro,
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppRadius.md),
-                            ),
-                          ),
-                        ),
+                        collectFeeBtn,
+                        viewLedgerBtn,
                       ],
                     ];
 
@@ -2902,12 +2885,15 @@ class _VoucherGenerationScreenState
                       );
                     }
 
-                    return Wrap(
-                      alignment: WrapAlignment.end,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      children: actionButtons,
+                    return Align(
+                      alignment: Alignment.centerRight,
+                      child: Wrap(
+                        alignment: WrapAlignment.end,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppSpacing.xs,
+                        runSpacing: AppSpacing.xs,
+                        children: actionButtons,
+                      ),
                     );
                   },
                 ),
@@ -2916,7 +2902,12 @@ class _VoucherGenerationScreenState
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                AppSpacing.xs,
+                AppSpacing.sm,
+                AppSpacing.sm,
+              ),
               child: SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
