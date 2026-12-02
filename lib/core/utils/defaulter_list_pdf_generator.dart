@@ -131,6 +131,7 @@ class DefaulterListPdfGenerator {
     required String branchAddress,
     String? branchPhone,
     String? branchPrincipal,
+
     /// Phase K-6 Run 2: page format from the preview modal's
     /// Portrait/Landscape override. Null = the report's natural A4
     /// landscape (K-3b contract — the default render is unchanged).
@@ -145,6 +146,7 @@ class DefaulterListPdfGenerator {
     doc.addPage(
       pw.MultiPage(
         pageFormat: activeFormat,
+        maxPages: 2000,
         margin: pw.EdgeInsets.fromLTRB(
           isPortrait ? kPortraitMarginLeft : kMarginLeft,
           kMarginTop,
@@ -177,7 +179,7 @@ class DefaulterListPdfGenerator {
             _buildEmptyState()
           else ...[
             for (final group in groups) ...[
-              _buildClassGroup(group, isPortrait: isPortrait),
+              ..._buildClassGroupWidgets(group, isPortrait: isPortrait),
               pw.SizedBox(height: 6),
             ],
 
@@ -279,8 +281,9 @@ class DefaulterListPdfGenerator {
                         height: 48,
                         decoration: const pw.BoxDecoration(
                           color: _navy,
-                          borderRadius:
-                              pw.BorderRadius.all(pw.Radius.circular(3)),
+                          borderRadius: pw.BorderRadius.all(
+                            pw.Radius.circular(3),
+                          ),
                         ),
                         alignment: pw.Alignment.center,
                         child: pw.Text(
@@ -308,7 +311,10 @@ class DefaulterListPdfGenerator {
                       pw.SizedBox(height: 1),
                       pw.Text(
                         branchAddress,
-                        style: const pw.TextStyle(fontSize: 8.5, color: _slate600),
+                        style: const pw.TextStyle(
+                          fontSize: 8.5,
+                          color: _slate600,
+                        ),
                       ),
                       pw.SizedBox(height: 1),
                       pw.Text(
@@ -439,8 +445,9 @@ class DefaulterListPdfGenerator {
                       height: 48,
                       decoration: const pw.BoxDecoration(
                         color: _navy,
-                        borderRadius:
-                            pw.BorderRadius.all(pw.Radius.circular(3)),
+                        borderRadius: pw.BorderRadius.all(
+                          pw.Radius.circular(3),
+                        ),
                       ),
                       alignment: pw.Alignment.center,
                       child: pw.Text(
@@ -468,10 +475,7 @@ class DefaulterListPdfGenerator {
                     pw.SizedBox(height: 1),
                     pw.Text(
                       '$branchAddress  |  Phone: $phone  |  Principal: $principal',
-                      style: const pw.TextStyle(
-                        fontSize: 8,
-                        color: _slate600,
-                      ),
+                      style: const pw.TextStyle(fontSize: 8, color: _slate600),
                       maxLines: 1,
                     ),
                   ],
@@ -541,9 +545,7 @@ class DefaulterListPdfGenerator {
       margin: const pw.EdgeInsets.only(top: 8),
       padding: const pw.EdgeInsets.only(top: 5),
       decoration: const pw.BoxDecoration(
-        border: pw.Border(
-          top: pw.BorderSide(color: _borderColor, width: 0.8),
-        ),
+        border: pw.Border(top: pw.BorderSide(color: _borderColor, width: 0.8)),
       ),
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -610,11 +612,7 @@ class DefaulterListPdfGenerator {
               summary.classFilter ?? 'All Classes',
               valueSize: 13,
             ),
-            _kpiCell(
-              'BILLING PERIOD',
-              summary.reportMonth,
-              valueSize: 13,
-            ),
+            _kpiCell('BILLING PERIOD', summary.reportMonth, valueSize: 13),
             _kpiCell(
               'TOTAL ARREARS RECEIVABLE',
               'Rs. ${ReportTheme.formatCurrency(summary.totalOutstanding)}',
@@ -659,189 +657,201 @@ class DefaulterListPdfGenerator {
     );
   }
 
-  static pw.Widget _buildClassGroup(DefaulterClassGroup group, {bool isPortrait = false}) {
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-      children: [
-        // Group Header Banner (identical for both orientations)
-        pw.Container(
-          padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4.5),
-          margin: const pw.EdgeInsets.only(top: 4),
-          decoration: const pw.BoxDecoration(
-            color: _navy,
-            borderRadius: pw.BorderRadius.only(
-              topLeft: pw.Radius.circular(2),
-              topRight: pw.Radius.circular(2),
-            ),
-          ),
-          child: pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            children: [
-              pw.Text(
-                'COHORT: ${group.classLabel.toUpperCase()}  (${group.rows.length} Unpaid Vouchers)',
-                style: const pw.TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.white,
-                ),
-              ),
-              pw.Text(
-                'Class Arrears Subtotal: Rs. ${ReportTheme.formatCurrency(group.subtotal)}',
-                style: const pw.TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.white,
-                ),
-              ),
-            ],
+  static List<pw.Widget> _buildClassGroupWidgets(
+    DefaulterClassGroup group, {
+    bool isPortrait = false,
+  }) {
+    return [
+      // Group Header Banner (identical for both orientations)
+      pw.Container(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4.5),
+        margin: const pw.EdgeInsets.only(top: 4),
+        decoration: const pw.BoxDecoration(
+          color: _navy,
+          borderRadius: pw.BorderRadius.only(
+            topLeft: pw.Radius.circular(2),
+            topRight: pw.Radius.circular(2),
           ),
         ),
-
-        if (isPortrait)
-          // Run G: 8-column portrait layout with enlarged 9.5pt typography.
-          // Side margins 18/18pt -> 559.28pt printable width.
-          // Fixed budget: 22+28+42+76+68+78+74 = 388pt. Flex (~171pt) for Student/Father.
-          pw.Table(
-            border: pw.TableBorder.all(color: _borderColor, width: 0.5),
-            columnWidths: const {
-              0: pw.FixedColumnWidth(22),  // #
-              1: pw.FixedColumnWidth(28),  // Roll
-              2: pw.FixedColumnWidth(42),  // Reg ID
-              3: pw.FlexColumnWidth(1),    // Student / Father (stacked, ~171pt)
-              4: pw.FixedColumnWidth(76),  // Contact Mobile
-              5: pw.FixedColumnWidth(68),  // Voucher / Month (stacked)
-              6: pw.FixedColumnWidth(78),  // Due Date / Status
-              7: pw.FixedColumnWidth(74),  // Balance (Rs)
-            },
-            children: [
-              // Table Header Row
-              pw.TableRow(
-                decoration: const pw.BoxDecoration(color: _headerBg),
-                children: [
-                  _thCell('#', alignment: pw.Alignment.center, fontSize: 9.5),
-                  _thCell('Roll', alignment: pw.Alignment.center, fontSize: 9.5),
-                  _thCell('Reg ID', alignment: pw.Alignment.center, fontSize: 9.5),
-                  _thCell('Student / Father', fontSize: 9.5),
-                  _thCell('Contact', fontSize: 9.5),
-                  _thCell('Voucher\nMonth', fontSize: 9.0),
-                  _thCell('Due / Status', alignment: pw.Alignment.center, fontSize: 9.5),
-                  _thCell('Balance', alignment: pw.Alignment.centerRight, fontSize: 9.5),
-                ],
+        child: pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            pw.Text(
+              'COHORT: ${group.classLabel.toUpperCase()}  (${group.rows.length} Unpaid Vouchers)',
+              style: const pw.TextStyle(
+                fontSize: 11.5,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
               ),
-
-              // Data Rows
-              for (int i = 0; i < group.rows.length; i++)
-                _buildDataRowPortrait(i, group.rows[i]),
-
-              // Group Subtotal Footer Row (8 cols)
-              pw.TableRow(
-                decoration: const pw.BoxDecoration(color: _lightBg),
-                children: [
-                  _subtotalLabelCell(''),
-                  _subtotalLabelCell(''),
-                  _subtotalLabelCell(''),
-                  _subtotalLabelCell(
-                    '${group.classLabel} Subtotal (${group.rows.length} Vouchers)',
-                    isBold: true,
-                    fontSize: 9.5,
-                  ),
-                  _subtotalLabelCell(''),
-                  _subtotalLabelCell(''),
-                  _subtotalLabelCell(''),
-                  pw.Container(
-                    padding: const pw.EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 3.5,
-                    ),
-                    alignment: pw.Alignment.centerRight,
-                    child: pw.Text(
-                      'Rs. ${ReportTheme.formatCurrency(group.subtotal)}',
-                      style: const pw.TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: pw.FontWeight.bold,
-                        color: _dangerText,
-                      ),
-                    ),
-                  ),
-                ],
+            ),
+            pw.Text(
+              'Class Arrears Subtotal: Rs. ${ReportTheme.formatCurrency(group.subtotal)}',
+              style: const pw.TextStyle(
+                fontSize: 11.5,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
               ),
-            ],
-          )
-        else
-          // Original 10-column landscape layout — UNCHANGED byte-for-byte.
-          pw.Table(
-            border: pw.TableBorder.all(color: _borderColor, width: 0.5),
-            columnWidths: const {
-              0: pw.FixedColumnWidth(24),
-              1: pw.FixedColumnWidth(32),
-              2: pw.FixedColumnWidth(42),
-              3: pw.FlexColumnWidth(2.3),
-              4: pw.FlexColumnWidth(2.1),
-              5: pw.FixedColumnWidth(76),
-              6: pw.FixedColumnWidth(58),
-              7: pw.FixedColumnWidth(68),
-              8: pw.FixedColumnWidth(78),
-              9: pw.FixedColumnWidth(72),
-            },
-            children: [
-              // Table Header Row
-              pw.TableRow(
-                decoration: const pw.BoxDecoration(color: _headerBg),
-                children: [
-                  _thCell('#', alignment: pw.Alignment.center),
-                  _thCell('Roll', alignment: pw.Alignment.center),
-                  _thCell('Reg ID', alignment: pw.Alignment.center),
-                  _thCell('Student Full Name'),
-                  _thCell('Father / Guardian Name'),
-                  _thCell('Contact Mobile'),
-                  _thCell('Voucher ID', alignment: pw.Alignment.center),
-                  _thCell('Billing Month'),
-                  _thCell('Due Date / Status', alignment: pw.Alignment.center),
-                  _thCell('Balance (Rs)', alignment: pw.Alignment.centerRight),
-                ],
-              ),
+            ),
+          ],
+        ),
+      ),
 
-              // Data Rows
-              for (int i = 0; i < group.rows.length; i++)
-                _buildDataRow(i, group.rows[i]),
+      if (isPortrait)
+        // Run G: 8-column portrait layout with enlarged 9.5pt typography.
+        // Side margins 18/18pt -> 559.28pt printable width.
+        // Fixed budget: 22+28+42+76+68+78+74 = 388pt. Flex (~171pt) for Student/Father.
+        pw.Table(
+          border: pw.TableBorder.all(color: _borderColor, width: 0.5),
+          columnWidths: const {
+            0: pw.FixedColumnWidth(22), // #
+            1: pw.FixedColumnWidth(28), // Roll
+            2: pw.FixedColumnWidth(42), // Reg ID
+            3: pw.FlexColumnWidth(1), // Student / Father (stacked, ~171pt)
+            4: pw.FixedColumnWidth(76), // Contact Mobile
+            5: pw.FixedColumnWidth(68), // Voucher / Month (stacked)
+            6: pw.FixedColumnWidth(78), // Due Date / Status
+            7: pw.FixedColumnWidth(74), // Balance (Rs)
+          },
+          children: [
+            // Table Header Row
+            pw.TableRow(
+              decoration: const pw.BoxDecoration(color: _headerBg),
+              children: [
+                _thCell('#', alignment: pw.Alignment.center, fontSize: 9.5),
+                _thCell('Roll', alignment: pw.Alignment.center, fontSize: 9.5),
+                _thCell(
+                  'Reg ID',
+                  alignment: pw.Alignment.center,
+                  fontSize: 9.5,
+                ),
+                _thCell('Student / Father', fontSize: 9.5),
+                _thCell('Contact', fontSize: 9.5),
+                _thCell('Voucher\nMonth', fontSize: 9.0),
+                _thCell(
+                  'Due / Status',
+                  alignment: pw.Alignment.center,
+                  fontSize: 9.5,
+                ),
+                _thCell(
+                  'Balance',
+                  alignment: pw.Alignment.centerRight,
+                  fontSize: 9.5,
+                ),
+              ],
+            ),
 
-              // Group Subtotal Footer Row
-              pw.TableRow(
-                decoration: const pw.BoxDecoration(color: _lightBg),
-                children: [
-                  _subtotalLabelCell(''),
-                  _subtotalLabelCell(''),
-                  _subtotalLabelCell(''),
-                  _subtotalLabelCell(
-                    '${group.classLabel} Subtotal (${group.rows.length} Vouchers)',
-                    isBold: true,
+            // Data Rows
+            for (int i = 0; i < group.rows.length; i++)
+              _buildDataRowPortrait(i, group.rows[i]),
+
+            // Group Subtotal Footer Row (8 cols)
+            pw.TableRow(
+              decoration: const pw.BoxDecoration(color: _lightBg),
+              children: [
+                _subtotalLabelCell(''),
+                _subtotalLabelCell(''),
+                _subtotalLabelCell(''),
+                _subtotalLabelCell(
+                  '${group.classLabel} Subtotal (${group.rows.length} Vouchers)',
+                  isBold: true,
+                  fontSize: 9.5,
+                ),
+                _subtotalLabelCell(''),
+                _subtotalLabelCell(''),
+                _subtotalLabelCell(''),
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 3.5,
                   ),
-                  _subtotalLabelCell(''),
-                  _subtotalLabelCell(''),
-                  _subtotalLabelCell(''),
-                  _subtotalLabelCell(''),
-                  _subtotalLabelCell(''),
-                  pw.Container(
-                    padding: const pw.EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 3.5,
-                    ),
-                    alignment: pw.Alignment.centerRight,
-                    child: pw.Text(
-                      'Rs. ${ReportTheme.formatCurrency(group.subtotal)}',
-                      style: const pw.TextStyle(
-                        fontSize: 7.5,
-                        fontWeight: pw.FontWeight.bold,
-                        color: _dangerText,
-                      ),
+                  alignment: pw.Alignment.centerRight,
+                  child: pw.Text(
+                    'Rs. ${ReportTheme.formatCurrency(group.subtotal)}',
+                    style: const pw.TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: pw.FontWeight.bold,
+                      color: _dangerText,
                     ),
                   ),
-                ],
-              ),
-            ],
-          ),
-      ],
-    );
+                ),
+              ],
+            ),
+          ],
+        )
+      else
+        // Original 10-column landscape layout — UNCHANGED byte-for-byte.
+        pw.Table(
+          border: pw.TableBorder.all(color: _borderColor, width: 0.5),
+          columnWidths: const {
+            0: pw.FixedColumnWidth(24),
+            1: pw.FixedColumnWidth(32),
+            2: pw.FixedColumnWidth(42),
+            3: pw.FlexColumnWidth(2.3),
+            4: pw.FlexColumnWidth(2.1),
+            5: pw.FixedColumnWidth(76),
+            6: pw.FixedColumnWidth(58),
+            7: pw.FixedColumnWidth(68),
+            8: pw.FixedColumnWidth(78),
+            9: pw.FixedColumnWidth(72),
+          },
+          children: [
+            // Table Header Row
+            pw.TableRow(
+              decoration: const pw.BoxDecoration(color: _headerBg),
+              children: [
+                _thCell('#', alignment: pw.Alignment.center),
+                _thCell('Roll', alignment: pw.Alignment.center),
+                _thCell('Reg ID', alignment: pw.Alignment.center),
+                _thCell('Student Full Name'),
+                _thCell('Father / Guardian Name'),
+                _thCell('Contact Mobile'),
+                _thCell('Voucher ID', alignment: pw.Alignment.center),
+                _thCell('Billing Month'),
+                _thCell('Due Date / Status', alignment: pw.Alignment.center),
+                _thCell('Balance (Rs)', alignment: pw.Alignment.centerRight),
+              ],
+            ),
+
+            // Data Rows
+            for (int i = 0; i < group.rows.length; i++)
+              _buildDataRow(i, group.rows[i]),
+
+            // Group Subtotal Footer Row
+            pw.TableRow(
+              decoration: const pw.BoxDecoration(color: _lightBg),
+              children: [
+                _subtotalLabelCell(''),
+                _subtotalLabelCell(''),
+                _subtotalLabelCell(''),
+                _subtotalLabelCell(
+                  '${group.classLabel} Subtotal (${group.rows.length} Vouchers)',
+                  isBold: true,
+                ),
+                _subtotalLabelCell(''),
+                _subtotalLabelCell(''),
+                _subtotalLabelCell(''),
+                _subtotalLabelCell(''),
+                _subtotalLabelCell(''),
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 3.5,
+                  ),
+                  alignment: pw.Alignment.centerRight,
+                  child: pw.Text(
+                    'Rs. ${ReportTheme.formatCurrency(group.subtotal)}',
+                    style: const pw.TextStyle(
+                      fontSize: 7.5,
+                      fontWeight: pw.FontWeight.bold,
+                      color: _dangerText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+    ];
   }
 
   static pw.TableRow _buildDataRow(int index, DefaulterListRow row) {
@@ -936,7 +946,11 @@ class DefaulterListPdfGenerator {
           fontSize: 9.5,
         ),
         // Col 2: Reg ID
-        _tdCell('${row.stuRegId}', alignment: pw.Alignment.center, fontSize: 9.5),
+        _tdCell(
+          '${row.stuRegId}',
+          alignment: pw.Alignment.center,
+          fontSize: 9.5,
+        ),
         // Col 3: Student / Father stacked
         pw.Container(
           padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2.5),
@@ -955,10 +969,7 @@ class DefaulterListPdfGenerator {
                 pw.Text(
                   row.fatherName!,
                   maxLines: 1,
-                  style: const pw.TextStyle(
-                    fontSize: 8.5,
-                    color: _slate600,
-                  ),
+                  style: const pw.TextStyle(fontSize: 8.5, color: _slate600),
                 ),
             ],
           ),

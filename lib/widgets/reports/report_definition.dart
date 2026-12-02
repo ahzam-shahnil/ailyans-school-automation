@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:pdf/pdf.dart';
+import 'package:school_automation/core/utils/platform_compat.dart'
+    show sanitizeWindowsFileName;
 
 enum ReportType {
   feeVoucher,
@@ -111,7 +113,7 @@ class ReportRequest {
   /// [PdfPageFormat] — the user's Portrait/Landscape override when set — so
   /// the builder can honor the preview's orientation toggle.
   final Future<Uint8List> Function(PdfPageFormat? pageFormat)?
-      customBytesBuilderWithFormat;
+  customBytesBuilderWithFormat;
 
   /// Phase K Shot 3b-core: explicit page format override chosen in the
   /// preview modal (Portrait/Landscape). Null = use [naturalPageFormat].
@@ -181,9 +183,11 @@ class ReportRequest {
 
   String get effectiveTitle => titleOverride ?? type.displayName;
 
-  String get effectiveFileName =>
-      fileNameOverride ??
-      (id != null && id!.isNotEmpty
-          ? '${type.path}_$id.pdf'
-          : type.defaultFileName);
+  String get effectiveFileName => sanitizeWindowsFileName(
+    fileNameOverride ??
+        (id != null && id!.isNotEmpty
+            ? '${type.path}_$id.pdf'
+            : type.defaultFileName),
+    fallback: type.defaultFileName,
+  );
 }

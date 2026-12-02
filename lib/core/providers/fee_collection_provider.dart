@@ -17,6 +17,7 @@ import '../../core/utils/fee_head_display.dart';
 import '../utils/receipt_pdf_generator.dart'
     as rcp
     show FeeReceiptPrintData, FeeReceiptLineItem;
+import '../utils/date_parse.dart';
 import '../utils/defaulter_list_pdf_generator.dart';
 
 /// Bank record retrieved from BankInfo table.
@@ -1114,9 +1115,9 @@ buildDefaulterListData({
 
     for (final r in rows) {
       final studentName = formatStudentFullName(
-        r['NameFirst'] as String?,
-        r['NameMiddle'] as String?,
-        r['NameLast'] as String?,
+        r['NameFirst']?.toString(),
+        r['NameMiddle']?.toString(),
+        r['NameLast']?.toString(),
       );
       final subtotal = (r['SubTotal'] as num?)?.toInt() ?? 0;
       final discount = (r['Discount'] as num?)?.toInt() ?? 0;
@@ -1125,34 +1126,36 @@ buildDefaulterListData({
           (r['balance'] as num?)?.toInt() ?? (subtotal - discount - paidAmt);
       final netPayable = balance;
 
-      DateTime? dueDate;
-      final dueDateRaw = r['DueDate'];
-      if (dueDateRaw != null) {
-        dueDate = DateTime.tryParse(dueDateRaw.toString());
-      }
+      final dueDate = parseFlexibleDate(r['DueDate']);
 
       int daysOverdue = 0;
       if (dueDate != null && now.isAfter(dueDate)) {
         daysOverdue = now.difference(dueDate).inDays;
       }
 
+      final rawClassName = r['class_name']?.toString().trim();
+      final rawSectionName = r['section_name']?.toString().trim();
+      final rawIsPaid = r['IsPaid']?.toString().trim();
+
       allRows.add(
         DefaulterListRow(
-          voucherMasId: (r['VoucherMasID'] as String?) ?? '',
+          voucherMasId: r['VoucherMasID']?.toString() ?? '',
           stuRegId: (r['Student_Class_StuRegID'] as num?)?.toInt() ?? 0,
           studentName: studentName.isNotEmpty ? studentName : 'Unknown Student',
-          fatherName: (r['F_Name'] as String?)?.trim(),
-          mobile1: (r['Mobile1'] as String?)?.trim(),
-          className: (r['class_name'] as String?)?.trim() ?? 'Unknown Class',
-          sectionName: (r['section_name'] as String?)?.trim() ?? '',
+          fatherName: r['F_Name']?.toString().trim(),
+          mobile1: r['Mobile1']?.toString().trim(),
+          className: (rawClassName != null && rawClassName.isNotEmpty)
+              ? rawClassName
+              : 'Unknown Class',
+          sectionName: rawSectionName ?? '',
           rollNo: (r['ClassRollNo'] as num?)?.toInt(),
-          forMonth: (r['ForMonth'] as String?)?.trim() ?? '',
+          forMonth: r['ForMonth']?.toString().trim() ?? '',
           subtotal: subtotal,
           discount: discount,
           paidAmt: paidAmt,
           netPayable: netPayable,
           balance: balance,
-          isPaid: (r['IsPaid'] as String?)?.trim() ?? 'N',
+          isPaid: (rawIsPaid != null && rawIsPaid.isNotEmpty) ? rawIsPaid : 'N',
           dueDate: dueDate,
           daysOverdue: daysOverdue,
         ),
@@ -1182,7 +1185,7 @@ buildDefaulterListData({
     }
 
     final resolvedSessionYr = rows.isNotEmpty
-        ? ((rows.first['SessionYr'] as String?) ?? effectiveSessionYr)
+        ? (rows.first['SessionYr']?.toString() ?? effectiveSessionYr)
         : effectiveSessionYr;
     final reportMonth = (monthFilter == null || monthFilter == 'All Months')
         ? 'All Billing Months'

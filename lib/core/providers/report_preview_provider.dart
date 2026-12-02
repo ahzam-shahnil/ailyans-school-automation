@@ -120,8 +120,11 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
   // overwrite a newer generation's result with stale bytes.
   int _generation = 0;
 
-  ReportPreviewNotifier(this.request, this.pageFormatOverride, this._feeVoucherMode)
-    : super(const ReportPreviewState(isLoading: true)) {
+  ReportPreviewNotifier(
+    this.request,
+    this.pageFormatOverride,
+    this._feeVoucherMode,
+  ) : super(const ReportPreviewState(isLoading: true)) {
     generate();
   }
 
@@ -341,15 +344,13 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
   }
 
   Future<Uint8List> _generateDefaulterList() async {
-    if (request.vouchers == null || request.vouchers!.isEmpty) {
-      throw StateError('No defaulter groups provided for preview.');
-    }
     final summary =
         request.extraParams['summary'] as DefaulterListFilterSummary?;
     if (summary == null) {
       throw StateError('Missing summary in extraParams for defaulterList.');
     }
-    final groups = request.vouchers!.cast<DefaulterClassGroup>();
+    final groups = (request.vouchers ?? const <dynamic>[])
+        .cast<DefaulterClassGroup>();
     return DefaulterListPdfGenerator.generate(
       groups: groups,
       summary: summary,
@@ -543,8 +544,7 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
   }
 
   Future<Uint8List> _generateTeacherAttendanceRegister() async {
-    final staff =
-        request.extraParams['staffAttendance'] as List<dynamic>?;
+    final staff = request.extraParams['staffAttendance'] as List<dynamic>?;
     if (staff == null || staff.isEmpty) {
       throw StateError(
         'Missing or empty staffAttendance in extraParams for teacherAttendanceRegister.',
@@ -559,13 +559,10 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
   }
 
   Future<Uint8List> _generateAwardCertificate() async {
-    final student =
-        request.extraParams['student'] as Map<String, dynamic>?;
+    final student = request.extraParams['student'] as Map<String, dynamic>?;
     final rank = (request.extraParams['rank'] as num?)?.toInt() ?? 0;
     if (student == null) {
-      throw StateError(
-        'Missing student in extraParams for awardCertificate.',
-      );
+      throw StateError('Missing student in extraParams for awardCertificate.');
     }
     if (rank <= 0) {
       throw StateError(
@@ -593,8 +590,7 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
         request.extraParams['studentName'] as String? ?? 'Student';
     final examName =
         request.extraParams['examName'] as String? ?? 'Examination';
-    final className =
-        request.extraParams['className'] as String? ?? 'Class';
+    final className = request.extraParams['className'] as String? ?? 'Class';
     final branchName = _safeBranchName();
     final branchAddress = _safeBranchAddress();
 
@@ -605,6 +601,7 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
+        maxPages: 2000,
         margin: const pw.EdgeInsets.all(32),
         header: (context) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
@@ -632,12 +629,21 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
             ],
             pw.SizedBox(height: 8),
             pw.Container(
-              padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+              padding: const pw.EdgeInsets.symmetric(
+                vertical: 4,
+                horizontal: 8,
+              ),
               decoration: const pw.BoxDecoration(
                 color: ReportTheme.bannerBgColor,
                 border: pw.Border(
-                  top: pw.BorderSide(color: ReportTheme.primaryColor, width: 1.5),
-                  bottom: pw.BorderSide(color: ReportTheme.primaryColor, width: 1.5),
+                  top: pw.BorderSide(
+                    color: ReportTheme.primaryColor,
+                    width: 1.5,
+                  ),
+                  bottom: pw.BorderSide(
+                    color: ReportTheme.primaryColor,
+                    width: 1.5,
+                  ),
                 ),
               ),
               child: pw.Row(
@@ -673,10 +679,8 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
             pw.SizedBox(height: 8),
           ],
         ),
-        footer: (context) => ReportTheme.buildStandardFooter(
-          context,
-          branchName: branchName,
-        ),
+        footer: (context) =>
+            ReportTheme.buildStandardFooter(context, branchName: branchName),
         build: (context) {
           final rows = subjects.cast<Map<String, dynamic>>();
           return [
@@ -687,7 +691,8 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
                 final obtained = r['obtained']?.toString() ?? '0';
                 final total = r['total']?.toString() ?? '0';
                 final grade = r['grade']?.toString() ?? '';
-                final result = r['pass']?.toString() ?? r['result']?.toString() ?? '';
+                final result =
+                    r['pass']?.toString() ?? r['result']?.toString() ?? '';
                 return [subj, obtained, total, grade, result];
               }).toList(),
               border: pw.TableBorder.all(
@@ -717,9 +722,7 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
               rowDecoration: const pw.BoxDecoration(
                 color: ReportTheme.tableRowAltBg,
               ),
-              oddRowDecoration: const pw.BoxDecoration(
-                color: PdfColors.white,
-              ),
+              oddRowDecoration: const pw.BoxDecoration(color: PdfColors.white),
             ),
           ];
         },
@@ -760,12 +763,15 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
         // Phase K-6 Run 2: honor the modal's orientation override; the
         // natural default stays A4 landscape.
         pageFormat: activePageFormat ?? PdfPageFormat.a4.landscape,
+        maxPages: 2000,
         margin: const pw.EdgeInsets.all(32),
         header: (context) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
           children: [
             pw.Text(
-              branchName.isNotEmpty ? branchName.toUpperCase() : 'SCHOOL AUTOMATION',
+              branchName.isNotEmpty
+                  ? branchName.toUpperCase()
+                  : 'SCHOOL AUTOMATION',
               style: pw.TextStyle(
                 font: boldFont,
                 fontSize: 14,
@@ -787,12 +793,21 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
             ],
             pw.SizedBox(height: 8),
             pw.Container(
-              padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+              padding: const pw.EdgeInsets.symmetric(
+                vertical: 4,
+                horizontal: 8,
+              ),
               decoration: const pw.BoxDecoration(
                 color: ReportTheme.bannerBgColor,
                 border: pw.Border(
-                  top: pw.BorderSide(color: ReportTheme.primaryColor, width: 1.5),
-                  bottom: pw.BorderSide(color: ReportTheme.primaryColor, width: 1.5),
+                  top: pw.BorderSide(
+                    color: ReportTheme.primaryColor,
+                    width: 1.5,
+                  ),
+                  bottom: pw.BorderSide(
+                    color: ReportTheme.primaryColor,
+                    width: 1.5,
+                  ),
                 ),
               ),
               child: pw.Row(
@@ -821,10 +836,8 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
             pw.SizedBox(height: 8),
           ],
         ),
-        footer: (context) => ReportTheme.buildStandardFooter(
-          context,
-          branchName: branchName,
-        ),
+        footer: (context) =>
+            ReportTheme.buildStandardFooter(context, branchName: branchName),
         build: (context) {
           return [
             pw.TableHelper.fromTextArray(
@@ -839,13 +852,14 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
               ],
               data: rows.map((r) {
                 final time = r['time']?.toString() ?? '';
-                final student = r['studentName']?.toString() ??
+                final student =
+                    r['studentName']?.toString() ??
                     r['student']?.toString() ??
                     '';
-                final className = r['className']?.toString() ??
-                    r['class']?.toString() ??
-                    '';
-                final voucher = r['voucherId']?.toString() ??
+                final className =
+                    r['className']?.toString() ?? r['class']?.toString() ?? '';
+                final voucher =
+                    r['voucherId']?.toString() ??
                     r['voucherNo']?.toString() ??
                     '';
                 final amt = r['amount'] is num
@@ -891,17 +905,16 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
                 5: pw.Alignment.centerLeft,
                 6: pw.Alignment.centerLeft,
               },
-              rowDecoration: const pw.BoxDecoration(
-                color: PdfColors.grey100,
-              ),
-              oddRowDecoration: const pw.BoxDecoration(
-                color: PdfColors.white,
-              ),
+              rowDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
+              oddRowDecoration: const pw.BoxDecoration(color: PdfColors.white),
             ),
             pw.SizedBox(height: 8),
             pw.Container(
               alignment: pw.Alignment.centerRight,
-              padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const pw.EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 6,
+              ),
               decoration: pw.BoxDecoration(
                 color: ReportTheme.bannerBgColor,
                 border: pw.Border.all(
@@ -927,7 +940,8 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
   }
 
   Future<Uint8List> _generateClassCollectionSummary() async {
-    final rowsData = (request.extraParams['rows'] as List<dynamic>?) ??
+    final rowsData =
+        (request.extraParams['rows'] as List<dynamic>?) ??
         (request.extraParams['summaryRows'] as List<dynamic>?) ??
         (request.extraParams['classes'] as List<dynamic>?);
     if (rowsData == null || rowsData.isEmpty) {
@@ -951,21 +965,16 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
     num totalColl = 0;
     num totalDues = 0;
     for (final r in rows) {
-      totalBilled += (r['billedCount'] as num?)?.toInt() ??
+      totalBilled +=
+          (r['billedCount'] as num?)?.toInt() ??
           (r['totalBilled'] as num?)?.toInt() ??
           0;
-      totalGross += (r['gross'] as num?) ??
-          (r['grossReceivable'] as num?) ??
-          0;
-      totalDisc += (r['discounts'] as num?) ??
-          (r['totalDiscounts'] as num?) ??
-          0;
-      totalColl += (r['collected'] as num?) ??
-          (r['cashCollected'] as num?) ??
-          0;
-      totalDues += (r['dues'] as num?) ??
-          (r['outstandingDues'] as num?) ??
-          0;
+      totalGross += (r['gross'] as num?) ?? (r['grossReceivable'] as num?) ?? 0;
+      totalDisc +=
+          (r['discounts'] as num?) ?? (r['totalDiscounts'] as num?) ?? 0;
+      totalColl +=
+          (r['collected'] as num?) ?? (r['cashCollected'] as num?) ?? 0;
+      totalDues += (r['dues'] as num?) ?? (r['outstandingDues'] as num?) ?? 0;
     }
     final overallPct = totalGross > 0
         ? ((totalColl / totalGross) * 100).toStringAsFixed(1)
@@ -978,6 +987,7 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
         // invariant 12's binding gutter (40pt left, >=30pt right) so the
         // Dues / Recovery % columns never sit on the trim edge.
         pageFormat: activePageFormat ?? PdfPageFormat.a4,
+        maxPages: 2000,
         margin: const pw.EdgeInsets.fromLTRB(
           DefaulterListPdfGenerator.kMarginLeft,
           DefaulterListPdfGenerator.kMarginTop,
@@ -988,7 +998,9 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
           children: [
             pw.Text(
-              branchName.isNotEmpty ? branchName.toUpperCase() : 'SCHOOL AUTOMATION',
+              branchName.isNotEmpty
+                  ? branchName.toUpperCase()
+                  : 'SCHOOL AUTOMATION',
               style: pw.TextStyle(
                 font: boldFont,
                 fontSize: 14,
@@ -1010,12 +1022,21 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
             ],
             pw.SizedBox(height: 8),
             pw.Container(
-              padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+              padding: const pw.EdgeInsets.symmetric(
+                vertical: 4,
+                horizontal: 8,
+              ),
               decoration: const pw.BoxDecoration(
                 color: ReportTheme.bannerBgColor,
                 border: pw.Border(
-                  top: pw.BorderSide(color: ReportTheme.primaryColor, width: 1.5),
-                  bottom: pw.BorderSide(color: ReportTheme.primaryColor, width: 1.5),
+                  top: pw.BorderSide(
+                    color: ReportTheme.primaryColor,
+                    width: 1.5,
+                  ),
+                  bottom: pw.BorderSide(
+                    color: ReportTheme.primaryColor,
+                    width: 1.5,
+                  ),
                 ),
               ),
               child: pw.Row(
@@ -1046,27 +1067,28 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
             pw.SizedBox(height: 8),
           ],
         ),
-        footer: (context) => ReportTheme.buildStandardFooter(
-          context,
-          branchName: branchName,
-        ),
+        footer: (context) =>
+            ReportTheme.buildStandardFooter(context, branchName: branchName),
         build: (context) {
           final tableData = rows.map((r) {
             final cls = (r['className'] as String?) ?? 'Unknown';
-            final billed = ((r['billedCount'] as num?)?.toInt() ??
-                    (r['totalBilled'] as num?)?.toInt() ??
-                    0)
-                .toString();
+            final billed =
+                ((r['billedCount'] as num?)?.toInt() ??
+                        (r['totalBilled'] as num?)?.toInt() ??
+                        0)
+                    .toString();
             final gross = ReportTheme.formatCurrency(
-                (r['gross'] as num?) ?? (r['grossReceivable'] as num?) ?? 0);
-            final disc = ReportTheme.formatCurrency((r['discounts'] as num?) ??
-                (r['totalDiscounts'] as num?) ??
-                0);
-            final coll = ReportTheme.formatCurrency((r['collected'] as num?) ??
-                (r['cashCollected'] as num?) ??
-                0);
+              (r['gross'] as num?) ?? (r['grossReceivable'] as num?) ?? 0,
+            );
+            final disc = ReportTheme.formatCurrency(
+              (r['discounts'] as num?) ?? (r['totalDiscounts'] as num?) ?? 0,
+            );
+            final coll = ReportTheme.formatCurrency(
+              (r['collected'] as num?) ?? (r['cashCollected'] as num?) ?? 0,
+            );
             final dues = ReportTheme.formatCurrency(
-                (r['dues'] as num?) ?? (r['outstandingDues'] as num?) ?? 0);
+              (r['dues'] as num?) ?? (r['outstandingDues'] as num?) ?? 0,
+            );
             final pct = r['recoveryPercent']?.toString() ?? '0.0';
             final pctStr = pct.endsWith('%') ? pct : '$pct%';
             return [cls, billed, gross, disc, coll, dues, pctStr];
@@ -1112,19 +1134,21 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
                 5: pw.Alignment.centerRight,
                 6: pw.Alignment.centerRight,
               },
-              rowDecoration: const pw.BoxDecoration(
-                color: PdfColors.grey100,
-              ),
-              oddRowDecoration: const pw.BoxDecoration(
-                color: PdfColors.white,
-              ),
+              rowDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
+              oddRowDecoration: const pw.BoxDecoration(color: PdfColors.white),
             ),
             pw.SizedBox(height: 8),
             pw.Container(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const pw.EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 4,
+              ),
               decoration: pw.BoxDecoration(
                 color: ReportTheme.bannerBgColor,
-                border: pw.Border.all(color: ReportTheme.borderRuleColor, width: 0.5),
+                border: pw.Border.all(
+                  color: ReportTheme.borderRuleColor,
+                  width: 0.5,
+                ),
               ),
               child: pw.Row(
                 // Phase K-6 Run 2: both texts are Expanded-wrapped so long
@@ -1166,20 +1190,15 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
   }
 
   Future<Uint8List> _generateClassDefaulters() async {
-    final rawGroups = (request.extraParams['groups'] as List<dynamic>?) ??
+    final rawGroups =
+        (request.extraParams['groups'] as List<dynamic>?) ??
         (request.extraParams['defaulterGroups'] as List<dynamic>?) ??
-        request.vouchers;
-    if (rawGroups == null || rawGroups.isEmpty) {
-      throw StateError(
-        'No defaulter groups provided for classDefaulters preview.',
-      );
-    }
+        request.vouchers ??
+        const <dynamic>[];
     final summary =
         request.extraParams['summary'] as DefaulterListFilterSummary?;
     if (summary == null) {
-      throw StateError(
-        'Missing summary in extraParams for classDefaulters.',
-      );
+      throw StateError('Missing summary in extraParams for classDefaulters.');
     }
     final groups = rawGroups.cast<DefaulterClassGroup>();
     return DefaulterListPdfGenerator.generate(
@@ -1233,6 +1252,7 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
+        maxPages: 2000,
         margin: const pw.EdgeInsets.all(32),
         header: (context) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
@@ -1260,12 +1280,21 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
             ],
             pw.SizedBox(height: 8),
             pw.Container(
-              padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+              padding: const pw.EdgeInsets.symmetric(
+                vertical: 4,
+                horizontal: 8,
+              ),
               decoration: const pw.BoxDecoration(
                 color: ReportTheme.bannerBgColor,
                 border: pw.Border(
-                  top: pw.BorderSide(color: ReportTheme.primaryColor, width: 1.5),
-                  bottom: pw.BorderSide(color: ReportTheme.primaryColor, width: 1.5),
+                  top: pw.BorderSide(
+                    color: ReportTheme.primaryColor,
+                    width: 1.5,
+                  ),
+                  bottom: pw.BorderSide(
+                    color: ReportTheme.primaryColor,
+                    width: 1.5,
+                  ),
                 ),
               ),
               child: pw.Row(
@@ -1293,10 +1322,8 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
             pw.SizedBox(height: 8),
           ],
         ),
-        footer: (context) => ReportTheme.buildStandardFooter(
-          context,
-          branchName: branchName,
-        ),
+        footer: (context) =>
+            ReportTheme.buildStandardFooter(context, branchName: branchName),
         build: (context) {
           return [
             pw.TableHelper.fromTextArray(
@@ -1314,7 +1341,8 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
                 final appeared = (r['appeared'] ?? 0).toString();
                 final passed = (r['passed'] ?? 0).toString();
                 final failed = (r['failed'] ?? 0).toString();
-                final rawPct = r['passPercent']?.toString() ??
+                final rawPct =
+                    r['passPercent']?.toString() ??
                     r['passPercentage']?.toString() ??
                     '0.0';
                 final passPercent = rawPct.endsWith('%') ? rawPct : '$rawPct%';
@@ -1349,16 +1377,20 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
               rowDecoration: const pw.BoxDecoration(
                 color: ReportTheme.tableRowAltBg,
               ),
-              oddRowDecoration: const pw.BoxDecoration(
-                color: PdfColors.white,
-              ),
+              oddRowDecoration: const pw.BoxDecoration(color: PdfColors.white),
             ),
             pw.SizedBox(height: 8),
             pw.Container(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const pw.EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 4,
+              ),
               decoration: pw.BoxDecoration(
                 color: ReportTheme.bannerBgColor,
-                border: pw.Border.all(color: ReportTheme.borderRuleColor, width: 0.5),
+                border: pw.Border.all(
+                  color: ReportTheme.borderRuleColor,
+                  width: 0.5,
+                ),
               ),
               child: pw.Row(
                 // Phase K-6 Run 2: Expanded-wrapped so the totals line wraps

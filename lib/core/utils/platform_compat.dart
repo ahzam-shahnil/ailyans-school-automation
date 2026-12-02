@@ -22,7 +22,8 @@ bool isLegacyWindows({String? versionOverride, bool? isWindowsOverride}) {
     final s = v.replaceAll(RegExp(r'"[^"]*"'), '');
     final m = RegExp(r'\b(\d+)\.(\d+)(?:\.(\d+))?\b').firstMatch(s);
     if (m == null) return false;
-    return int.parse(m.group(1)!) < 10; // 6.x = Win7/8/8.1 legacy; 10.x+ = supported
+    return int.parse(m.group(1)!) <
+        10; // 6.x = Win7/8/8.1 legacy; 10.x+ = supported
   }
   if (debugIsLegacyWindowsOverride != null) {
     return debugIsLegacyWindowsOverride!;
@@ -34,6 +35,30 @@ bool isLegacyWindows({String? versionOverride, bool? isWindowsOverride}) {
   final m = RegExp(r'\b(\d+)\.(\d+)(?:\.(\d+))?\b').firstMatch(s);
   if (m == null) return false;
   return int.parse(m.group(1)!) < 10;
+}
+
+/// Sanitizes [raw] into a safe Windows/macOS/Linux PDF filename by replacing
+/// Windows-forbidden characters (`\ / : * ? " < > |` and ASCII control chars)
+/// with `_`, stripping trailing dots and spaces, and guaranteeing a non-empty
+/// name ending with `.pdf`.
+String sanitizeWindowsFileName(String raw, {String fallback = 'report.pdf'}) {
+  var cleaned = raw.trim().replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), '_');
+  cleaned = cleaned.replaceAll(RegExp(r'[.\s]+$'), '');
+  if (cleaned.isEmpty ||
+      cleaned.toLowerCase() == '.pdf' ||
+      RegExp(r'^_+$').hasMatch(cleaned)) {
+    return fallback;
+  }
+  if (!cleaned.toLowerCase().endsWith('.pdf')) {
+    cleaned = '$cleaned.pdf';
+  }
+  final stem = cleaned
+      .substring(0, cleaned.length - 4)
+      .replaceAll(RegExp(r'[.\s]+$'), '');
+  if (stem.isEmpty || RegExp(r'^_+$').hasMatch(stem)) {
+    return fallback;
+  }
+  return '$stem.pdf';
 }
 
 /// Safely writes [bytes] to a temporary `.pdf` file and launches the host OS's
@@ -51,7 +76,7 @@ Future<bool> openPdfExternal({
     } catch (_) {
       tempDir = Directory.systemTemp;
     }
-    final safeName = fileName.endsWith('.pdf') ? fileName : '$fileName.pdf';
+    final safeName = sanitizeWindowsFileName(fileName);
     final file = File(p.join(tempDir.path, safeName));
     await file.writeAsBytes(bytes, flush: true);
     return await launchUrl(
