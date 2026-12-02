@@ -12,6 +12,7 @@ import 'package:school_automation/core/sync/node_id_allocator.dart';
 
 import 'clock_provider.dart';
 import 'shell_metadata_provider.dart';
+import 'student_profile_provider.dart';
 import '../../core/utils/fee_head_display.dart';
 import '../utils/receipt_pdf_generator.dart'
     as rcp
@@ -947,36 +948,43 @@ class FeeCollectionNotifier extends StateNotifier<FeeCollectionState> {
         return RevokeResult.wrongPassword;
       }
 
-      // 2. Revert VoucharMas and purge FeeTransaction atomically
+      // 2. Delete the cash trail and re-reconcile the ledger atomically.
+      //    LedgerReconciler recomputes PaidAmt/IsPaid from any remaining
+      //    FeeTransaction rows plus negative StuAdv advances, so revocation
+      //    never hard-codes a paid state that disagrees with the dashboard.
+      ({int totalPaid, String isPaid})? reconciled;
       await db.transaction((txn) async {
-        await txn.rawUpdate(
-          '''
-          UPDATE VoucharMas
-          SET IsPaid = 'N',
-              PaidAmt = 0,
-              PaidDate = NULL,
-              BankID = NULL
-          WHERE VoucherMasID = ?
-          ''',
-          [receipt.voucherMasId],
-        );
-
         await txn.rawDelete('DELETE FROM FeeTransaction WHERE VoucharNo = ?', [
           receipt.voucherMasId,
         ]);
+        reconciled = await LedgerReconciler.reconcileVoucher(
+          txn,
+          receipt.voucherMasId,
+        );
+        await txn.rawUpdate(
+          'UPDATE VoucharMas SET PaidDate = NULL, BankID = NULL '
+          'WHERE VoucherMasID = ?',
+          [receipt.voucherMasId],
+        );
       });
 
-      // 3. Update active receipt in state to reflect UNPAID status
+      // 3. Update active receipt in state to reflect the reconciled status and
+      //    drop the now-stale installment history.
+      final result = reconciled ?? (totalPaid: 0, isPaid: 'N');
       final updatedReceipt = receipt.copyWith(
-        isPaid: 'N',
-        paidAmount: 0,
+        isPaid: result.isPaid,
+        paidAmount: result.totalPaid,
         paidDate: () => null,
         bankId: () => null,
+        paymentHistory: const [],
       );
       state = state.copyWith(
         currentReceipt: () => updatedReceipt,
         amountTendered: updatedReceipt.remainingAfterAdvance,
       );
+
+      // Keep an open Student Profile in sync with the revoked payment.
+      _ref?.invalidate(studentProfileProvider(receipt.stuRegId));
 
       return RevokeResult.success;
     } catch (e) {

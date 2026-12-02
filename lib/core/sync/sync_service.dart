@@ -767,6 +767,19 @@ class SyncService {
         .map((r) => '${r['table_name']}|${r['record_pk']}')
         .toSet();
 
+    // DELETE tombstones are tracked separately from dirty upserts. A remote
+    // delta must never re-insert a row the user already deleted locally while
+    // that delete is still waiting to push — including append-only tables
+    // (FeeTransaction / StuAdv) that intentionally bypass the dirty-row guard.
+    final pendingDeleteRows = await db.query(
+      '_sync_outbox',
+      columns: ['table_name', 'record_pk'],
+      where: "operation = 'DELETE'",
+    );
+    final pendingDeleteKeys = pendingDeleteRows
+        .map((r) => '${r['table_name']}|${r['record_pk']}')
+        .toSet();
+
     for (final tableName in kPullTableOrder) {
       // Rule 5 CORRECTION: read watermark ONCE per table (fixed for all pages).
       final stateRows = await db.query(
@@ -823,8 +836,11 @@ class SyncService {
 
               // Rule 3: skip dirty rows (pending local edits win), except for
               // append-only tables where both local and remote rows are valid.
+              final recordPk = buildRecordPkFromRow(tableName, row);
+              if (pendingDeleteKeys.contains('$tableName|$recordPk')) {
+                continue;
+              }
               if (tableName != 'FeeTransaction' && tableName != 'StuAdv') {
-                final recordPk = buildRecordPkFromRow(tableName, row);
                 if (dirtyKeys.contains('$tableName|$recordPk')) {
                   continue;
                 }
