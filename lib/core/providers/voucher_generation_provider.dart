@@ -10,7 +10,11 @@ import '../../models/voucher_preview_row.dart';
 import '../db/database.dart';
 import '../sync/sync_provider.dart';
 import '../utils/fee_head_display.dart';
+import 'dashboard_metrics_provider.dart';
+import 'fee_collection_provider.dart';
+import 'fee_ledger_provider.dart';
 import 'shell_metadata_provider.dart';
+import 'student_profile_provider.dart';
 
 /// Default offset between issue date and due date, in days.
 /// Preserves the pre-G-7 behavior of issueDate=day 1 -> dueDate=day 10.
@@ -1124,8 +1128,10 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
       completionSummary: summary,
     );
 
-    // Invalidate preview provider so that table updates
-    ref.invalidate(voucherGenPreviewProvider);
+    // Invalidate preview + every screen/provider derived from voucher writes
+    // so the new rows are visible immediately (profile ledger, dashboard,
+    // fee ledger/collection KPIs, shell counts).
+    _invalidateVoucherGenerationDependents();
 
     return summary;
   }
@@ -1455,6 +1461,35 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
     } catch (_) {
       // Bumping the data version must never fail the flow.
     }
+  }
+
+  /// Single refresh point after [_generateVouchersBatch] commits. Each
+  /// invalidation is best-effort: a screen provider that is not mounted (or a
+  /// test container without a database) must never fail generation.
+  void _invalidateVoucherGenerationDependents() {
+    void safeInvalidate(ProviderOrFamily provider) {
+      try {
+        if (provider is ProviderBase && !ref.container.exists(provider)) {
+          return;
+        }
+        ref.invalidate(provider);
+      } catch (_) {
+        // Provider not in scope — ignore.
+      }
+    }
+
+    safeInvalidate(voucherGenPreviewProvider);
+    safeInvalidate(dashboardMetricsProvider);
+    safeInvalidate(feeLedgerProvider);
+    safeInvalidate(feeCollectionProvider);
+    safeInvalidate(shellMetadataProvider);
+    safeInvalidate(studentProfileProvider);
+  }
+
+  /// Exposes the post-generation refresh to tests.
+  @visibleForTesting
+  void debugRefreshGenerationDependents() {
+    _invalidateVoucherGenerationDependents();
   }
 
   /// 1-click whole-school batch: iterates every class that still has eligible

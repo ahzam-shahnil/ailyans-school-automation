@@ -78,6 +78,76 @@ mixin _VoucherPalette {
   );
 }
 
+/// Reloads every voucher generated for the given [filters], used by the
+/// print/share path. `VoucharMas.ForMonth` stores the normalized label
+/// (`'Oct-2026'`), so the lookup must normalize the human label
+/// (`'October 2026'`) before querying or generated vouchers are invisible.
+Future<List<FeeReceiptView>> loadGeneratedVouchersForFilters(
+  dynamic db,
+  VoucherGenFilters filters, {
+  bool wholeSchool = false,
+  Set<int>? stuRegIds,
+}) async {
+  final forMonth = normalizeBillingMonthForStorage(filters.billingMonth);
+  final yyMm = billingMonthToYyMm(filters.billingMonth);
+  final isSingle =
+      !wholeSchool &&
+      filters.mode == 'single' &&
+      filters.selectedStuRegId != null;
+  final stuRegIdParam = isSingle ? filters.selectedStuRegId : null;
+  final classIdParam = isSingle ? null : filters.classId;
+  final stuInFilter = (stuRegIds == null || stuRegIds.isEmpty)
+      ? ''
+      : 'AND vm.Student_Class_StuRegID IN (${stuRegIds.join(',')})';
+
+  final rows = await db.rawQuery(
+    '''
+    SELECT vm.*, sr.NameFirst, sr.NameMiddle, sr.NameLast, sr.F_Name,
+           c.CName AS class_name, cs.SecName AS section_name,
+           sc.ClassRollNo, sc.SessionYr
+    FROM VoucharMas vm
+    JOIN Stu_Reg sr ON vm.student_class_StuRegId = sr.Stu_RegID
+    LEFT JOIN Student_Class sc
+      ON sr.Stu_RegID = sc.Stu_RegID AND sc.SessionYr = vm.SessionYr
+    LEFT JOIN Class c ON sc.ClassID = c.ClassID
+    LEFT JOIN ClassSec cs ON sc.ClassSecID = cs.ClassSecID
+    WHERE vm.ForMonth = ?
+      AND SUBSTR(vm.VoucherMasID, 1, 4) = ?
+      AND (? IS NULL OR vm.ClassID = ?)
+      AND (? IS NULL OR vm.Student_Class_StuRegID = ?)
+      $stuInFilter
+    ORDER BY COALESCE(sc.ClassID, vm.ClassID) ASC,
+             COALESCE(cs.SecName, '') ASC,
+             COALESCE(sc.ClassRollNo, 999999) ASC,
+             vm.Student_Class_StuRegID ASC
+  ''',
+    [forMonth, yyMm, classIdParam, classIdParam, stuRegIdParam, stuRegIdParam],
+  );
+
+  final out = <FeeReceiptView>[];
+  for (final row in rows) {
+    final vid = row['VoucherMasID'] as String;
+    final det = await db.rawQuery(
+      '''
+      SELECT vd.feeParameterID, vd.Amount, vd.Discount,
+             fp.ParamDesciption
+      FROM VoucharDet vd
+      LEFT JOIN FeeParameters fp ON vd.feeParameterID = fp.FeeParamID
+      WHERE vd.VoucharMasID = ?
+      ORDER BY vd.feeParameterID ASC
+    ''',
+      [vid],
+    ) as List<Map<String, Object?>>;
+    out.add(
+      FeeReceiptView.fromFlatMap(
+        Map<String, dynamic>.from(row),
+        lineItems: det.map((m) => Map<String, dynamic>.from(m)).toList(),
+      ),
+    );
+  }
+  return out;
+}
+
 class VoucherGenerationScreen extends ConsumerStatefulWidget {
   const VoucherGenerationScreen({
     super.key,
@@ -564,70 +634,12 @@ class _VoucherGenerationScreenState
   }) async {
     final filters = ref.read(voucherGenFiltersProvider);
     final db = await DatabaseService.instance.database;
-    final yyMm = billingMonthToYyMm(filters.billingMonth);
-    final isSingle =
-        !wholeSchool &&
-        filters.mode == 'single' &&
-        filters.selectedStuRegId != null;
-    final stuRegIdParam = isSingle ? filters.selectedStuRegId : null;
-    final classIdParam = isSingle ? null : filters.classId;
-    final stuInFilter = (stuRegIds == null || stuRegIds.isEmpty)
-        ? ''
-        : 'AND vm.Student_Class_StuRegID IN (${stuRegIds.join(',')})';
-
-    final rows = await db.rawQuery(
-      '''
-      SELECT vm.*, sr.NameFirst, sr.NameMiddle, sr.NameLast, sr.F_Name,
-             c.CName AS class_name, cs.SecName AS section_name,
-             sc.ClassRollNo, sc.SessionYr
-      FROM VoucharMas vm
-      JOIN Stu_Reg sr ON vm.student_class_StuRegId = sr.Stu_RegID
-      LEFT JOIN Student_Class sc
-        ON sr.Stu_RegID = sc.Stu_RegID AND sc.SessionYr = vm.SessionYr
-      LEFT JOIN Class c ON sc.ClassID = c.ClassID
-      LEFT JOIN ClassSec cs ON sc.ClassSecID = cs.ClassSecID
-      WHERE vm.ForMonth = ?
-        AND SUBSTR(vm.VoucherMasID, 1, 4) = ?
-        AND (? IS NULL OR vm.ClassID = ?)
-        AND (? IS NULL OR vm.Student_Class_StuRegID = ?)
-        $stuInFilter
-      ORDER BY COALESCE(sc.ClassID, vm.ClassID) ASC,
-               COALESCE(cs.SecName, '') ASC,
-               COALESCE(sc.ClassRollNo, 999999) ASC,
-               vm.Student_Class_StuRegID ASC
-    ''',
-      [
-        filters.billingMonth,
-        yyMm,
-        classIdParam,
-        classIdParam,
-        stuRegIdParam,
-        stuRegIdParam,
-      ],
+    return loadGeneratedVouchersForFilters(
+      db,
+      filters,
+      wholeSchool: wholeSchool,
+      stuRegIds: stuRegIds,
     );
-
-    final out = <FeeReceiptView>[];
-    for (final row in rows) {
-      final vid = row['VoucherMasID'] as String;
-      final det = await db.rawQuery(
-        '''
-        SELECT vd.feeParameterID, vd.Amount, vd.Discount,
-               fp.ParamDesciption
-        FROM VoucharDet vd
-        LEFT JOIN FeeParameters fp ON vd.feeParameterID = fp.FeeParamID
-        WHERE vd.VoucharMasID = ?
-        ORDER BY vd.feeParameterID ASC
-      ''',
-        [vid],
-      );
-      out.add(
-        FeeReceiptView.fromFlatMap(
-          Map<String, dynamic>.from(row),
-          lineItems: det.map((m) => Map<String, dynamic>.from(m)).toList(),
-        ),
-      );
-    }
-    return out;
   }
 
   /// Shot 2b fix: loads each student's LATEST voucher (highest
