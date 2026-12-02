@@ -826,6 +826,7 @@ final voucherGenPreviewProvider = FutureProvider<List<VoucherPreviewRow>>((
     int rowSubtotal = subtotal;
     int rowDiscount = discount;
     int rowNetPayable = netPayable;
+    int advanceDeducted = 0;
     String? skipReason;
     var resolvedVoucherId = voucherId;
 
@@ -840,6 +841,22 @@ final voucherGenPreviewProvider = FutureProvider<List<VoucherPreviewRow>>((
       rowSubtotal = persistedSubTotal;
       rowDiscount = persistedDiscount;
       rowNetPayable = persistedSubTotal - persistedDiscount;
+      final tiedAdvRows = await db.rawQuery(
+        'SELECT COALESCE(SUM(-AdvAmount), 0) AS adv FROM StuAdv '
+        'WHERE VoucherMasID = ? AND AdvAmount < 0',
+        [resolvedVoucherId],
+      );
+      advanceDeducted = (tiedAdvRows.first['adv'] as num?)?.toInt() ?? 0;
+    } else {
+      final advRows = await db.rawQuery(
+        'SELECT COALESCE(SUM(AdvAmount), 0) AS bal FROM StuAdv WHERE StuRegID = ?',
+        [stuRegId],
+      );
+      final availableAdv = math.max(
+        0,
+        (advRows.first['bal'] as num?)?.toInt() ?? 0,
+      );
+      advanceDeducted = math.min(availableAdv, math.max(0, rowNetPayable));
     }
 
     previewRows.add(
@@ -850,6 +867,7 @@ final voucherGenPreviewProvider = FutureProvider<List<VoucherPreviewRow>>((
         arrears: arrears,
         discount: rowDiscount,
         netPayable: rowNetPayable,
+        advanceDeducted: advanceDeducted,
         status: status,
         skipReason: skipReason,
         voucherId: resolvedVoucherId,
@@ -1093,8 +1111,13 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
           final billingMonthPrefix = _yyMmPrefix(filters.billingMonth);
 
           // 0. Overwrite mode: drop the student's existing UNPAID voucher for
-          //    this month/session (master + details) before re-inserting.
+          //    this month/session (tied advance + details + master) before
+          //    re-inserting so reserved advance is released cleanly first.
           if (overwriteExisting && existingPaidFlag != null) {
+            await txn.rawDelete(
+              'DELETE FROM StuAdv WHERE VoucherMasID = ? AND AdvAmount < 0',
+              [resolvedVoucherId],
+            );
             await txn.rawDelete(
               "DELETE FROM VoucharDet WHERE VoucharMasID = ?",
               [resolvedVoucherId],
@@ -1207,6 +1230,57 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
             'WHERE VoucherMasID = ?',
             [resolvedVoucherId, resolvedVoucherId],
           );
+
+          // 7. Reserve available student Advance (StuAdv) atomically up to net
+          //    payable, linked to VoucherMasID (creates NO FeeTransaction cash
+          //    row), then reconcile PaidAmt/IsPaid via LedgerReconciler.
+          final vmTotals = await txn.rawQuery(
+            'SELECT SubTotal, COALESCE(Discount, 0) AS Discount FROM VoucharMas '
+            'WHERE VoucherMasID = ? LIMIT 1',
+            [resolvedVoucherId],
+          );
+          final vmSubTotal = vmTotals.isEmpty
+              ? 0
+              : (vmTotals.first['SubTotal'] as num?)?.toInt() ?? 0;
+          final vmDiscount = vmTotals.isEmpty
+              ? 0
+              : (vmTotals.first['Discount'] as num?)?.toInt() ?? 0;
+          final voucherNetPayable = math.max(0, vmSubTotal - vmDiscount);
+
+          if (voucherNetPayable > 0) {
+            final advRows = await txn.rawQuery(
+              'SELECT COALESCE(SUM(AdvAmount), 0) AS bal FROM StuAdv '
+              'WHERE StuRegID = ?',
+              [row.stuRegId],
+            );
+            final availableAdvance = math.max(
+              0,
+              (advRows.first['bal'] as num?)?.toInt() ?? 0,
+            );
+            final advanceApplied = math.min(
+              availableAdvance,
+              voucherNetPayable,
+            );
+            if (advanceApplied > 0) {
+              final nextAdvId = await NodeIdAllocator.allocateInTransaction(
+                txn,
+                tableName: 'StuAdv',
+                pkColumn: 'StuAdvID',
+              );
+              await txn.insert('StuAdv', {
+                'StuAdvID': nextAdvId,
+                'StuRegID': row.stuRegId,
+                'AdvAmount': -advanceApplied,
+                'MOP': 'Advance Deduction',
+                'Date': vDateStr,
+                'DepositedBy': 'System',
+                'Detail': 'Advance reservation for voucher $resolvedVoucherId',
+                'VoucherMasID': resolvedVoucherId,
+              });
+            }
+          }
+
+          await LedgerReconciler.reconcileVoucher(txn, resolvedVoucherId);
         } catch (e) {
           // ignore: avoid_print
           print(
@@ -1297,10 +1371,15 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
     return deleted;
   }
 
-  /// Shared delete helper: removes VoucharDet + VoucharMas rows for the given
-  /// master IDs inside an open transaction. Returns the master row count.
+  /// Shared delete helper: removes tied advance deductions (`StuAdv`),
+  /// `VoucharDet`, and `VoucharMas` rows for the given master IDs inside an
+  /// open transaction. Returns the master row count.
   Future<int> _deleteVoucherRows(dynamic txn, List<String> voucherIds) async {
     final placeholders = List.filled(voucherIds.length, '?').join(',');
+    await txn.rawDelete(
+      'DELETE FROM StuAdv WHERE VoucherMasID IN ($placeholders) AND AdvAmount < 0',
+      voucherIds,
+    );
     await txn.rawDelete(
       'DELETE FROM VoucharDet WHERE VoucharMasID IN ($placeholders)',
       voucherIds,
@@ -1465,6 +1544,35 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
           billingMonthPrefix,
           singleStudentFilter,
           singleStudentFilter,
+          filters.classId,
+          billingMonthPrefix,
+          filters.sessionYr,
+          singleStudentFilter,
+          singleStudentFilter,
+          sectionFilter,
+          filters.classId,
+          sectionFilter ?? 0,
+          filters.sessionYr,
+        ],
+      );
+
+      // Release any tied StuAdv reservations before deleting details/masters
+      await txn.rawDelete(
+        '''
+        DELETE FROM StuAdv
+        WHERE AdvAmount < 0
+          AND VoucherMasID IN (
+            SELECT VoucherMasID FROM VoucharMas
+            WHERE ClassID = ? AND SUBSTR(VoucherMasID, 1, 4) = ? AND SessionYr = ?
+              AND IsPaid IN ('N', 'O')
+              AND (? IS NULL OR Student_Class_StuRegID = ?)
+              AND (? IS NULL OR Student_Class_StuRegID IN (
+                SELECT Stu_RegID FROM Student_Class
+                WHERE ClassID = ? AND ClassSecID = ? AND SessionYr = ?
+              ))
+          )
+        ''',
+        [
           filters.classId,
           billingMonthPrefix,
           filters.sessionYr,

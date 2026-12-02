@@ -1,4 +1,5 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:intl/intl.dart';
@@ -404,9 +405,7 @@ class ClassSectionListGenerator {
     required this.sectionGroups,
   });
 
-  Future<Uint8List> generatePdf({
-    PdfPageFormat? pageFormat,
-  }) async {
+  Future<Uint8List> generatePdf({PdfPageFormat? pageFormat}) async {
     final doc = pw.Document(title: reportTitle, author: institutionName);
 
     final totalSections = sectionGroups.length;
@@ -873,9 +872,7 @@ class FeeLedgerVoucherGenerator {
     this.includeParameterBreakdown = true,
   });
 
-  Future<Uint8List> generatePdf({
-    PdfPageFormat? pageFormat,
-  }) async {
+  Future<Uint8List> generatePdf({PdfPageFormat? pageFormat}) async {
     final doc = pw.Document(title: ledgerPeriodTitle, author: institutionName);
 
     // Pre-calculate ledger totals
@@ -1332,14 +1329,16 @@ class InstitutionBranchProfile {
 
   factory InstitutionBranchProfile.fromMap(Map<String, dynamic> map) {
     return InstitutionBranchProfile(
-      branchName: (map['BranchName'] ??
-              (BuildConfig.isAilyansEdition
-                  ? 'Alams High School Mianwali'
-                  : 'ByteWave School'))
-          .toString(),
-      branchAddress: (map['BranchAddress'] ??
-              (BuildConfig.isAilyansEdition ? 'Mianwali, Punjab' : ''))
-          .toString(),
+      branchName:
+          (map['BranchName'] ??
+                  (BuildConfig.isAilyansEdition
+                      ? 'Alams High School Mianwali'
+                      : 'ByteWave School'))
+              .toString(),
+      branchAddress:
+          (map['BranchAddress'] ??
+                  (BuildConfig.isAilyansEdition ? 'Mianwali, Punjab' : ''))
+              .toString(),
       brContactPerson: (map['BrContactPerson'] ?? 'Admin').toString(),
       brPrincipal: (map['BrPrincipal'] ?? 'Principal').toString(),
       brPhone: (map['BrPhone'] ?? 'N/A').toString(),
@@ -1395,9 +1394,7 @@ class ClassFeeParamGenerator {
     required this.feeParameters,
   });
 
-  Future<Uint8List> generatePdf({
-    PdfPageFormat? pageFormat,
-  }) async {
+  Future<Uint8List> generatePdf({PdfPageFormat? pageFormat}) async {
     final doc = pw.Document(
       title: 'Class Parameter Fees Matrix - ${branchProfile.branchName}',
       author: branchProfile.branchName,
@@ -1877,10 +1874,7 @@ class ThreeCopyVouchersPdf {
             height: 34,
             margin: const pw.EdgeInsets.only(right: 6),
             alignment: pw.Alignment.center,
-            child: pw.Image(
-              pw.MemoryImage(logoBytes),
-              fit: pw.BoxFit.contain,
-            ),
+            child: pw.Image(pw.MemoryImage(logoBytes), fit: pw.BoxFit.contain),
           )
         else
           pw.Container(
@@ -1960,7 +1954,10 @@ class ThreeCopyVouchersPdf {
             ),
           ),
           pw.Container(
-            padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+            padding: const pw.EdgeInsets.symmetric(
+              horizontal: 5,
+              vertical: 1.5,
+            ),
             decoration: const pw.BoxDecoration(
               color: PdfColors.amber600,
               borderRadius: pw.BorderRadius.all(pw.Radius.circular(2)),
@@ -2068,10 +2065,7 @@ class ThreeCopyVouchersPdf {
     return pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 2.5),
       decoration: pw.BoxDecoration(
-        border: pw.Border.all(
-          color: ReportTheme.borderRuleColor,
-          width: 0.5,
-        ),
+        border: pw.Border.all(color: ReportTheme.borderRuleColor, width: 0.5),
         color: PdfColors.grey50,
       ),
       child: pw.Column(
@@ -2142,10 +2136,7 @@ class ThreeCopyVouchersPdf {
     return pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 3),
       decoration: pw.BoxDecoration(
-        border: pw.Border.all(
-          color: ReportTheme.borderRuleColor,
-          width: 0.5,
-        ),
+        border: pw.Border.all(color: ReportTheme.borderRuleColor, width: 0.5),
         color: PdfColors.white,
       ),
       child: pw.Column(
@@ -2162,10 +2153,7 @@ class ThreeCopyVouchersPdf {
           pw.SizedBox(height: 1.5),
           pw.Text(
             'Father: ${v.fatherName.isEmpty ? "N/A" : v.fatherName}',
-            style: const pw.TextStyle(
-              fontSize: 9.5,
-              color: PdfColors.grey800,
-            ),
+            style: const pw.TextStyle(fontSize: 9.5, color: PdfColors.grey800),
             maxLines: 1,
           ),
           pw.SizedBox(height: 1.5),
@@ -2220,9 +2208,7 @@ class ThreeCopyVouchersPdf {
       },
       children: [
         pw.TableRow(
-          decoration: const pw.BoxDecoration(
-            color: ReportTheme.tableHeaderBg,
-          ),
+          decoration: const pw.BoxDecoration(color: ReportTheme.tableHeaderBg),
           children: [
             pw.Padding(
               padding: const pw.EdgeInsets.symmetric(
@@ -2297,17 +2283,16 @@ class ThreeCopyVouchersPdf {
     required int discount,
     required int arrearsAmount,
     required int netPayable,
+    int advanceDeducted = 0,
     required bool isFullyPaid,
     DateTime? paidDate,
     required int paidAmount,
   }) {
+    final finalPayable = math.max(0, netPayable - advanceDeducted);
     return pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
       decoration: pw.BoxDecoration(
-        border: pw.Border.all(
-          color: ReportTheme.borderRuleColor,
-          width: 0.5,
-        ),
+        border: pw.Border.all(color: ReportTheme.borderRuleColor, width: 0.5),
         color: PdfColors.grey50,
       ),
       child: pw.Column(
@@ -2316,7 +2301,10 @@ class ThreeCopyVouchersPdf {
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Expanded(
-                child: pw.Text('Gross Total:', style: const pw.TextStyle(fontSize: 9.5)),
+                child: pw.Text(
+                  'Gross Total:',
+                  style: const pw.TextStyle(fontSize: 9.5),
+                ),
               ),
               pw.Text(
                 'Rs. ${ReportTheme.formatCurrency(grossTotal)}',
@@ -2374,6 +2362,31 @@ class ThreeCopyVouchersPdf {
               ],
             ),
           ],
+          if (advanceDeducted > 0) ...[
+            pw.SizedBox(height: 1),
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Expanded(
+                  child: pw.Text(
+                    'Advance Deducted:',
+                    style: const pw.TextStyle(
+                      fontSize: 9.5,
+                      color: ReportTheme.successTextColor,
+                    ),
+                  ),
+                ),
+                pw.Text(
+                  '- Rs. ${ReportTheme.formatCurrency(advanceDeducted)}',
+                  style: const pw.TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: pw.FontWeight.bold,
+                    color: ReportTheme.successTextColor,
+                  ),
+                ),
+              ],
+            ),
+          ],
           pw.Divider(
             color: ReportTheme.primaryColor,
             height: 4,
@@ -2398,7 +2411,7 @@ class ThreeCopyVouchersPdf {
                   ),
                 ),
                 pw.Text(
-                  'Rs. ${ReportTheme.formatCurrency(netPayable)}',
+                  'Rs. ${ReportTheme.formatCurrency(finalPayable)}',
                   style: const pw.TextStyle(
                     fontSize: 11.0,
                     fontWeight: pw.FontWeight.bold,
@@ -2411,7 +2424,10 @@ class ThreeCopyVouchersPdf {
           if (isFullyPaid) ...[
             pw.SizedBox(height: 2),
             pw.Container(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+              padding: const pw.EdgeInsets.symmetric(
+                horizontal: 4,
+                vertical: 1.5,
+              ),
               decoration: const pw.BoxDecoration(color: PdfColors.green50),
               child: pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -2477,7 +2493,10 @@ class ThreeCopyVouchersPdf {
                 pw.SizedBox(height: 2),
                 pw.Text(
                   'Cashier Signature',
-                  style: const pw.TextStyle(fontSize: 8.0, color: PdfColors.grey800),
+                  style: const pw.TextStyle(
+                    fontSize: 8.0,
+                    color: PdfColors.grey800,
+                  ),
                 ),
               ],
             ),
@@ -2490,7 +2509,10 @@ class ThreeCopyVouchersPdf {
                 pw.SizedBox(height: 2),
                 pw.Text(
                   'Bank Stamp / Officer',
-                  style: const pw.TextStyle(fontSize: 8.0, color: PdfColors.grey800),
+                  style: const pw.TextStyle(
+                    fontSize: 8.0,
+                    color: PdfColors.grey800,
+                  ),
                 ),
               ],
             ),
@@ -2560,8 +2582,8 @@ class ThreeCopyVouchersPdf {
     final hasArrearsSummaryRow = arrearsAmount > 0;
     final particularsItems = hasArrearsSummaryRow
         ? v.lineItems
-            .where((li) => !li.headName.toLowerCase().contains('arrear'))
-            .toList()
+              .where((li) => !li.headName.toLowerCase().contains('arrear'))
+              .toList()
         : v.lineItems;
     final grossTotal = v.subtotal - (hasArrearsSummaryRow ? arrearsAmount : 0);
 
@@ -2602,6 +2624,7 @@ class ThreeCopyVouchersPdf {
             discount: v.discount,
             arrearsAmount: arrearsAmount,
             netPayable: v.netPayable,
+            advanceDeducted: v.advanceDeducted,
             isFullyPaid: v.isFullyPaid,
             paidDate: v.paidDate,
             paidAmount: v.paidAmount,
@@ -2632,8 +2655,8 @@ class ThreeCopyVouchersPdf {
     final hasArrearsSummaryRow = arrearsAmount > 0;
     final particularsItems = hasArrearsSummaryRow
         ? v.lineItems
-            .where((li) => !li.headName.toLowerCase().contains('arrear'))
-            .toList()
+              .where((li) => !li.headName.toLowerCase().contains('arrear'))
+              .toList()
         : v.lineItems;
     final grossTotal = v.subtotal - (hasArrearsSummaryRow ? arrearsAmount : 0);
 
@@ -2687,6 +2710,7 @@ class ThreeCopyVouchersPdf {
                   discount: v.discount,
                   arrearsAmount: arrearsAmount,
                   netPayable: v.netPayable,
+                  advanceDeducted: v.advanceDeducted,
                   isFullyPaid: v.isFullyPaid,
                   paidDate: v.paidDate,
                   paidAmount: v.paidAmount,

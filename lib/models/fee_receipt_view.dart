@@ -67,7 +67,8 @@ class VoucherPaymentInstallment {
 class FeeReceiptView {
   final String voucherMasId;
   final int stuRegId;
-  final String studentName; // formatStudentFullName(NameFirst, NameMiddle, NameLast)
+  final String
+  studentName; // formatStudentFullName(NameFirst, NameMiddle, NameLast)
   final String fatherName; // F_Name
   final String? className; // Class.CName
   final String? sectionName; // ClassSec.SecName
@@ -85,6 +86,7 @@ class FeeReceiptView {
   final String isPaid; // 'Y' | 'N' | 'O'
   final List<FeeReceiptLineItem> lineItems;
   final int advanceBalance; // SUM(StuAdv.AdvAmount) for this student
+  final int advanceDeducted; // Reserved StuAdv offset tied to this voucher
   final List<VoucherPaymentInstallment> paymentHistory;
 
   const FeeReceiptView({
@@ -108,10 +110,12 @@ class FeeReceiptView {
     required this.isPaid,
     required this.lineItems,
     this.advanceBalance = 0,
+    this.advanceDeducted = 0,
     this.paymentHistory = const [],
   });
 
   int get netPayable => subtotal - discount;
+  int get netPayableAfterAdvance => max(0, netPayable - advanceDeducted);
   int get paidAmt => paidAmount;
   int get remainingBalance => max(0, (subtotal - discount) - paidAmount);
   int get remainingAfterAdvance => max(0, remainingBalance - advanceBalance);
@@ -148,6 +152,7 @@ class FeeReceiptView {
     String? isPaid,
     List<FeeReceiptLineItem>? lineItems,
     int? advanceBalance,
+    int? advanceDeducted,
     List<VoucherPaymentInstallment>? paymentHistory,
   }) {
     return FeeReceiptView(
@@ -171,6 +176,7 @@ class FeeReceiptView {
       isPaid: isPaid ?? this.isPaid,
       lineItems: lineItems ?? this.lineItems,
       advanceBalance: advanceBalance ?? this.advanceBalance,
+      advanceDeducted: advanceDeducted ?? this.advanceDeducted,
       paymentHistory: paymentHistory ?? this.paymentHistory,
     );
   }
@@ -223,6 +229,7 @@ class FeeReceiptView {
       isPaid: (row['IsPaid'] as String?) ?? 'N',
       lineItems: lineItems.map((m) => FeeReceiptLineItem.fromMap(m)).toList(),
       advanceBalance: 0,
+      advanceDeducted: (row['AdvanceDeducted'] as num?)?.toInt() ?? 0,
       paymentHistory: paymentHistory,
     );
   }
@@ -232,6 +239,7 @@ class FeeReceiptView {
     required Map<String, dynamic> studentRow,
     required List<FeeReceiptLineItem> items,
     int advanceBalance = 0,
+    int advanceDeducted = 0,
     List<VoucherPaymentInstallment> paymentHistory = const [],
   }) {
     DateTime? parseDate(dynamic val) {
@@ -269,6 +277,7 @@ class FeeReceiptView {
       isPaid: (voucherRow['IsPaid'] as String?) ?? 'N',
       lineItems: items,
       advanceBalance: advanceBalance,
+      advanceDeducted: advanceDeducted,
       paymentHistory: paymentHistory,
     );
   }

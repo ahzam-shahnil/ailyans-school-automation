@@ -104,7 +104,11 @@ Future<List<FeeReceiptView>> loadGeneratedVouchersForFilters(
     '''
     SELECT vm.*, sr.NameFirst, sr.NameMiddle, sr.NameLast, sr.F_Name,
            c.CName AS class_name, cs.SecName AS section_name,
-           sc.ClassRollNo, sc.SessionYr
+           sc.ClassRollNo, sc.SessionYr,
+           COALESCE((
+             SELECT SUM(-sa.AdvAmount) FROM StuAdv sa
+             WHERE sa.VoucherMasID = vm.VoucherMasID AND sa.AdvAmount < 0
+           ), 0) AS AdvanceDeducted
     FROM VoucharMas vm
     JOIN Stu_Reg sr ON vm.student_class_StuRegId = sr.Stu_RegID
     LEFT JOIN Student_Class sc
@@ -681,7 +685,11 @@ class _VoucherGenerationScreenState
     final rows = await db.rawQuery('''
       SELECT vm.*, sr.NameFirst, sr.NameMiddle, sr.NameLast, sr.F_Name,
              c.CName AS class_name, cs.SecName AS section_name,
-             sc.ClassRollNo, sc.SessionYr
+             sc.ClassRollNo, sc.SessionYr,
+             COALESCE((
+               SELECT SUM(-sa.AdvAmount) FROM StuAdv sa
+               WHERE sa.VoucherMasID = vm.VoucherMasID AND sa.AdvAmount < 0
+             ), 0) AS AdvanceDeducted
       FROM VoucharMas vm
       JOIN Stu_Reg sr ON vm.student_class_StuRegId = sr.Stu_RegID
       LEFT JOIN Student_Class sc
@@ -3297,7 +3305,7 @@ class _VoucherGenerationScreenState
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        currencyFormat.format(row.netPayable),
+                        currencyFormat.format(row.payableAfterAdvance),
                         textAlign: TextAlign.right,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -3307,7 +3315,19 @@ class _VoucherGenerationScreenState
                           fontSize: 12,
                         ),
                       ),
-                      if (row.arrears > 0)
+                      if (row.advanceDeducted > 0)
+                        Text(
+                          '-Rs. ${currencyFormat.format(row.advanceDeducted)} Adv',
+                          textAlign: TextAlign.right,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodySmall.copyWith(
+                            fontSize: 9.5,
+                            color: sem.info.fg,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        )
+                      else if (row.arrears > 0)
                         Text(
                           '+Rs. ${currencyFormat.format(row.arrears)} Arrears',
                           textAlign: TextAlign.right,
