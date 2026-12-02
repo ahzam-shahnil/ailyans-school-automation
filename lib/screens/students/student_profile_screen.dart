@@ -4182,7 +4182,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
 
     final kpiCards = [
       _buildKpiCard(
-        title: 'TOTAL BILLED (2017-2018 SESSION)',
+        title: 'TOTAL BILLED (ALL SESSIONS)',
         value: 'Rs. ${currencyFormat.format(totalBilled)}',
         subtitle:
             '${vouchers.length} Regular Voucher${vouchers.length == 1 ? "" : "s"} Generated',

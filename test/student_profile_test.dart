@@ -319,7 +319,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Check 3 KPI cards
-      expect(find.text('TOTAL BILLED (2017-2018 SESSION)'), findsOneWidget);
+      expect(find.text('TOTAL BILLED (ALL SESSIONS)'), findsOneWidget);
+      expect(find.textContaining('2017-2018 SESSION'), findsNothing);
       expect(find.text('Rs. 3,600'), findsOneWidget);
       expect(find.text('TOTAL PAID TO DATE'), findsOneWidget);
       expect(find.text('OUTSTANDING ARREARS'), findsOneWidget);
