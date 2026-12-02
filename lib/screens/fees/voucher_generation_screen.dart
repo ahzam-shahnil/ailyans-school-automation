@@ -457,6 +457,33 @@ class _VoucherGenerationScreenState
     }
   }
 
+  Future<void> _onRecalculateArrears() async {
+    final result = await ref
+        .read(voucherGenExecutionProvider.notifier)
+        .recalculateUnpaidCohortArrears();
+    if (!mounted) return;
+    if (result == null) {
+      final error = ref.read(voucherGenExecutionProvider).error;
+      if (error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error), backgroundColor: sem.danger.fg),
+        );
+      }
+      return;
+    }
+    final lockedNote = result.lockedCount > 0
+        ? ' (${result.lockedCount} paid/partial locked)'
+        : '';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Recalculated arrears for ${result.updatedCount} unpaid voucher(s)$lockedNote.',
+        ),
+        backgroundColor: sem.success.fg,
+      ),
+    );
+  }
+
   void _onEscape() {
     final execState = ref.read(voucherGenExecutionProvider);
     if (execState.completionSummary != null) {
@@ -2749,6 +2776,23 @@ class _VoucherGenerationScreenState
                             ),
                           ),
                         ),
+                        OutlinedButton.icon(
+                          key: const Key('recalculate_arrears_btn'),
+                          onPressed: execState.isGenerating
+                              ? null
+                              : _onRecalculateArrears,
+                          icon: const Icon(Icons.calculate_outlined, size: 16),
+                          label: const Text('Recalculate Arrears'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: sem.textPrimary,
+                            side: BorderSide(color: sem.borderSubtle),
+                            splashFactory: NoSplash.splashFactory,
+                            animationDuration: AppDuration.micro,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                            ),
+                          ),
+                        ),
                       ] else ...[
                         OutlinedButton.icon(
                           icon: const Icon(Icons.refresh, size: 16),
@@ -3864,6 +3908,32 @@ class _VoucherGenerationScreenState
                   ),
                 ],
               ),
+              if (generatedCount > 0) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const Key('recalculate_arrears_mobile_btn'),
+                      onPressed: execState.isGenerating
+                          ? null
+                          : _onRecalculateArrears,
+                      icon: const Icon(Icons.calculate_outlined, size: 16),
+                      label: const Text('Recalculate Arrears'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: sem.textPrimary,
+                        side: BorderSide(color: sem.borderSubtle),
+                        splashFactory: NoSplash.splashFactory,
+                        animationDuration: AppDuration.micro,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: AppSpacing.xs),
               Row(
                 children: [

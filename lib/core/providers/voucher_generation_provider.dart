@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' show DatabaseExecutor;
 
 import '../../models/student.dart';
 import '../../models/voucher_preview_row.dart';
 import '../db/database.dart';
+import '../sync/node_id_allocator.dart';
 import '../sync/sync_provider.dart';
 import '../utils/fee_head_display.dart';
 import 'dashboard_metrics_provider.dart';
@@ -150,6 +153,73 @@ List<Map<String, dynamic>> dedupeTariffsByFeeParamId(
     out.add(row);
   }
   return out;
+}
+
+/// Computes non-compounding prior unpaid arrears for [stuRegId] strictly before
+/// [beforeYyMm] (`SUBSTR(VoucherMasID, 1, 4) < beforeYyMm`).
+///
+/// Embedded arrears lines (`feeParameterID IN (4, 6)`) are excluded from each
+/// prior voucher's base charge so rolled-over balances are never counted twice.
+/// Reconciled payments (`MAX(PaidAmt, cashPaid + advPaid)`) and settled rollover
+/// credits from `IsPaid = 'Y'` vouchers are deducted accurately, and legacy VB6
+/// `'Y'` rows with `PaidAmt = 0` resolve to their full net amount.
+Future<int> computeNonCompoundingArrears(
+  DatabaseExecutor db, {
+  required int stuRegId,
+  required String beforeYyMm,
+}) async {
+  final rows = await db.rawQuery(
+    '''
+    SELECT vm.VoucherMasID, vm.SubTotal, COALESCE(vm.Discount, 0) AS Discount,
+           vm.IsPaid, COALESCE(vm.PaidAmt, 0) AS ReconciledPaidAmt,
+           COALESCE((SELECT SUM(vd.Amount) FROM VoucharDet vd
+                     WHERE vd.VoucharMasID = vm.VoucherMasID
+                       AND vd.feeParameterID IN (4, 6)), 0) AS EmbeddedArrears,
+           COALESCE((SELECT SUM(ft.PaidAmount) FROM FeeTransaction ft
+                     WHERE ft.VoucharNo = vm.VoucherMasID), 0) AS CashPaid,
+           COALESCE((SELECT SUM(-sa.AdvAmount) FROM StuAdv sa
+                     WHERE sa.VoucherMasID = vm.VoucherMasID
+                       AND sa.AdvAmount < 0), 0) AS AdvPaid
+    FROM VoucharMas vm
+    WHERE vm.Student_Class_StuRegID = ?
+      AND SUBSTR(vm.VoucherMasID, 1, 4) < ?
+    ''',
+    [stuRegId, beforeYyMm],
+  );
+
+  var totalOpenBaseCharges = 0;
+  var totalOpenPaid = 0;
+  var settledRolloverCredit = 0;
+
+  for (final ov in rows) {
+    final subTotal = (ov['SubTotal'] as num?)?.toInt() ?? 0;
+    final discount = (ov['Discount'] as num?)?.toInt() ?? 0;
+    final embeddedArrears = (ov['EmbeddedArrears'] as num?)?.toInt() ?? 0;
+    final isPaid = (ov['IsPaid'] as String? ?? 'N').trim();
+    final reconciledPaidAmt = (ov['ReconciledPaidAmt'] as num?)?.toInt() ?? 0;
+    final cashPaid = (ov['CashPaid'] as num?)?.toInt() ?? 0;
+    final advPaid = (ov['AdvPaid'] as num?)?.toInt() ?? 0;
+
+    final rawPaid = cashPaid + advPaid;
+    final paid = reconciledPaidAmt > rawPaid ? reconciledPaidAmt : rawPaid;
+    final effectivePaid = (isPaid == 'Y' && paid == 0)
+        ? math.max(0, subTotal - discount)
+        : paid;
+    final baseNet = math.max(0, (subTotal - embeddedArrears) - discount);
+
+    if (isPaid == 'Y') {
+      final excessPaid = math.max(0, effectivePaid - baseNet);
+      settledRolloverCredit += math.min(embeddedArrears, excessPaid);
+    } else if (isPaid == 'N' || isPaid == 'O') {
+      totalOpenBaseCharges += baseNet;
+      totalOpenPaid += effectivePaid;
+    }
+  }
+
+  return math.max(
+    0,
+    totalOpenBaseCharges - totalOpenPaid - settledRolloverCredit,
+  );
 }
 
 /// Helper to normalize full month names (e.g., "October 2026") to 3-letter format ("Oct-2026").
@@ -710,31 +780,14 @@ final voucherGenPreviewProvider = FutureProvider<List<VoucherPreviewRow>>((
       (sum, t) => sum + ((t['Fee'] as num?)?.toInt() ?? 0),
     );
 
-    // 3. Compute arrears if includeArrears is true
+    // 3. Compute non-compounding arrears if includeArrears is true
     int arrears = 0;
     if (filters.includeArrears) {
-      final billingMonthPrefix = _yyMmPrefix(filters.billingMonth);
-      final overdueRows = await db.rawQuery(
-        '''
-        SELECT vm.VoucherMasID, vm.SubTotal, vm.Discount,
-               (SELECT COALESCE(SUM(PaidAmount), 0) FROM FeeTransaction WHERE VoucharNo = vm.VoucherMasID) AS PaidAmt
-        FROM VoucharMas vm
-        WHERE vm.Student_Class_StuRegID = ?
-          AND vm.IsPaid IN ('N', 'O')
-          AND SUBSTR(vm.VoucherMasID, 1, 4) < ?
-      ''',
-        [stuRegId, billingMonthPrefix],
+      arrears = await computeNonCompoundingArrears(
+        db,
+        stuRegId: stuRegId,
+        beforeYyMm: _yyMmPrefix(filters.billingMonth),
       );
-
-      for (final ov in overdueRows) {
-        final sub = (ov['SubTotal'] as num?)?.toInt() ?? 0;
-        final disc = (ov['Discount'] as num?)?.toInt() ?? 0;
-        final paid = (ov['PaidAmt'] as num?)?.toInt() ?? 0;
-        final balance = sub - disc - paid;
-        if (balance > 0) {
-          arrears += balance;
-        }
-      }
     }
 
     // 4. Discount Rule: Full Waiver or Student Concession (Stu_Reg.Discount)
@@ -1488,6 +1541,132 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
 
     // 4. Regenerate with current config through the SAME generation method
     return generateVouchers();
+  }
+
+  /// Recalculates embedded Arrears (`feeParameterID = 4`) on **fully unpaid**
+  /// vouchers (`IsPaid = 'N' AND COALESCE(PaidAmt, 0) = 0`) for the active
+  /// billing month/session/cohort.
+  ///
+  /// Paid (`IsPaid = 'Y'`) and partially paid (`PaidAmt > 0` or any
+  /// `FeeTransaction`/`StuAdv` payment) vouchers are permanently locked and
+  /// never modified. Runs atomically in one `db.transaction` and reconciles
+  /// each updated voucher via [LedgerReconciler.reconcileVoucher].
+  Future<({int updatedCount, int lockedCount})?>
+  recalculateUnpaidCohortArrears() async {
+    if (!_ensureSessionResolved()) return null;
+    final filters = ref.read(voucherGenFiltersProvider);
+    final db = await DatabaseService.instance.database;
+    final billingMonthPrefix = _yyMmPrefix(filters.billingMonth);
+    final isSingle =
+        filters.mode == 'single' && filters.selectedStuRegId != null;
+    final singleStudentFilter = isSingle ? filters.selectedStuRegId : null;
+    final classFilter = filters.classId;
+    final sectionFilter = (classFilter != null) ? filters.classSecId : null;
+
+    var updatedCount = 0;
+    var lockedCount = 0;
+
+    await db.transaction((txn) async {
+      final cohortRows = await txn.rawQuery(
+        '''
+        SELECT vm.VoucherMasID, vm.Student_Class_StuRegID, vm.IsPaid,
+               COALESCE(vm.PaidAmt, 0) AS PaidAmt,
+               (SELECT COALESCE(SUM(ft.PaidAmount), 0)
+                  FROM FeeTransaction ft
+                 WHERE ft.VoucharNo = vm.VoucherMasID) AS CashPaid,
+               (SELECT COALESCE(SUM(-sa.AdvAmount), 0)
+                  FROM StuAdv sa
+                 WHERE sa.VoucherMasID = vm.VoucherMasID
+                   AND sa.AdvAmount < 0) AS AdvPaid
+        FROM VoucharMas vm
+        WHERE SUBSTR(vm.VoucherMasID, 1, 4) = ?
+          AND vm.SessionYr = ?
+          AND (? IS NULL OR vm.ClassID = ?)
+          AND (? IS NULL OR vm.Student_Class_StuRegID = ?)
+          AND (? IS NULL OR vm.Student_Class_StuRegID IN (
+            SELECT Stu_RegID FROM Student_Class
+            WHERE ClassID = ? AND ClassSecID = ? AND SessionYr = ?
+          ))
+        ORDER BY vm.VoucherMasID ASC
+        ''',
+        [
+          billingMonthPrefix,
+          filters.sessionYr,
+          classFilter,
+          classFilter,
+          singleStudentFilter,
+          singleStudentFilter,
+          sectionFilter,
+          classFilter ?? 0,
+          sectionFilter ?? 0,
+          filters.sessionYr,
+        ],
+      );
+
+      for (final row in cohortRows) {
+        final voucherMasId = row['VoucherMasID'] as String;
+        final stuRegId = (row['Student_Class_StuRegID'] as num).toInt();
+        final isPaid = (row['IsPaid'] as String? ?? 'N').trim();
+        final paidAmt = (row['PaidAmt'] as num?)?.toInt() ?? 0;
+        final cashPaid = (row['CashPaid'] as num?)?.toInt() ?? 0;
+        final advPaid = (row['AdvPaid'] as num?)?.toInt() ?? 0;
+
+        // Accounting Lock: only fully unpaid (`IsPaid = 'N'` with zero paid
+        // amount) vouchers may ever be updated.
+        if (isPaid != 'N' || paidAmt > 0 || cashPaid > 0 || advPaid > 0) {
+          lockedCount++;
+          continue;
+        }
+
+        final arrears = filters.includeArrears
+            ? await computeNonCompoundingArrears(
+                txn,
+                stuRegId: stuRegId,
+                beforeYyMm: billingMonthPrefix,
+              )
+            : 0;
+
+        if (filters.includeArrears && arrears > 0) {
+          await txn.rawUpdate(
+            "UPDATE VoucharMas SET IsPaid = 'O' "
+            "WHERE Student_Class_StuRegID = ? AND IsPaid = 'N' AND SUBSTR(VoucherMasID, 1, 4) < ?",
+            [stuRegId, billingMonthPrefix],
+          );
+        }
+
+        await txn.rawDelete(
+          'DELETE FROM VoucharDet WHERE VoucharMasID = ? AND feeParameterID IN (4, 6)',
+          [voucherMasId],
+        );
+
+        if (arrears > 0) {
+          final maxDetRows = await txn.rawQuery(
+            'SELECT COALESCE(MAX(VoucharDetID), 0) + 1 AS nextId FROM VoucharDet',
+          );
+          final nextDetId =
+              ((maxDetRows.first['nextId'] as num?)?.toInt()) ?? 1;
+          await txn.insert('VoucharDet', {
+            'VoucharDetID': nextDetId,
+            'VoucharMasID': voucherMasId,
+            'feeParameterID': 4,
+            'Amount': arrears.toDouble(),
+            'Discount': 0.0,
+          });
+        }
+
+        await txn.rawUpdate(
+          'UPDATE VoucharMas SET SubTotal = (SELECT COALESCE(SUM(Amount), 0) FROM VoucharDet WHERE VoucharMasID = ?) '
+          'WHERE VoucherMasID = ?',
+          [voucherMasId, voucherMasId],
+        );
+        await LedgerReconciler.reconcileVoucher(txn, voucherMasId);
+        updatedCount++;
+      }
+    });
+
+    _bumpDataVersion();
+    _invalidateVoucherGenerationDependents();
+    return (updatedCount: updatedCount, lockedCount: lockedCount);
   }
 
   /// Loads every FeeParameters ID; degrades to an empty set when the provider
