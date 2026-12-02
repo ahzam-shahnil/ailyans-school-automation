@@ -137,7 +137,8 @@ class DefaulterListPdfGenerator {
     /// landscape (K-3b contract — the default render is unchanged).
     PdfPageFormat? pageFormat,
   }) async {
-    final logoBytes = await LogoRepository.loadLogoBytes();
+    final logoBytes = await LogoRepository.loadPdfLogoBytes();
+    final logoImage = LogoRepository.createPdfMemoryImage(logoBytes);
     final doc = pw.Document();
     final activeFormat = pageFormat ?? PdfPageFormat.a4.landscape;
     // Portrait when height > width (portrait A4: 595×841; landscape: 841×595).
@@ -160,7 +161,7 @@ class DefaulterListPdfGenerator {
                 branchAddress: branchAddress,
                 branchPhone: branchPhone,
                 branchPrincipal: branchPrincipal,
-                logoBytes: logoBytes,
+                logoImage: logoImage,
                 isPortrait: isPortrait,
               )
             : _buildContinuationHeader(summary: summary),
@@ -229,7 +230,7 @@ class DefaulterListPdfGenerator {
     required String branchAddress,
     String? branchPhone,
     String? branchPrincipal,
-    Uint8List? logoBytes,
+    pw.MemoryImage? logoImage,
     bool isPortrait = false,
   }) {
     if (isPortrait) {
@@ -239,7 +240,7 @@ class DefaulterListPdfGenerator {
         branchAddress: branchAddress,
         branchPhone: branchPhone,
         branchPrincipal: branchPrincipal,
-        logoBytes: logoBytes,
+        logoImage: logoImage,
       );
     }
 
@@ -266,15 +267,12 @@ class DefaulterListPdfGenerator {
             child: pw.Row(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                logoBytes != null
+                logoImage != null
                     ? pw.Container(
                         width: 48,
                         height: 48,
                         alignment: pw.Alignment.center,
-                        child: pw.Image(
-                          pw.MemoryImage(logoBytes),
-                          fit: pw.BoxFit.contain,
-                        ),
+                        child: pw.Image(logoImage, fit: pw.BoxFit.contain),
                       )
                     : pw.Container(
                         width: 48,
@@ -407,7 +405,7 @@ class DefaulterListPdfGenerator {
     required String branchAddress,
     String? branchPhone,
     String? branchPrincipal,
-    Uint8List? logoBytes,
+    pw.MemoryImage? logoImage,
   }) {
     final phone = (branchPhone != null && branchPhone.trim().isNotEmpty)
         ? branchPhone.trim()
@@ -430,15 +428,12 @@ class DefaulterListPdfGenerator {
           pw.Row(
             crossAxisAlignment: pw.CrossAxisAlignment.center,
             children: [
-              logoBytes != null
+              logoImage != null
                   ? pw.Container(
                       width: 48,
                       height: 48,
                       alignment: pw.Alignment.center,
-                      child: pw.Image(
-                        pw.MemoryImage(logoBytes),
-                        fit: pw.BoxFit.contain,
-                      ),
+                      child: pw.Image(logoImage, fit: pw.BoxFit.contain),
                     )
                   : pw.Container(
                       width: 48,

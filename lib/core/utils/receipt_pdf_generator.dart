@@ -219,7 +219,8 @@ class ReceiptPdfGenerator {
     required String branchName,
     required String branchAddress,
   }) async {
-    final logoBytes = await LogoRepository.loadLogoBytes();
+    final logoBytes = await LogoRepository.loadPdfLogoBytes();
+    final logoImage = LogoRepository.createPdfMemoryImage(logoBytes);
     final doc = pw.Document();
 
     for (final r in receipts) {
@@ -227,7 +228,7 @@ class ReceiptPdfGenerator {
         pw.Page(
           pageFormat: PdfPageFormat.a4.landscape,
           margin: const pw.EdgeInsets.all(14),
-          build: (ctx) => _buildPage(r, branchName, branchAddress, logoBytes),
+          build: (ctx) => _buildPage(r, branchName, branchAddress, logoImage),
         ),
       );
     }
@@ -243,7 +244,7 @@ class ReceiptPdfGenerator {
     FeeReceiptPrintData r,
     String branchName,
     String branchAddress, [
-    Uint8List? logoBytes,
+    pw.MemoryImage? logoImage,
   ]) {
     const dividerWidth = 10.0;
     return pw.Row(
@@ -256,7 +257,7 @@ class ReceiptPdfGenerator {
             branchAddress,
             'STUDENT COPY',
             _Clr.navy,
-            logoBytes,
+            logoImage,
           ),
         ),
         pw.SizedBox(width: dividerWidth / 2),
@@ -269,7 +270,7 @@ class ReceiptPdfGenerator {
             branchAddress,
             'SCHOOL COPY',
             _Clr.teal,
-            logoBytes,
+            logoImage,
           ),
         ),
         pw.SizedBox(width: dividerWidth / 2),
@@ -282,7 +283,7 @@ class ReceiptPdfGenerator {
             branchAddress,
             'BANK COPY',
             _Clr.slate,
-            logoBytes,
+            logoImage,
           ),
         ),
       ],
@@ -314,7 +315,7 @@ class ReceiptPdfGenerator {
     String branchAddress,
     String copyLabel,
     PdfColor bannerColor, [
-    Uint8List? logoBytes,
+    pw.MemoryImage? logoImage,
   ]) {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.stretch,
@@ -324,7 +325,7 @@ class ReceiptPdfGenerator {
         pw.SizedBox(height: 5),
 
         // Institutional header
-        _buildHeader(branchName, branchAddress, logoBytes),
+        _buildHeader(branchName, branchAddress, logoImage),
         pw.SizedBox(height: 4),
 
         // Copy banner strip
@@ -372,21 +373,18 @@ class ReceiptPdfGenerator {
   static pw.Widget _buildHeader(
     String branchName,
     String branchAddress, [
-    Uint8List? logoBytes,
+    pw.MemoryImage? logoImage,
   ]) {
     return pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         // School crest
-        logoBytes != null
+        logoImage != null
             ? pw.Container(
                 width: 26,
                 height: 26,
                 alignment: pw.Alignment.center,
-                child: pw.Image(
-                  pw.MemoryImage(logoBytes),
-                  fit: pw.BoxFit.contain,
-                ),
+                child: pw.Image(logoImage, fit: pw.BoxFit.contain),
               )
             : pw.Container(
                 width: 22,

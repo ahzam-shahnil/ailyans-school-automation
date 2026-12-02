@@ -781,6 +781,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
     }
 
     if (!mounted) return;
+    LogoRepository.clearPdfLogoCache();
     state = state.copyWith(logoPath: () => destPath, errorMessage: () => null);
     _ref?.invalidate(shellMetadataProvider);
   }
@@ -812,6 +813,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
     } catch (_) {}
 
     if (!mounted) return;
+    LogoRepository.clearPdfLogoCache();
     state = state.copyWith(logoPath: () => null);
     _ref?.invalidate(shellMetadataProvider);
   }

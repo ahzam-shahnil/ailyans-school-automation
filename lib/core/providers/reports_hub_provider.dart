@@ -51,8 +51,8 @@ class ReportsHubFilters {
     this.date,
     this.classId,
     this.sectionId,
-  })  : sessionYr = sessionYr ?? currentSessionYr(),
-        billingMonth = billingMonth ?? currentBillingMonth();
+  }) : sessionYr = sessionYr ?? currentSessionYr(),
+       billingMonth = billingMonth ?? currentBillingMonth();
 
   ReportsHubFilters copyWith({
     String? sessionYr,
@@ -86,15 +86,15 @@ class ReportsHubFiltersNotifier extends StateNotifier<ReportsHubFilters> {
   void setDate(DateTime date) => state = state.copyWith(date: date);
 
   void setClassId(int? classId) => state = state.copyWith(
-        classId: classId,
-        clearClassId: classId == null,
-        clearSectionId: true,
-      );
+    classId: classId,
+    clearClassId: classId == null,
+    clearSectionId: true,
+  );
 
   void setSectionId(int? sectionId) => state = state.copyWith(
-        sectionId: sectionId,
-        clearSectionId: sectionId == null,
-      );
+    sectionId: sectionId,
+    clearSectionId: sectionId == null,
+  );
 
   /// Phase K Shot 6: manual refresh. Re-emits the filter state so every
   /// `ref.watch(reportsHubFiltersProvider)` listener (report card builders,
@@ -335,10 +335,10 @@ String _str(dynamic v) {
 }
 
 String _studentName(Map<String, dynamic> r) => formatStudentFullName(
-      r['NameFirst']?.toString(),
-      r['NameMiddle']?.toString(),
-      r['NameLast']?.toString(),
-    );
+  r['NameFirst']?.toString(),
+  r['NameMiddle']?.toString(),
+  r['NameLast']?.toString(),
+);
 
 /// Queries local SQLite for [reportId] with the current [filters] and returns
 /// the table payload for the generic VB6 tabular PDF builder.
@@ -348,12 +348,16 @@ Future<Vb6ReportData> fetchVb6ReportRows(
 ) async {
   final db = await DatabaseService.instance.database;
   final forMonth = normalizeBillingMonthForStorage(f.billingMonth);
-  final dateStr = f.date == null ? null : DateFormat('yyyy-MM-dd').format(f.date!);
+  final dateStr = f.date == null
+      ? null
+      : DateFormat('yyyy-MM-dd').format(f.date!);
 
   switch (reportId) {
     // 1. All Student Class/Sec wise — grouped roster.
-    case 'student_class_sec_wise': {
-      final raw = await db.rawQuery('''
+    case 'student_class_sec_wise':
+      {
+        final raw = await db.rawQuery(
+          '''
         SELECT sc.Stu_RegID, sc.ClassRollNo, sc.ClassID, sc.ClassSecID,
                sr.NameFirst, sr.NameMiddle, sr.NameLast, sr.F_Name,
                sr.DOB, sr.DOAdmission, sr.EmerContMobile, sr.P_Address,
@@ -366,69 +370,77 @@ Future<Vb6ReportData> fetchVb6ReportRows(
           AND (? IS NULL OR sc.ClassID = ?)
           AND (? IS NULL OR sc.ClassSecID = ?)
         ORDER BY sc.ClassID ASC, sc.ClassSecID ASC, sc.ClassRollNo ASC, sc.Stu_RegID ASC
-      ''', [f.sessionYr, f.classId, f.classId, f.sectionId, f.sectionId]);
+      ''',
+          [f.sessionYr, f.classId, f.classId, f.sectionId, f.sectionId],
+        );
 
-      // Count students per Class/Sec band first, then build rows.
-      final bandCounts = <String, int>{};
-      final bandKeys = <String>[];
-      for (final r in raw) {
-        final cls = _str(r['ClassName']).isNotEmpty ? _str(r['ClassName']) : 'Class ${r['ClassID']}';
-        final sec = _str(r['SecName']);
-        final band = 'Class: $cls | Section: ${sec.isEmpty ? '-' : sec}';
-        if (!bandCounts.containsKey(band)) {
-          bandCounts[band] = 0;
-          bandKeys.add(band);
+        // Count students per Class/Sec band first, then build rows.
+        final bandCounts = <String, int>{};
+        final bandKeys = <String>[];
+        for (final r in raw) {
+          final cls = _str(r['ClassName']).isNotEmpty
+              ? _str(r['ClassName'])
+              : 'Class ${r['ClassID']}';
+          final sec = _str(r['SecName']);
+          final band = 'Class: $cls | Section: ${sec.isEmpty ? '-' : sec}';
+          if (!bandCounts.containsKey(band)) {
+            bandCounts[band] = 0;
+            bandKeys.add(band);
+          }
+          bandCounts[band] = bandCounts[band]! + 1;
         }
-        bandCounts[band] = bandCounts[band]! + 1;
-      }
 
-      final groups = <Vb6ReportGroup>[];
-      final rows = <List<String>>[];
-      for (final r in raw) {
-        rows.add([
-          '${r['Stu_RegID']}',
-          '${r['ClassRollNo'] ?? ''}',
-          _studentName(r),
-          _str(r['F_Name']),
-          _fmtDate(r['DOB']),
-          _fmtDate(r['DOAdmission']),
-          _str(r['EmerContMobile']),
-          _str(r['P_Address']),
-        ]);
-      }
-      var cursor = 0;
-      for (final band in bandKeys) {
-        final n = bandCounts[band]!;
-        groups.add(Vb6ReportGroup(
-          bandTitle: '$band | No of students: $n',
-          rows: rows.sublist(cursor, cursor + n),
-        ));
-        cursor += n;
-      }
+        final groups = <Vb6ReportGroup>[];
+        final rows = <List<String>>[];
+        for (final r in raw) {
+          rows.add([
+            '${r['Stu_RegID']}',
+            '${r['ClassRollNo'] ?? ''}',
+            _studentName(r),
+            _str(r['F_Name']),
+            _fmtDate(r['DOB']),
+            _fmtDate(r['DOAdmission']),
+            _str(r['EmerContMobile']),
+            _str(r['P_Address']),
+          ]);
+        }
+        var cursor = 0;
+        for (final band in bandKeys) {
+          final n = bandCounts[band]!;
+          groups.add(
+            Vb6ReportGroup(
+              bandTitle: '$band | No of students: $n',
+              rows: rows.sublist(cursor, cursor + n),
+            ),
+          );
+          cursor += n;
+        }
 
-      return Vb6ReportData(
-        headers: [
-          'Reg ID',
-          'Roll No',
-          'Name',
-          'Father Name',
-          'DOB',
-          'Date of Adm',
-          'Emergency No',
-          'Permanent Address',
-        ],
-        rows: rows,
-        groups: groups,
-        landscape: true,
-        // K-3c-columns: in portrait, drop Emergency No + Permanent Address
-        // so the 8-column roster fits without cell wrapping.
-        optionalColumnIndices: const [6, 7],
-      );
-    }
+        return Vb6ReportData(
+          headers: [
+            'Reg ID',
+            'Roll No',
+            'Name',
+            'Father Name',
+            'DOB',
+            'Date of Adm',
+            'Emergency No',
+            'Permanent Address',
+          ],
+          rows: rows,
+          groups: groups,
+          landscape: true,
+          // K-3c-columns: in portrait, drop Emergency No + Permanent Address
+          // so the 8-column roster fits without cell wrapping.
+          optionalColumnIndices: const [6, 7],
+        );
+      }
 
     // 2. All Student - Blank — roll list + blank manual-entry columns.
-    case 'student_blank_sheet': {
-      final raw = await db.rawQuery('''
+    case 'student_blank_sheet':
+      {
+        final raw = await db.rawQuery(
+          '''
         SELECT sc.Stu_RegID, sc.ClassRollNo,
                sr.NameFirst, sr.NameMiddle, sr.NameLast, sr.F_Name,
                c.CName AS ClassName
@@ -439,44 +451,47 @@ Future<Vb6ReportData> fetchVb6ReportRows(
           AND (? IS NULL OR sc.ClassID = ?)
           AND (? IS NULL OR sc.ClassSecID = ?)
         ORDER BY sc.ClassID ASC, sc.ClassRollNo ASC, sc.Stu_RegID ASC
-      ''', [f.sessionYr, f.classId, f.classId, f.sectionId, f.sectionId]);
+      ''',
+          [f.sessionYr, f.classId, f.classId, f.sectionId, f.sectionId],
+        );
 
-      final rows = raw.map((r) {
-        return [
-          '${r['Stu_RegID']}',
-          '${r['ClassRollNo'] ?? ''}',
-          _studentName(r),
-          _str(r['F_Name']),
-          '',
-          '',
-          '',
-          '',
-          '',
-          '',
-        ];
-      }).toList();
+        final rows = raw.map((r) {
+          return [
+            '${r['Stu_RegID']}',
+            '${r['ClassRollNo'] ?? ''}',
+            _studentName(r),
+            _str(r['F_Name']),
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+          ];
+        }).toList();
 
-      return Vb6ReportData(
-        headers: const [
-          'Reg ID',
-          'Roll No',
-          'Name',
-          'Father Name',
-          'Test 1',
-          'Test 2',
-          'Test 3',
-          'Test 4',
-          'Attendance',
-          'Remarks',
-        ],
-        rows: rows,
-        landscape: true,
-      );
-    }
+        return Vb6ReportData(
+          headers: const [
+            'Reg ID',
+            'Roll No',
+            'Name',
+            'Father Name',
+            'Test 1',
+            'Test 2',
+            'Test 3',
+            'Test 4',
+            'Attendance',
+            'Remarks',
+          ],
+          rows: rows,
+          landscape: true,
+        );
+      }
 
     // 3. School Leaving All Students — SchLeaving register.
-    case 'school_leaving_all': {
-      final raw = await db.rawQuery('''
+    case 'school_leaving_all':
+      {
+        final raw = await db.rawQuery('''
         SELECT sl.StuRegID, sl.LeftDate, sl.LeftClass, sl.TermOfLeavign,
                sl.Charactor, sl.SLCertificate,
                sr.NameFirst, sr.NameMiddle, sr.NameLast, sr.F_Name
@@ -485,38 +500,40 @@ Future<Vb6ReportData> fetchVb6ReportRows(
         ORDER BY sl.SLID ASC
       ''');
 
-      final rows = raw.map((r) {
-        return [
-          '${r['StuRegID']}',
-          _studentName(r),
-          _str(r['F_Name']),
-          _fmtDate(r['LeftDate']),
-          '${r['LeftClass'] ?? ''}',
-          _str(r['TermOfLeavign']),
-          _str(r['Charactor']),
-          _str(r['SLCertificate']),
-        ];
-      }).toList();
+        final rows = raw.map((r) {
+          return [
+            '${r['StuRegID']}',
+            _studentName(r),
+            _str(r['F_Name']),
+            _fmtDate(r['LeftDate']),
+            '${r['LeftClass'] ?? ''}',
+            _str(r['TermOfLeavign']),
+            _str(r['Charactor']),
+            _str(r['SLCertificate']),
+          ];
+        }).toList();
 
-      return Vb6ReportData(
-        headers: const [
-          'Reg ID',
-          'Name',
-          'Father Name',
-          'Left Date',
-          'Left Class',
-          'Reason',
-          'Conduct',
-          'Certificate #',
-        ],
-        rows: rows,
-        landscape: true,
-      );
-    }
+        return Vb6ReportData(
+          headers: const [
+            'Reg ID',
+            'Name',
+            'Father Name',
+            'Left Date',
+            'Left Class',
+            'Reason',
+            'Conduct',
+            'Certificate #',
+          ],
+          rows: rows,
+          landscape: true,
+        );
+      }
 
     // 4. Classwise Payments — billed vs collected vs outstanding per class.
-    case 'classwise_payments': {
-      final raw = await db.rawQuery('''
+    case 'classwise_payments':
+      {
+        final raw = await db.rawQuery(
+          '''
         SELECT vm.ClassID, c.CName AS ClassName,
                COUNT(*) AS billedCount,
                COALESCE(SUM(vm.SubTotal), 0) AS gross,
@@ -528,48 +545,52 @@ Future<Vb6ReportData> fetchVb6ReportRows(
           AND (? IS NULL OR vm.ClassID = ?)
         GROUP BY vm.ClassID
         ORDER BY vm.ClassID ASC
-      ''', [forMonth, f.sessionYr, f.classId, f.classId]);
+      ''',
+          [forMonth, f.sessionYr, f.classId, f.classId],
+        );
 
-      final rows = raw.map((r) {
-        final gross = (r['gross'] as num?)?.toInt() ?? 0;
-        final disc = (r['disc'] as num?)?.toInt() ?? 0;
-        final collected = (r['collected'] as num?)?.toInt() ?? 0;
-        return [
-          _str(r['ClassName']).isNotEmpty
-              ? _str(r['ClassName'])
-              : 'Class ${r['ClassID']}',
-          '${r['billedCount']}',
-          _fmtAmount(gross),
-          _fmtAmount(disc),
-          _fmtAmount(collected),
-          _fmtAmount(gross - disc - collected),
-        ];
-      }).toList();
+        final rows = raw.map((r) {
+          final gross = (r['gross'] as num?)?.toInt() ?? 0;
+          final disc = (r['disc'] as num?)?.toInt() ?? 0;
+          final collected = (r['collected'] as num?)?.toInt() ?? 0;
+          return [
+            _str(r['ClassName']).isNotEmpty
+                ? _str(r['ClassName'])
+                : 'Class ${r['ClassID']}',
+            '${r['billedCount']}',
+            _fmtAmount(gross),
+            _fmtAmount(disc),
+            _fmtAmount(collected),
+            _fmtAmount(gross - disc - collected),
+          ];
+        }).toList();
 
-      return Vb6ReportData(
-        headers: const [
-          'Class',
-          'Billed Vouchers',
-          'Gross (Rs)',
-          'Discounts (Rs)',
-          'Collected (Rs)',
-          'Outstanding (Rs)',
-        ],
-        rows: rows,
-        columnAligns: const [
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.right,
-        ],
-      );
-    }
+        return Vb6ReportData(
+          headers: const [
+            'Class',
+            'Billed Vouchers',
+            'Gross (Rs)',
+            'Discounts (Rs)',
+            'Collected (Rs)',
+            'Outstanding (Rs)',
+          ],
+          rows: rows,
+          columnAligns: const [
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.right,
+          ],
+        );
+      }
 
     // 5. Datewise Submitted Vouchers — FeeTransaction rows.
-    case 'datewise_vouchers': {
-      final raw = await db.rawQuery('''
+    case 'datewise_vouchers':
+      {
+        final raw = await db.rawQuery(
+          '''
         SELECT ft.FeeTransID, ft.SubmissionDate, ft.VoucharNo, ft.PaidAmount,
                ft.TotalAmount, ft.Detail, b.BankName,
                vm.Student_Class_StuRegID AS RegID
@@ -578,43 +599,47 @@ Future<Vb6ReportData> fetchVb6ReportRows(
         LEFT JOIN VoucharMas vm ON vm.VoucherMasID = ft.VoucharNo
         WHERE (? IS NULL OR SUBSTR(ft.SubmissionDate, 1, 10) = ?)
         ORDER BY ft.SubmissionDate ASC, ft.FeeTransID ASC
-      ''', [dateStr, dateStr]);
+      ''',
+          [dateStr, dateStr],
+        );
 
-      final rows = raw.map((r) {
-        return [
-          _fmtDate(r['SubmissionDate']),
-          '${r['VoucharNo'] ?? ''}',
-          r['RegID'] == null ? '' : '${r['RegID']}',
-          _fmtAmount(r['PaidAmount']),
-          _str(r['BankName']),
-          _str(r['Detail']),
-        ];
-      }).toList();
+        final rows = raw.map((r) {
+          return [
+            _fmtDate(r['SubmissionDate']),
+            '${r['VoucharNo'] ?? ''}',
+            r['RegID'] == null ? '' : '${r['RegID']}',
+            _fmtAmount(r['PaidAmount']),
+            _str(r['BankName']),
+            _str(r['Detail']),
+          ];
+        }).toList();
 
-      return Vb6ReportData(
-        headers: const [
-          'Date',
-          'Voucher #',
-          'Reg ID',
-          'Paid Amount (Rs)',
-          'Bank',
-          'Detail',
-        ],
-        rows: rows,
-        columnAligns: const [
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.left,
-        ],
-      );
-    }
+        return Vb6ReportData(
+          headers: const [
+            'Date',
+            'Voucher #',
+            'Reg ID',
+            'Paid Amount (Rs)',
+            'Bank',
+            'Detail',
+          ],
+          rows: rows,
+          columnAligns: const [
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.left,
+          ],
+        );
+      }
 
     // 6. Payment Summary — collection rollup by submission date.
-    case 'payment_summary': {
-      final raw = await db.rawQuery('''
+    case 'payment_summary':
+      {
+        final raw = await db.rawQuery(
+          '''
         SELECT SUBSTR(ft.SubmissionDate, 1, 10) AS subDate,
                COUNT(*) AS txCount,
                COALESCE(SUM(ft.PaidAmount), 0) AS total
@@ -622,30 +647,34 @@ Future<Vb6ReportData> fetchVb6ReportRows(
         WHERE (? IS NULL OR SUBSTR(ft.SubmissionDate, 1, 10) = ?)
         GROUP BY subDate
         ORDER BY subDate ASC
-      ''', [dateStr, dateStr]);
+      ''',
+          [dateStr, dateStr],
+        );
 
-      final rows = raw.map((r) {
-        return [
-          _fmtDate(r['subDate']),
-          '${r['txCount']}',
-          _fmtAmount(r['total']),
-        ];
-      }).toList();
+        final rows = raw.map((r) {
+          return [
+            _fmtDate(r['subDate']),
+            '${r['txCount']}',
+            _fmtAmount(r['total']),
+          ];
+        }).toList();
 
-      return Vb6ReportData(
-        headers: const ['Date', 'Transactions', 'Total Collected (Rs)'],
-        rows: rows,
-        columnAligns: const [
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.right,
-        ],
-      );
-    }
+        return Vb6ReportData(
+          headers: const ['Date', 'Transactions', 'Total Collected (Rs)'],
+          rows: rows,
+          columnAligns: const [
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.right,
+          ],
+        );
+      }
 
     // 7. Classwise Paid Detail — paid vouchers list.
-    case 'classwise_paid_detail': {
-      final raw = await db.rawQuery('''
+    case 'classwise_paid_detail':
+      {
+        final raw = await db.rawQuery(
+          '''
         SELECT vm.VoucherMasID, vm.Student_Class_StuRegID,
                sr.NameFirst, sr.NameMiddle, sr.NameLast,
                c.CName AS ClassName, vm.ForMonth, vm.PaidAmt, vm.PaidDate,
@@ -657,50 +686,54 @@ Future<Vb6ReportData> fetchVb6ReportRows(
         WHERE vm.IsPaid = 'Y' AND vm.SessionYr = ?
           AND (? IS NULL OR vm.ClassID = ?)
         ORDER BY vm.ClassID ASC, vm.PaidDate ASC, vm.VoucherMasID ASC
-      ''', [f.sessionYr, f.classId, f.classId]);
+      ''',
+          [f.sessionYr, f.classId, f.classId],
+        );
 
-      final rows = raw.map((r) {
-        return [
-          '${r['VoucherMasID']}',
-          '${r['Student_Class_StuRegID']}',
-          _studentName(r),
-          _str(r['ClassName']),
-          '${r['ForMonth'] ?? ''}',
-          _fmtAmount(r['PaidAmt']),
-          _fmtDate(r['PaidDate']),
-          _str(r['BankName']),
-        ];
-      }).toList();
+        final rows = raw.map((r) {
+          return [
+            '${r['VoucherMasID']}',
+            '${r['Student_Class_StuRegID']}',
+            _studentName(r),
+            _str(r['ClassName']),
+            '${r['ForMonth'] ?? ''}',
+            _fmtAmount(r['PaidAmt']),
+            _fmtDate(r['PaidDate']),
+            _str(r['BankName']),
+          ];
+        }).toList();
 
-      return Vb6ReportData(
-        headers: const [
-          'Voucher #',
-          'Reg ID',
-          'Name',
-          'Class',
-          'Month',
-          'Paid Amount (Rs)',
-          'Paid Date',
-          'Bank',
-        ],
-        rows: rows,
-        landscape: true,
-        columnAligns: const [
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.left,
-        ],
-      );
-    }
+        return Vb6ReportData(
+          headers: const [
+            'Voucher #',
+            'Reg ID',
+            'Name',
+            'Class',
+            'Month',
+            'Paid Amount (Rs)',
+            'Paid Date',
+            'Bank',
+          ],
+          rows: rows,
+          landscape: true,
+          columnAligns: const [
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.left,
+          ],
+        );
+      }
 
     // 8. Classwise Paid Summary — count + total per class.
-    case 'classwise_paid_summary': {
-      final raw = await db.rawQuery('''
+    case 'classwise_paid_summary':
+      {
+        final raw = await db.rawQuery(
+          '''
         SELECT vm.ClassID, c.CName AS ClassName,
                COUNT(*) AS paidCount,
                COALESCE(SUM(vm.PaidAmt), 0) AS total
@@ -710,32 +743,36 @@ Future<Vb6ReportData> fetchVb6ReportRows(
           AND (? IS NULL OR vm.ClassID = ?)
         GROUP BY vm.ClassID
         ORDER BY vm.ClassID ASC
-      ''', [f.sessionYr, f.classId, f.classId]);
+      ''',
+          [f.sessionYr, f.classId, f.classId],
+        );
 
-      final rows = raw.map((r) {
-        return [
-          _str(r['ClassName']).isNotEmpty
-              ? _str(r['ClassName'])
-              : 'Class ${r['ClassID']}',
-          '${r['paidCount']}',
-          _fmtAmount(r['total']),
-        ];
-      }).toList();
+        final rows = raw.map((r) {
+          return [
+            _str(r['ClassName']).isNotEmpty
+                ? _str(r['ClassName'])
+                : 'Class ${r['ClassID']}',
+            '${r['paidCount']}',
+            _fmtAmount(r['total']),
+          ];
+        }).toList();
 
-      return Vb6ReportData(
-        headers: const ['Class', 'Paid Vouchers', 'Total Collected (Rs)'],
-        rows: rows,
-        columnAligns: const [
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.right,
-        ],
-      );
-    }
+        return Vb6ReportData(
+          headers: const ['Class', 'Paid Vouchers', 'Total Collected (Rs)'],
+          rows: rows,
+          columnAligns: const [
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.right,
+          ],
+        );
+      }
 
     // 9. All Vouchers With Discount — Discount/VMDiscount/FullDiscount.
-    case 'vouchers_with_discount': {
-      final raw = await db.rawQuery('''
+    case 'vouchers_with_discount':
+      {
+        final raw = await db.rawQuery(
+          '''
         SELECT vm.VoucherMasID, vm.Student_Class_StuRegID,
                sr.NameFirst, sr.NameMiddle, sr.NameLast, sr.VMDiscount, sr.FullDiscount,
                c.CName AS ClassName, vm.ForMonth, vm.SubTotal, vm.Discount
@@ -748,47 +785,51 @@ Future<Vb6ReportData> fetchVb6ReportRows(
                OR COALESCE(sr.FullDiscount, 0) = 1)
           AND (? IS NULL OR vm.ClassID = ?)
         ORDER BY vm.ClassID ASC, vm.VoucherMasID ASC
-      ''', [f.sessionYr, f.classId, f.classId]);
+      ''',
+          [f.sessionYr, f.classId, f.classId],
+        );
 
-      final rows = raw.map((r) {
-        return [
-          '${r['VoucherMasID']}',
-          '${r['Student_Class_StuRegID']}',
-          _studentName(r),
-          _str(r['ClassName']),
-          '${r['ForMonth'] ?? ''}',
-          _fmtAmount(r['SubTotal']),
-          _fmtAmount(r['Discount']),
-        ];
-      }).toList();
+        final rows = raw.map((r) {
+          return [
+            '${r['VoucherMasID']}',
+            '${r['Student_Class_StuRegID']}',
+            _studentName(r),
+            _str(r['ClassName']),
+            '${r['ForMonth'] ?? ''}',
+            _fmtAmount(r['SubTotal']),
+            _fmtAmount(r['Discount']),
+          ];
+        }).toList();
 
-      return Vb6ReportData(
-        headers: const [
-          'Voucher #',
-          'Reg ID',
-          'Name',
-          'Class',
-          'Month',
-          'SubTotal (Rs)',
-          'Discount (Rs)',
-        ],
-        rows: rows,
-        landscape: true,
-        columnAligns: const [
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.right,
-        ],
-      );
-    }
+        return Vb6ReportData(
+          headers: const [
+            'Voucher #',
+            'Reg ID',
+            'Name',
+            'Class',
+            'Month',
+            'SubTotal (Rs)',
+            'Discount (Rs)',
+          ],
+          rows: rows,
+          landscape: true,
+          columnAligns: const [
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.right,
+          ],
+        );
+      }
 
     // 10. Submitted Vouchers Tally With Bank — grouped by BankInfo.
-    case 'bank_tally': {
-      final raw = await db.rawQuery('''
+    case 'bank_tally':
+      {
+        final raw = await db.rawQuery(
+          '''
         SELECT b.BankInfoID, b.BankName, b.Branch, b.AcctNo,
                COUNT(*) AS voucherCount,
                COALESCE(SUM(ft.PaidAmount), 0) AS total
@@ -797,40 +838,44 @@ Future<Vb6ReportData> fetchVb6ReportRows(
         WHERE (? IS NULL OR SUBSTR(ft.SubmissionDate, 1, 10) = ?)
         GROUP BY b.BankInfoID
         ORDER BY b.BankName ASC
-      ''', [dateStr, dateStr]);
+      ''',
+          [dateStr, dateStr],
+        );
 
-      final rows = raw.map((r) {
-        return [
-          _str(r['BankName']),
-          _str(r['Branch']),
-          _str(r['AcctNo']),
-          '${r['voucherCount']}',
-          _fmtAmount(r['total']),
-        ];
-      }).toList();
+        final rows = raw.map((r) {
+          return [
+            _str(r['BankName']),
+            _str(r['Branch']),
+            _str(r['AcctNo']),
+            '${r['voucherCount']}',
+            _fmtAmount(r['total']),
+          ];
+        }).toList();
 
-      return Vb6ReportData(
-        headers: const [
-          'Bank',
-          'Branch',
-          'Acct No',
-          'Vouchers',
-          'Total Paid (Rs)',
-        ],
-        rows: rows,
-        columnAligns: const [
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.right,
-        ],
-      );
-    }
+        return Vb6ReportData(
+          headers: const [
+            'Bank',
+            'Branch',
+            'Acct No',
+            'Vouchers',
+            'Total Paid (Rs)',
+          ],
+          rows: rows,
+          columnAligns: const [
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.right,
+          ],
+        );
+      }
 
     // 11. Classwise Defaulters List — unpaid vouchers with contact numbers.
-    case 'classwise_defaulters': {
-      final raw = await db.rawQuery('''
+    case 'classwise_defaulters':
+      {
+        final raw = await db.rawQuery(
+          '''
         SELECT vm.ClassID, c.CName AS ClassName, vm.Student_Class_StuRegID,
                sr.NameFirst, sr.NameMiddle, sr.NameLast, sr.F_Name, sr.Mobile1,
                vm.ForMonth,
@@ -841,49 +886,53 @@ Future<Vb6ReportData> fetchVb6ReportRows(
         WHERE vm.IsPaid != 'Y' AND vm.SessionYr = ?
           AND (? IS NULL OR vm.ClassID = ?)
         ORDER BY vm.ClassID ASC, vm.Student_Class_StuRegID ASC
-      ''', [f.sessionYr, f.classId, f.classId]);
+      ''',
+          [f.sessionYr, f.classId, f.classId],
+        );
 
-      final rows = raw.map((r) {
-        return [
-          _str(r['ClassName']).isNotEmpty
-              ? _str(r['ClassName'])
-              : 'Class ${r['ClassID']}',
-          '${r['Student_Class_StuRegID']}',
-          _studentName(r),
-          _str(r['F_Name']),
-          _str(r['Mobile1']),
-          '${r['ForMonth'] ?? ''}',
-          _fmtAmount(r['balance']),
-        ];
-      }).toList();
+        final rows = raw.map((r) {
+          return [
+            _str(r['ClassName']).isNotEmpty
+                ? _str(r['ClassName'])
+                : 'Class ${r['ClassID']}',
+            '${r['Student_Class_StuRegID']}',
+            _studentName(r),
+            _str(r['F_Name']),
+            _str(r['Mobile1']),
+            '${r['ForMonth'] ?? ''}',
+            _fmtAmount(r['balance']),
+          ];
+        }).toList();
 
-      return Vb6ReportData(
-        headers: const [
-          'Class',
-          'Reg ID',
-          'Name',
-          'Father Name',
-          'Mobile',
-          'Month',
-          'Balance (Rs)',
-        ],
-        rows: rows,
-        landscape: true,
-        columnAligns: const [
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.right,
-        ],
-      );
-    }
+        return Vb6ReportData(
+          headers: const [
+            'Class',
+            'Reg ID',
+            'Name',
+            'Father Name',
+            'Mobile',
+            'Month',
+            'Balance (Rs)',
+          ],
+          rows: rows,
+          landscape: true,
+          columnAligns: const [
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.right,
+          ],
+        );
+      }
 
     // 12. Defaulter List Summary — count + balance per class.
-    case 'defaulter_summary': {
-      final raw = await db.rawQuery('''
+    case 'defaulter_summary':
+      {
+        final raw = await db.rawQuery(
+          '''
         SELECT vm.ClassID, c.CName AS ClassName,
                COUNT(*) AS defaulterCount,
                COALESCE(SUM(COALESCE(vm.SubTotal, 0) - COALESCE(vm.Discount, 0) - COALESCE(vm.PaidAmt, 0)), 0) AS balance
@@ -893,32 +942,36 @@ Future<Vb6ReportData> fetchVb6ReportRows(
           AND (? IS NULL OR vm.ClassID = ?)
         GROUP BY vm.ClassID
         ORDER BY vm.ClassID ASC
-      ''', [f.sessionYr, f.classId, f.classId]);
+      ''',
+          [f.sessionYr, f.classId, f.classId],
+        );
 
-      final rows = raw.map((r) {
-        return [
-          _str(r['ClassName']).isNotEmpty
-              ? _str(r['ClassName'])
-              : 'Class ${r['ClassID']}',
-          '${r['defaulterCount']}',
-          _fmtAmount(r['balance']),
-        ];
-      }).toList();
+        final rows = raw.map((r) {
+          return [
+            _str(r['ClassName']).isNotEmpty
+                ? _str(r['ClassName'])
+                : 'Class ${r['ClassID']}',
+            '${r['defaulterCount']}',
+            _fmtAmount(r['balance']),
+          ];
+        }).toList();
 
-      return Vb6ReportData(
-        headers: const ['Class', 'Defaulters', 'Total Unpaid (Rs)'],
-        rows: rows,
-        columnAligns: const [
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.right,
-        ],
-      );
-    }
+        return Vb6ReportData(
+          headers: const ['Class', 'Defaulters', 'Total Unpaid (Rs)'],
+          rows: rows,
+          columnAligns: const [
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.right,
+          ],
+        );
+      }
 
     // 13. Defaulter List Detail — per-student unpaid breakdown.
-    case 'defaulter_detail': {
-      final raw = await db.rawQuery('''
+    case 'defaulter_detail':
+      {
+        final raw = await db.rawQuery(
+          '''
         SELECT vm.Student_Class_StuRegID,
                sr.NameFirst, sr.NameMiddle, sr.NameLast, sr.F_Name, sr.Mobile1,
                c.CName AS ClassName,
@@ -931,47 +984,51 @@ Future<Vb6ReportData> fetchVb6ReportRows(
           AND (? IS NULL OR vm.ClassID = ?)
         GROUP BY vm.Student_Class_StuRegID
         ORDER BY balance DESC
-      ''', [f.sessionYr, f.classId, f.classId]);
+      ''',
+          [f.sessionYr, f.classId, f.classId],
+        );
 
-      final rows = raw.map((r) {
-        return [
-          '${r['Student_Class_StuRegID']}',
-          _studentName(r),
-          _str(r['F_Name']),
-          _str(r['Mobile1']),
-          _str(r['ClassName']),
-          '${r['voucherCount']}',
-          _fmtAmount(r['balance']),
-        ];
-      }).toList();
+        final rows = raw.map((r) {
+          return [
+            '${r['Student_Class_StuRegID']}',
+            _studentName(r),
+            _str(r['F_Name']),
+            _str(r['Mobile1']),
+            _str(r['ClassName']),
+            '${r['voucherCount']}',
+            _fmtAmount(r['balance']),
+          ];
+        }).toList();
 
-      return Vb6ReportData(
-        headers: const [
-          'Reg ID',
-          'Name',
-          'Father Name',
-          'Mobile',
-          'Class',
-          'Unpaid Vouchers',
-          'Balance (Rs)',
-        ],
-        rows: rows,
-        landscape: true,
-        columnAligns: const [
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.right,
-        ],
-      );
-    }
+        return Vb6ReportData(
+          headers: const [
+            'Reg ID',
+            'Name',
+            'Father Name',
+            'Mobile',
+            'Class',
+            'Unpaid Vouchers',
+            'Balance (Rs)',
+          ],
+          rows: rows,
+          landscape: true,
+          columnAligns: const [
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.right,
+          ],
+        );
+      }
 
     // 14. All Months Summary — month-by-month billing vs collection.
-    case 'all_months_summary': {
-      final raw = await db.rawQuery('''
+    case 'all_months_summary':
+      {
+        final raw = await db.rawQuery(
+          '''
         SELECT vm.ForMonth,
                COUNT(*) AS billedCount,
                COALESCE(SUM(vm.SubTotal), 0) AS billed,
@@ -980,54 +1037,69 @@ Future<Vb6ReportData> fetchVb6ReportRows(
         WHERE vm.SessionYr = ?
           AND (? IS NULL OR vm.ClassID = ?)
         GROUP BY vm.ForMonth
-      ''', [f.sessionYr, f.classId, f.classId]);
+      ''',
+          [f.sessionYr, f.classId, f.classId],
+        );
 
-      int monthRank(String forMonth) {
-        final parts = forMonth.split('-');
-        if (parts.length != 2) return 9999 * 100 + 99;
-        const months = [
-          'jan', 'feb', 'mar', 'apr', 'may', 'jun',
-          'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
-        ];
-        final y = int.tryParse(parts[1]) ?? 9999;
-        final m = months.indexOf(parts[0].toLowerCase());
-        return y * 100 + (m < 0 ? 99 : m + 1);
+        int monthRank(String forMonth) {
+          final parts = forMonth.split('-');
+          if (parts.length != 2) return 9999 * 100 + 99;
+          const months = [
+            'jan',
+            'feb',
+            'mar',
+            'apr',
+            'may',
+            'jun',
+            'jul',
+            'aug',
+            'sep',
+            'oct',
+            'nov',
+            'dec',
+          ];
+          final y = int.tryParse(parts[1]) ?? 9999;
+          final m = months.indexOf(parts[0].toLowerCase());
+          return y * 100 + (m < 0 ? 99 : m + 1);
+        }
+
+        final sorted = raw.toList()
+          ..sort(
+            (a, b) =>
+                monthRank('${a['ForMonth'] ?? ''}')
+                    .compareTo(monthRank('${b['ForMonth'] ?? ''}')),
+          );
+
+        final rows = sorted.map((r) {
+          final billed = (r['billed'] as num?)?.toInt() ?? 0;
+          final collected = (r['collected'] as num?)?.toInt() ?? 0;
+          return [
+            '${r['ForMonth'] ?? ''}',
+            '${r['billedCount']}',
+            _fmtAmount(billed),
+            _fmtAmount(collected),
+            _fmtAmount(billed - collected),
+          ];
+        }).toList();
+
+        return Vb6ReportData(
+          headers: const [
+            'Month',
+            'Billed Vouchers',
+            'Billed Amount (Rs)',
+            'Collected (Rs)',
+            'Outstanding (Rs)',
+          ],
+          rows: rows,
+          columnAligns: const [
+            Vb6ColumnAlign.left,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.right,
+            Vb6ColumnAlign.right,
+          ],
+        );
       }
-
-      final sorted = raw.toList()
-        ..sort((a, b) => monthRank('${a['ForMonth'] ?? ''}')
-            .compareTo(monthRank('${b['ForMonth'] ?? ''}')));
-
-      final rows = sorted.map((r) {
-        final billed = (r['billed'] as num?)?.toInt() ?? 0;
-        final collected = (r['collected'] as num?)?.toInt() ?? 0;
-        return [
-          '${r['ForMonth'] ?? ''}',
-          '${r['billedCount']}',
-          _fmtAmount(billed),
-          _fmtAmount(collected),
-          _fmtAmount(billed - collected),
-        ];
-      }).toList();
-
-      return Vb6ReportData(
-        headers: const [
-          'Month',
-          'Billed Vouchers',
-          'Billed Amount (Rs)',
-          'Collected (Rs)',
-          'Outstanding (Rs)',
-        ],
-        rows: rows,
-        columnAligns: const [
-          Vb6ColumnAlign.left,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.right,
-          Vb6ColumnAlign.right,
-        ],
-      );
-    }
 
     // Phase K-6 Run 2b: the Fee Defaulter List roster is NOT a generic VB6
     // flex-table report — it renders through the dedicated
@@ -1065,12 +1137,13 @@ Future<Uint8List> buildVb6ReportPdf({
   required ReportsHubFilters filters,
   required String branchName,
   required String branchAddress,
+
   /// Phase K Shot 3b-vb6: page format from the preview modal's
   /// Portrait/Landscape toggle. Null = the report's own landscape flag.
   PdfPageFormat? pageFormat,
 }) async {
   final data = await fetchVb6ReportRows(reportId, filters);
-  final logoBytes = await LogoRepository.loadLogoBytes();
+  final logoBytes = await LogoRepository.loadPdfLogoBytes();
   return Vb6TableReportPdf.generate(
     title: title,
     subtitle: vb6ReportSubtitle(filters),

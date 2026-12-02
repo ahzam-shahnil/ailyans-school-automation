@@ -47,7 +47,8 @@ class AttendancePdfData {
 
 /// Generates the institutional A4 landscape attendance register PDF document.
 Future<Uint8List> buildAttendancePdf(AttendancePdfData data) async {
-  final logoBytes = await LogoRepository.loadLogoBytes();
+  final logoBytes = await LogoRepository.loadPdfLogoBytes();
+  final logoImage = LogoRepository.createPdfMemoryImage(logoBytes);
   final doc = pw.Document(
     title: 'Attendance Register - ${data.className} ${data.sectionName}',
     author: data.branchName,
@@ -74,9 +75,7 @@ Future<Uint8List> buildAttendancePdf(AttendancePdfData data) async {
         margin: const pw.EdgeInsets.only(top: 8),
         padding: const pw.EdgeInsets.only(top: 4),
         decoration: pw.BoxDecoration(
-          border: pw.Border(
-            top: pw.BorderSide(color: borderColor, width: 0.5),
-          ),
+          border: pw.Border(top: pw.BorderSide(color: borderColor, width: 0.5)),
         ),
         child: pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -114,15 +113,12 @@ Future<Uint8List> buildAttendancePdf(AttendancePdfData data) async {
               crossAxisAlignment: pw.CrossAxisAlignment.center,
               children: [
                 // Crest badge
-                logoBytes != null
+                logoImage != null
                     ? pw.Container(
                         width: 26,
                         height: 26,
                         alignment: pw.Alignment.center,
-                        child: pw.Image(
-                          pw.MemoryImage(logoBytes),
-                          fit: pw.BoxFit.contain,
-                        ),
+                        child: pw.Image(logoImage, fit: pw.BoxFit.contain),
                       )
                     : pw.Container(
                         width: 44,

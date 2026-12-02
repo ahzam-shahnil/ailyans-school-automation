@@ -48,24 +48,30 @@ class Vb6TableReportPdf {
     List<Vb6ReportGroup>? groups,
     List<Vb6ColumnAlign>? columnAligns,
     bool landscape = false,
+
     /// Phase K Shot 3: when true and [groups] is non-empty, each group
     /// (e.g. each Class/Section band) starts on its own fresh page instead of
     /// sharing pages with neighbouring bands. Only enabled for the
     /// `student_class_sec_wise` roster report.
     bool breakPerGroup = false,
+
     /// Phase K Shot 3b-vb6: explicit page format from the preview modal's
     /// Portrait/Landscape toggle. Null falls back to the `landscape` flag.
     PdfPageFormat? pageFormat,
+
     /// Phase K Shot 3c-columns: indices into headers/rows that may be
     /// dropped when rendering in portrait with more columns than fit.
     List<int> optionalColumnIndices = const [],
+
     /// Run G: Optional preloaded school logo bytes.
     Uint8List? logoBytes,
+
     /// Run G: Optional margins override.
     double? marginLeft,
     double? marginRight,
   }) async {
-    logoBytes ??= await LogoRepository.loadLogoBytes();
+    logoBytes ??= await LogoRepository.loadPdfLogoBytes();
+    final logoImage = LogoRepository.createPdfMemoryImage(logoBytes);
 
     // Rebind to local mutable variables so the optional-column stripping
     // block can reassign them.
@@ -77,18 +83,22 @@ class Vb6TableReportPdf {
     final doc = pw.Document();
     final boldFont = pw.Font.helveticaBold();
     final regularFont = pw.Font.helvetica();
-    final aligns = columnAlignsL ??
+    final aligns =
+        columnAlignsL ??
         List<Vb6ColumnAlign>.filled(headersL.length, Vb6ColumnAlign.left);
 
     // Phase K Shot 3b-vb6: the modal's orientation override wins; otherwise
     // the report's own `landscape` flag decides the format.
-    final activeFormat = pageFormat ??
+    final activeFormat =
+        pageFormat ??
         (landscape ? PdfPageFormat.a4.landscape : PdfPageFormat.a4);
 
     final isLandscapeFormat = activeFormat.width > activeFormat.height;
-    final effectiveMarginLeft = marginLeft ??
+    final effectiveMarginLeft =
+        marginLeft ??
         ((breakPerGroup && isLandscapeFormat) ? 20.0 : kMarginLeft);
-    final effectiveMarginRight = marginRight ??
+    final effectiveMarginRight =
+        marginRight ??
         ((breakPerGroup && isLandscapeFormat) ? 20.0 : kMarginRight);
 
     // ---- Phase K Shot 3c-columns: portrait-mode optional-column stripping --
@@ -101,9 +111,10 @@ class Vb6TableReportPdf {
         headersL.length > 7 &&
         optionalColumnIndices.isNotEmpty) {
       final optionalSet = optionalColumnIndices.toSet();
-      final kept = List<int>.generate(headersL.length, (i) => i)
-          .where((i) => !optionalSet.contains(i))
-          .toList();
+      final kept = List<int>.generate(
+        headersL.length,
+        (i) => i,
+      ).where((i) => !optionalSet.contains(i)).toList();
       final sourceAligns = columnAlignsL;
       headersL = kept.map((i) => headersL[i]).toList();
       rowsL = [
@@ -121,9 +132,11 @@ class Vb6TableReportPdf {
           )
           .toList();
       columnAlignsL = kept
-          .map((i) => (sourceAligns != null && i < sourceAligns.length)
-              ? sourceAligns[i]
-              : Vb6ColumnAlign.left)
+          .map(
+            (i) => (sourceAligns != null && i < sourceAligns.length)
+                ? sourceAligns[i]
+                : Vb6ColumnAlign.left,
+          )
           .toList();
     }
 
@@ -176,8 +189,7 @@ class Vb6TableReportPdf {
     // SQLite date storage often surfaces as `10/14/22 00:00:00` or
     // `2022-10-14T00:00:00`; the trailing midnight time is pure noise on a
     // printed report. Strip it from every rendered cell.
-    String cleanCell(String v) =>
-        v.replaceAll(RegExp(r'[ T]00:00:00$'), '');
+    String cleanCell(String v) => v.replaceAll(RegExp(r'[ T]00:00:00$'), '');
 
     final normalizedRows = [
       for (var i = 0; i < rowsL.length; i++)
@@ -191,42 +203,52 @@ class Vb6TableReportPdf {
             rows: [
               for (var i = 0; i < groupsL[gi].rows.length; i++)
                 normalizeRow(
-                    groupsL[gi].rows[i], 'group $gi row $i (groups[$gi])'),
+                  groupsL[gi].rows[i],
+                  'group $gi row $i (groups[$gi])',
+                ),
             ],
           ),
     ];
 
     // Apply the kept-column filter + timestamp cleanup to rows and groups.
     List<String> filterRow(List<String> row) => [
-          for (final c in keptIndices) cleanCell(row[c]),
-        ];
+      for (final c in keptIndices) cleanCell(row[c]),
+    ];
 
     final keptRows = useFiltering
         ? [for (final row in normalizedRows) filterRow(row)]
-        : [for (final row in normalizedRows) [for (final c in row) cleanCell(c)]];
+        : [
+            for (final row in normalizedRows)
+              [for (final c in row) cleanCell(c)],
+          ];
     final keptGroups = [
       for (final g in normalizedGroups)
         Vb6ReportGroup(
           bandTitle: g.bandTitle,
           rows: useFiltering
               ? [for (final row in g.rows) filterRow(row)]
-              : [for (final row in g.rows) [for (final c in row) cleanCell(c)]],
+              : [
+                  for (final row in g.rows) [for (final c in row) cleanCell(c)],
+                ],
         ),
     ];
     final keptHeaders = useFiltering
         ? [for (final c in keptIndices) headersL[c]]
         : headersL;
     final keptAligns = [
-      for (final c in useFiltering
-          ? keptIndices
-          : List<int>.generate(headersL.length, (i) => i))
+      for (final c
+          in useFiltering
+              ? keptIndices
+              : List<int>.generate(headersL.length, (i) => i))
         c < aligns.length ? aligns[c] : Vb6ColumnAlign.left,
     ];
 
     // Column-count integrity assertions (debug builds only; release code
     // above already pads/truncates so these hold by construction).
-    assert(keptHeaders.length ==
-        (useFiltering ? keptIndices.length : headersL.length));
+    assert(
+      keptHeaders.length ==
+          (useFiltering ? keptIndices.length : headersL.length),
+    );
     for (final row in keptRows) {
       assert(row.length == keptHeaders.length);
     }
@@ -268,7 +290,9 @@ class Vb6TableReportPdf {
                 'name' => const pw.FlexColumnWidth(1.4),
                 'father name' => const pw.FlexColumnWidth(1.3),
                 'permanent address' => const pw.FlexColumnWidth(2.2),
-                _ => pw.FlexColumnWidth((columnMaxLen(c) / 8.0).clamp(0.7, 3.2)),
+                _ => pw.FlexColumnWidth(
+                  (columnMaxLen(c) / 8.0).clamp(0.7, 3.2),
+                ),
               })
             : pw.FlexColumnWidth((columnMaxLen(c) / 8.0).clamp(0.7, 3.2)),
     };
@@ -283,186 +307,162 @@ class Vb6TableReportPdf {
     }
 
     pw.Widget tableFor(List<List<String>> data) => pw.TableHelper.fromTextArray(
-          headers: keptHeaders,
-          data: data,
-          columnWidths: keptColumnWidths,
-          border: pw.TableBorder.all(
-            color: ReportTheme.borderRuleColor,
-            width: 0.5,
-          ),
-          headerStyle:
-              ReportTheme.tableHeaderStyle.copyWith(fontSize: breakPerGroup ? 10.5 : 8.5),
-          headerDecoration: const pw.BoxDecoration(
-            color: ReportTheme.primaryColor,
-          ),
-          headerAlignments: {
-            for (var i = 0; i < keptHeaders.length; i++) i: alignFor(i),
-          },
-          headerPadding: const pw.EdgeInsets.symmetric(
-            horizontal: 4,
-            vertical: 4.5,
-          ),
-          cellStyle: ReportTheme.tableCellStyle.copyWith(fontSize: breakPerGroup ? 9.5 : 8.0),
-          cellAlignment: pw.Alignment.centerLeft,
-          cellAlignments: {
-            for (var i = 0; i < keptHeaders.length; i++) i: alignFor(i),
-          },
-          cellPadding: const pw.EdgeInsets.symmetric(
-            horizontal: 4,
-            vertical: 3.5,
-          ),
-          rowDecoration: const pw.BoxDecoration(
-            color: ReportTheme.tableRowAltBg,
-          ),
-          oddRowDecoration: const pw.BoxDecoration(color: PdfColors.white),
-        );
+      headers: keptHeaders,
+      data: data,
+      columnWidths: keptColumnWidths,
+      border: pw.TableBorder.all(
+        color: ReportTheme.borderRuleColor,
+        width: 0.5,
+      ),
+      headerStyle: ReportTheme.tableHeaderStyle.copyWith(
+        fontSize: breakPerGroup ? 10.5 : 8.5,
+      ),
+      headerDecoration: const pw.BoxDecoration(color: ReportTheme.primaryColor),
+      headerAlignments: {
+        for (var i = 0; i < keptHeaders.length; i++) i: alignFor(i),
+      },
+      headerPadding: const pw.EdgeInsets.symmetric(
+        horizontal: 4,
+        vertical: 4.5,
+      ),
+      cellStyle: ReportTheme.tableCellStyle.copyWith(
+        fontSize: breakPerGroup ? 9.5 : 8.0,
+      ),
+      cellAlignment: pw.Alignment.centerLeft,
+      cellAlignments: {
+        for (var i = 0; i < keptHeaders.length; i++) i: alignFor(i),
+      },
+      cellPadding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3.5),
+      rowDecoration: const pw.BoxDecoration(color: ReportTheme.tableRowAltBg),
+      oddRowDecoration: const pw.BoxDecoration(color: PdfColors.white),
+    );
 
     // Header closure — extracted verbatim so every page (single-MultiPage or
     // per-group MultiPage) renders the identical school header + title banner.
     pw.Widget buildHeader(pw.Context context) => pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+      children: [
+        pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.center,
           children: [
-            pw.Row(
-              crossAxisAlignment: pw.CrossAxisAlignment.center,
-              children: [
-                if (logoBytes != null)
-                  pw.Container(
-                    width: 48,
-                    height: 48,
-                    alignment: pw.Alignment.center,
-                    child: pw.Image(
-                      pw.MemoryImage(logoBytes),
-                      fit: pw.BoxFit.contain,
-                    ),
-                  )
-                else
-                  pw.Container(
-                    width: 48,
-                    height: 48,
-                    decoration: const pw.BoxDecoration(
-                      color: ReportTheme.primaryColor,
-                      borderRadius:
-                          pw.BorderRadius.all(pw.Radius.circular(4)),
-                    ),
-                    alignment: pw.Alignment.center,
-                    child: pw.Text(
-                      'AH',
-                      style: const pw.TextStyle(
-                        fontSize: 16,
-                        fontWeight: pw.FontWeight.bold,
-                        color: PdfColors.white,
-                      ),
-                    ),
-                  ),
-                pw.SizedBox(width: 10),
-                pw.Expanded(
-                  child: pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                    children: [
-                      pw.Text(
-                        branchName.isNotEmpty
-                            ? branchName.toUpperCase()
-                            : 'SCHOOL',
-                        style: pw.TextStyle(
-                          font: boldFont,
-                          fontSize: 16,
-                          color: ReportTheme.primaryColor,
-                        ),
-                      ),
-                      if (branchAddress.isNotEmpty) ...[
-                        pw.SizedBox(height: 2),
-                        pw.Text(
-                          branchAddress,
-                          style: pw.TextStyle(
-                            font: regularFont,
-                            fontSize: 8.5,
-                            color: ReportTheme.secondaryColor,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+            if (logoImage != null)
+              pw.Container(
+                width: 48,
+                height: 48,
+                alignment: pw.Alignment.center,
+                child: pw.Image(logoImage, fit: pw.BoxFit.contain),
+              )
+            else
+              pw.Container(
+                width: 48,
+                height: 48,
+                decoration: const pw.BoxDecoration(
+                  color: ReportTheme.primaryColor,
+                  borderRadius: pw.BorderRadius.all(pw.Radius.circular(4)),
                 ),
-              ],
-            ),
-            pw.SizedBox(height: 8),
-            pw.Container(
-              padding: const pw.EdgeInsets.symmetric(
-                vertical: 4,
-                horizontal: 8,
-              ),
-              decoration: const pw.BoxDecoration(
-                color: ReportTheme.bannerBgColor,
-                border: pw.Border(
-                  top: pw.BorderSide(
-                    color: ReportTheme.primaryColor,
-                    width: 1.5,
-                  ),
-                  bottom: pw.BorderSide(
-                    color: ReportTheme.primaryColor,
-                    width: 1.5,
+                alignment: pw.Alignment.center,
+                child: pw.Text(
+                  'AH',
+                  style: const pw.TextStyle(
+                    fontSize: 16,
+                    fontWeight: pw.FontWeight.bold,
+                    color: PdfColors.white,
                   ),
                 ),
               ),
-              child: pw.Row(
-                // Phase K-6 Run 2: Expanded-wrapped — the title + filter
-                // subtitle measured ~95% of the portrait printable width
-                // (within the K-1 5% cross-platform danger zone), so they
-                // wrap instead of overflowing the right page edge.
+            pw.SizedBox(width: 10),
+            pw.Expanded(
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Expanded(
-                    child: pw.Text(
-                      title.toUpperCase(),
-                      style: pw.TextStyle(
-                        font: boldFont,
-                        fontSize: 11,
-                        color: ReportTheme.primaryColor,
-                      ),
+                  pw.Text(
+                    branchName.isNotEmpty ? branchName.toUpperCase() : 'SCHOOL',
+                    style: pw.TextStyle(
+                      font: boldFont,
+                      fontSize: 16,
+                      color: ReportTheme.primaryColor,
                     ),
                   ),
-                  if (subtitle.isNotEmpty)
-                    pw.Expanded(
-                      child: pw.Text(
-                        subtitle,
-                        style: pw.TextStyle(
-                          font: boldFont,
-                          fontSize: 9.5,
-                          color: ReportTheme.secondaryColor,
-                        ),
-                        textAlign: pw.TextAlign.right,
+                  if (branchAddress.isNotEmpty) ...[
+                    pw.SizedBox(height: 2),
+                    pw.Text(
+                      branchAddress,
+                      style: pw.TextStyle(
+                        font: regularFont,
+                        fontSize: 8.5,
+                        color: ReportTheme.secondaryColor,
                       ),
                     ),
+                  ],
                 ],
               ),
             ),
-            pw.SizedBox(height: 8),
           ],
-        );
+        ),
+        pw.SizedBox(height: 8),
+        pw.Container(
+          padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+          decoration: const pw.BoxDecoration(
+            color: ReportTheme.bannerBgColor,
+            border: pw.Border(
+              top: pw.BorderSide(color: ReportTheme.primaryColor, width: 1.5),
+              bottom: pw.BorderSide(
+                color: ReportTheme.primaryColor,
+                width: 1.5,
+              ),
+            ),
+          ),
+          child: pw.Row(
+            // Phase K-6 Run 2: Expanded-wrapped — the title + filter
+            // subtitle measured ~95% of the portrait printable width
+            // (within the K-1 5% cross-platform danger zone), so they
+            // wrap instead of overflowing the right page edge.
+            children: [
+              pw.Expanded(
+                child: pw.Text(
+                  title.toUpperCase(),
+                  style: pw.TextStyle(
+                    font: boldFont,
+                    fontSize: 11,
+                    color: ReportTheme.primaryColor,
+                  ),
+                ),
+              ),
+              if (subtitle.isNotEmpty)
+                pw.Expanded(
+                  child: pw.Text(
+                    subtitle,
+                    style: pw.TextStyle(
+                      font: boldFont,
+                      fontSize: 9.5,
+                      color: ReportTheme.secondaryColor,
+                    ),
+                    textAlign: pw.TextAlign.right,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        pw.SizedBox(height: 8),
+      ],
+    );
 
     // Footer closure — identical on every page.
-    pw.Widget buildFooter(pw.Context context) => ReportTheme.buildStandardFooter(
-          context,
-          branchName: branchName,
-        );
+    pw.Widget buildFooter(pw.Context context) =>
+        ReportTheme.buildStandardFooter(context, branchName: branchName);
 
     // Body builder — extracted verbatim from the previous `build:` closure.
     // [groupsForPage] scopes which group bands render on this page: all
     // groups for shared-page mode, exactly one group for break-per-group mode.
     List<pw.Widget> buildBody(List<Vb6ReportGroup> groupsForPage) {
       if (groupsForPage.isEmpty) {
-        return [
-          tableFor(rowsL),
-          pw.SizedBox(height: 8),
-        ];
+        return [tableFor(rowsL), pw.SizedBox(height: 8)];
       }
       return [
         for (final group in groupsForPage) ...[
           pw.Container(
             alignment: pw.Alignment.centerLeft,
-            padding: const pw.EdgeInsets.symmetric(
-              vertical: 4,
-              horizontal: 8,
-            ),
+            padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 8),
             decoration: const pw.BoxDecoration(
               color: ReportTheme.bannerBgColor,
               border: pw.Border(
@@ -505,10 +505,7 @@ class Vb6TableReportPdf {
           header: buildHeader,
           footer: buildFooter,
           build: (context) {
-            return [
-              tableFor(keptRows),
-              pw.SizedBox(height: 8),
-            ];
+            return [tableFor(keptRows), pw.SizedBox(height: 8)];
           },
         ),
       );

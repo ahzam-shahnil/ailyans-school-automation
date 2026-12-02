@@ -4,12 +4,77 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
+import 'package:pdf/widgets.dart' as pw;
 import 'package:sqflite/sqflite.dart';
 
 import '../core/db/database.dart';
+import '../core/utils/logo_processor.dart';
 import '../core/utils/tenant_storage.dart';
 
 class LogoRepository {
+  static const int pdfLogoThresholdBytes = 120 * 1024;
+
+  static Uint8List? _cachedRawPdfSource;
+  static Uint8List? _cachedPdfLogoBytes;
+
+  @visibleForTesting
+  static int pdfNormalizeCallCount = 0;
+
+  /// Clears any memoized in-memory PDF logo bytes.
+  static void clearPdfLogoCache() {
+    _cachedRawPdfSource = null;
+    _cachedPdfLogoBytes = null;
+  }
+
+  /// Pure in-memory normalization for PDF logo embedding.
+  /// Downscales oversized logos (`> 120 KB`) via [LogoProcessor] and caches the
+  /// normalized bytes in memory keyed on source byte equality. Zero DB writes.
+  static Uint8List? normalizePdfLogoBytes(Uint8List? rawBytes) {
+    if (rawBytes == null || rawBytes.isEmpty) return null;
+    if (rawBytes.length <= pdfLogoThresholdBytes) {
+      return rawBytes;
+    }
+    final cachedRaw = _cachedRawPdfSource;
+    final cachedOut = _cachedPdfLogoBytes;
+    if (cachedRaw != null &&
+        cachedOut != null &&
+        _bytesEqual(cachedRaw, rawBytes)) {
+      return cachedOut;
+    }
+    pdfNormalizeCallCount++;
+    final processed = LogoProcessor.tryProcessLogoBytes(rawBytes);
+    final normalized = processed?.bytes ?? rawBytes;
+    _cachedRawPdfSource = rawBytes;
+    _cachedPdfLogoBytes = normalized;
+    return normalized;
+  }
+
+  static bool _bytesEqual(Uint8List a, Uint8List b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (int i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  /// Pure-read PDF logo loader that guards oversized legacy stored logos
+  /// (`> 120 KB`) in memory with zero DB/outbox writes.
+  static Future<Uint8List?> loadPdfLogoBytes([
+    DatabaseExecutor? dbOverride,
+  ]) async {
+    final rawBytes = await loadLogoBytes(dbOverride);
+    return normalizePdfLogoBytes(rawBytes);
+  }
+
+  /// Builds a single reusable [pw.MemoryImage] for one PDF document, applying
+  /// [normalizePdfLogoBytes] if the caller passed raw unoptimized bytes.
+  static pw.MemoryImage? createPdfMemoryImage(Uint8List? rawBytes) {
+    final normalized = normalizePdfLogoBytes(rawBytes);
+    if (normalized == null || normalized.isEmpty) return null;
+    return pw.MemoryImage(normalized);
+  }
+
   final Directory? overrideDirectory;
   final String? overrideDocumentsPath;
   final String? overrideTenantId;

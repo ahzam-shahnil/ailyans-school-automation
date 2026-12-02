@@ -1688,7 +1688,8 @@ class ThreeCopyVouchersPdf {
     PdfPageFormat? pageFormat,
     Uint8List? logoBytes,
   }) async {
-    logoBytes ??= await LogoRepository.loadLogoBytes();
+    logoBytes ??= await LogoRepository.loadPdfLogoBytes();
+    final logoImage = LogoRepository.createPdfMemoryImage(logoBytes);
     final doc = pw.Document(
       title: 'Fee Vouchers - $branchName',
       author: branchName,
@@ -1715,7 +1716,7 @@ class ThreeCopyVouchersPdf {
                     bankName: bankName,
                     bankBranch: bankBranch,
                     bankAcctNo: bankAcctNo,
-                    logoBytes: logoBytes,
+                    logoImage: logoImage,
                   ),
                 ),
                 _buildCutSeparator(),
@@ -1729,7 +1730,7 @@ class ThreeCopyVouchersPdf {
                     bankName: bankName,
                     bankBranch: bankBranch,
                     bankAcctNo: bankAcctNo,
-                    logoBytes: logoBytes,
+                    logoImage: logoImage,
                   ),
                 ),
                 _buildCutSeparator(),
@@ -1743,7 +1744,7 @@ class ThreeCopyVouchersPdf {
                     bankName: bankName,
                     bankBranch: bankBranch,
                     bankAcctNo: bankAcctNo,
-                    logoBytes: logoBytes,
+                    logoImage: logoImage,
                   ),
                 ),
               ],
@@ -1769,7 +1770,7 @@ class ThreeCopyVouchersPdf {
                     bankName: bankName,
                     bankBranch: bankBranch,
                     bankAcctNo: bankAcctNo,
-                    logoBytes: logoBytes,
+                    logoImage: logoImage,
                   ),
                 ),
                 _buildHorizontalCutSeparator(),
@@ -1783,7 +1784,7 @@ class ThreeCopyVouchersPdf {
                     bankName: bankName,
                     bankBranch: bankBranch,
                     bankAcctNo: bankAcctNo,
-                    logoBytes: logoBytes,
+                    logoImage: logoImage,
                   ),
                 ),
                 _buildHorizontalCutSeparator(),
@@ -1797,7 +1798,7 @@ class ThreeCopyVouchersPdf {
                     bankName: bankName,
                     bankBranch: bankBranch,
                     bankAcctNo: bankAcctNo,
-                    logoBytes: logoBytes,
+                    logoImage: logoImage,
                   ),
                 ),
               ],
@@ -1845,7 +1846,7 @@ class ThreeCopyVouchersPdf {
   static pw.Widget _buildSchoolHeader({
     required String branchName,
     required String branchAddress,
-    Uint8List? logoBytes,
+    pw.MemoryImage? logoImage,
   }) {
     final nameUpper = branchName.toUpperCase();
     String line1 = "AILYAN'S";
@@ -1869,13 +1870,13 @@ class ThreeCopyVouchersPdf {
     return pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.center,
       children: [
-        if (logoBytes != null)
+        if (logoImage != null)
           pw.Container(
             width: 34,
             height: 34,
             margin: const pw.EdgeInsets.only(right: 6),
             alignment: pw.Alignment.center,
-            child: pw.Image(pw.MemoryImage(logoBytes), fit: pw.BoxFit.contain),
+            child: pw.Image(logoImage, fit: pw.BoxFit.contain),
           )
         else
           pw.Container(
@@ -2587,7 +2588,7 @@ class ThreeCopyVouchersPdf {
     required String bankName,
     required String bankBranch,
     required String bankAcctNo,
-    Uint8List? logoBytes,
+    pw.MemoryImage? logoImage,
   }) {
     final arrearsAmount = v.lineItems
         .where((li) => li.headName.toLowerCase().contains('arrear'))
@@ -2615,7 +2616,7 @@ class ThreeCopyVouchersPdf {
           _buildSchoolHeader(
             branchName: branchName,
             branchAddress: branchAddress,
-            logoBytes: logoBytes,
+            logoImage: logoImage,
           ),
           pw.SizedBox(height: 3),
           _buildBarcodeStrip(v.voucherMasId),
@@ -2660,7 +2661,7 @@ class ThreeCopyVouchersPdf {
     required String bankName,
     required String bankBranch,
     required String bankAcctNo,
-    Uint8List? logoBytes,
+    pw.MemoryImage? logoImage,
   }) {
     final arrearsAmount = v.lineItems
         .where((li) => li.headName.toLowerCase().contains('arrear'))
@@ -2694,7 +2695,7 @@ class ThreeCopyVouchersPdf {
                 _buildSchoolHeader(
                   branchName: branchName,
                   branchAddress: branchAddress,
-                  logoBytes: logoBytes,
+                  logoImage: logoImage,
                 ),
                 pw.SizedBox(height: 3),
                 _buildBankDetailsBox(

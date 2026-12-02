@@ -250,7 +250,7 @@ class ReportPreviewNotifier extends StateNotifier<ReportPreviewState> {
     final branchAddress = _safeBranchAddress();
 
     if (mode == 0) {
-      final logoBytes = await LogoRepository.loadLogoBytes();
+      final logoBytes = await LogoRepository.loadPdfLogoBytes();
       // Three-Copy Slips (one page per student, 3 columns: Student/School/Bank)
       return ThreeCopyVouchersPdf.generate(
         vouchers: vouchers,

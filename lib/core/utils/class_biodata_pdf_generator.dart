@@ -77,27 +77,31 @@ class ClassBiodataPdfGenerator {
     Uint8List? logoBytes,
     PdfPageFormat? pageFormat,
   }) async {
-    final schoolName =
-        TenantStorage.resolveSchoolName(branchName, fallback: 'School');
-    final schoolAddress =
-        TenantStorage.resolveSchoolAddress(branchAddress, fallback: '');
-    logoBytes ??= await LogoRepository.loadLogoBytes();
+    final schoolName = TenantStorage.resolveSchoolName(
+      branchName,
+      fallback: 'School',
+    );
+    final schoolAddress = TenantStorage.resolveSchoolAddress(
+      branchAddress,
+      fallback: '',
+    );
+    logoBytes ??= await LogoRepository.loadPdfLogoBytes();
 
     final rows = students.map((s) {
       final rollStr = s.rollNo > 0 ? '${s.rollNo}' : '-';
       final regStr = s.regId > 0 ? '${s.regId}' : '-';
-      final nameStr =
-          s.studentName.trim().isNotEmpty ? s.studentName.trim() : '-';
-      final fatherStr =
-          s.fatherName.trim().isNotEmpty ? s.fatherName.trim() : '-';
-      final contactStr =
-          (s.contactNo != null && s.contactNo!.trim().isNotEmpty)
-              ? s.contactNo!.trim()
-              : '-';
-      final addressStr =
-          (s.address != null && s.address!.trim().isNotEmpty)
-              ? s.address!.trim()
-              : '-';
+      final nameStr = s.studentName.trim().isNotEmpty
+          ? s.studentName.trim()
+          : '-';
+      final fatherStr = s.fatherName.trim().isNotEmpty
+          ? s.fatherName.trim()
+          : '-';
+      final contactStr = (s.contactNo != null && s.contactNo!.trim().isNotEmpty)
+          ? s.contactNo!.trim()
+          : '-';
+      final addressStr = (s.address != null && s.address!.trim().isNotEmpty)
+          ? s.address!.trim()
+          : '-';
 
       return [
         rollStr,
