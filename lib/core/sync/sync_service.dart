@@ -429,6 +429,11 @@ class SyncService {
     }
   }
 
+  /// Test-only factory for [runStartupPush] and [runStartupPull] so cold-boot
+  /// gate tests can verify the active post-init path without hitting network.
+  @visibleForTesting
+  static SyncService Function()? startupServiceFactory;
+
   /// Startup push: awaits idempotent init, resets any stale re-entrancy guard,
   /// then drains the outbox. Skipped if offline/unconfigured. Never throws.
   static Future<SyncPushResult> runStartupPush() async {
@@ -481,7 +486,7 @@ class SyncService {
         "UPDATE _sync_state SET is_applying_remote = 0 "
         "WHERE table_name = '__global__'",
       );
-      final svc = SyncService();
+      final svc = (startupServiceFactory ?? SyncService.new)();
       return await svc.pushOutbox();
     } catch (e) {
       debugPrint('[F-4a-2] Startup push error: $e');
@@ -527,7 +532,7 @@ class SyncService {
       return SyncPullResult.skippedResult;
     }
     try {
-      final svc = SyncService();
+      final svc = (startupServiceFactory ?? SyncService.new)();
       return await svc.pullDelta();
     } catch (e) {
       debugPrint('[F-4b] Startup pull error: $e');

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -8,11 +9,26 @@ import 'package:window_manager/window_manager.dart';
 import 'app.dart';
 import 'core/db/database.dart';
 import 'core/providers/system_settings_provider.dart';
-import 'core/sync/supabase_client.dart';
 import 'core/sync/sync_service.dart';
 
 // Phase G-8 Shot 5: Production polish — re-export root app widget with debugShowCheckedModeBanner: false
 export 'app.dart' show AilyansApp;
+
+/// Fire-and-forget cold-boot cloud sync runner.
+///
+/// Delegates straight to [SyncService.runStartupPush] and
+/// [SyncService.runStartupPull], which check the subscription gate before
+/// calling `SupabaseClientWrapper.init()`. Offline failures stay isolated here.
+Future<void> runColdBootSync() {
+  return SyncService.runStartupPush()
+      .then((_) => SyncService.runStartupPull())
+      .then<void>((_) {})
+      .catchError((Object error, StackTrace stack) {
+        // Offline boot must never crash or block the app. Local SQLite is
+        // already open; sync retries on the next connectivity edge.
+        debugPrint('[main] Startup sync failed (offline?): $error');
+      });
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -55,19 +71,7 @@ void main() async {
   }
 
   if (const bool.fromEnvironment('CLOUD_SYNC_CONFIGURED', defaultValue: true)) {
-    bool syncBootstrapped = false;
-    SupabaseClientWrapper.init()
-        .then((ready) async {
-          if (!ready || syncBootstrapped) return;
-          syncBootstrapped = true;
-          await SyncService.runStartupPush();
-          await SyncService.runStartupPull();
-        })
-        .catchError((Object error, StackTrace stack) {
-          // Offline boot must never crash or block the app. Local SQLite is
-          // already open; sync retries on the next connectivity edge.
-          debugPrint('[main] Startup sync failed (offline?): $error');
-        });
+    unawaited(runColdBootSync());
   }
 
   runApp(

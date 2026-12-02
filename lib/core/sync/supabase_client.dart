@@ -21,9 +21,15 @@ class SupabaseClientWrapper {
   /// The Supabase project URL currently in use, or null when unconfigured.
   static String? get supabaseUrl => _currentUrl;
 
+  /// Test-only override for [init] so cold-boot gate tests can assert whether
+  /// Supabase initialization/sign-in was attempted without network I/O.
+  @visibleForTesting
+  static Future<bool> Function()? initOverride;
+
   /// Returns true iff Supabase is initialized AND a valid session exists.
   /// Idempotent. Never throws.
   static Future<bool> init() async {
+    if (initOverride != null) return initOverride!();
     if (_initialized && _authReady) return true;
 
     final isAilyans = BuildConfig.isAilyansEdition;
@@ -199,5 +205,6 @@ class SupabaseClientWrapper {
     _initialized = false;
     _authReady = false;
     _currentUrl = null;
+    initOverride = null;
   }
 }
