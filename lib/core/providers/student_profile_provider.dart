@@ -41,6 +41,13 @@ class StudentProfileBundle {
   /// present a stale active enrollment as `Active`.
   final bool hasLeftRecord;
 
+  /// Phase L-7d: the student's full SchLeaving history (SLID, LeftDate,
+  /// LeftClass + resolved class name, TermOfLeavign, Charactor, Remarks),
+  /// newest SLID first. Read-only display data for the Enrollment History
+  /// tab's School Leaving (SLC) History card — historical SLC records stay
+  /// intact even when the student was later re-admitted.
+  final List<Map<String, dynamic>> slcRecords;
+
   const StudentProfileBundle({
     required this.student,
     required this.enrollments,
@@ -60,6 +67,7 @@ class StudentProfileBundle {
     required this.attendance,
     this.isEnrolled = true,
     this.hasLeftRecord = false,
+    this.slcRecords = const [],
   });
 
   /// Canonical school standing resolved via [StudentStatusResolver].
@@ -132,10 +140,7 @@ final studentProfileProvider = FutureProvider.autoDispose
           .toList();
 
       // 5. School-leaving record (Shot 2a): the leaving workflow commits into
-      // `SchLeaving` and deactivates the enrollment. If a leaving row exists we
-      // reconcile any stale active enrollment (Present = 1 / VGen = 'Y') so an
-      // SLC-issued student is never stuck as `Active` in their old class, and
-      // the profile renders the `Alumni` status badge.
+      // `SchLeaving` and deactivates the enrollment.
       //
       // Enrollment parity: `SchLeaving` keeps one row per student forever, so a
       // student who left and was later re-enrolled (bulk enrollment / promotion)
@@ -144,6 +149,14 @@ final studentProfileProvider = FutureProvider.autoDispose
       // leaving record is only authoritative when it is not followed by an
       // active enrollment in the same or a later session (the same
       // Present-first rule the Student Directory uses).
+      //
+      // Phase L-7d: this provider is a READ path (FutureProvider read on every
+      // profile open). The Shot 2a reconciliation UPDATE that used to run here
+      // (UPDATE Student_Class SET Present = 0, VGen = 'N' when hasLeftRecord)
+      // was a silent write-on-read and is removed — status display below is
+      // computed purely from the read-only resolver, and the only writers of
+      // Student_Class remain the explicit leaving / enrollment / promotion
+      // workflows.
       final activeSessionYr =
           await StudentStatusResolver.resolveActiveSessionYr(db);
 
@@ -162,17 +175,20 @@ final studentProfileProvider = FutureProvider.autoDispose
           (e) => (present: e.present, sessionYr: e.sessionYr),
         ),
       );
-      if (hasLeftRecord) {
-        await db.rawUpdate(
-          '''
-        UPDATE Student_Class
-        SET Present = 0, VGen = 'N'
-        WHERE Stu_RegID = ?
-          AND (COALESCE(Present, 0) = 1 OR COALESCE(VGen, 'Y') = 'Y')
-        ''',
-          [stuRegId],
-        );
-      }
+
+      // Phase L-7d: full SLC history for the Enrollment History tab. The
+      // LEFT JOIN resolves the Class at Leaving name so the card never shows
+      // a raw numeric ClassID.
+      final slcRecords = (await db.rawQuery(
+        '''
+        SELECT sl.*, c.CName AS LeftClassName
+        FROM SchLeaving sl
+        LEFT JOIN Class c ON c.ClassID = sl.LeftClass
+        WHERE sl.StuRegID = ?
+        ORDER BY sl.SLID DESC
+      ''',
+        [stuRegId],
+      )).map((r) => Map<String, dynamic>.from(r)).toList(growable: false);
 
       // Current-session enrollment ONLY (decouples prior-session rows so an
       // unenrolled active student never displays a stale historical class).
@@ -387,6 +403,7 @@ final studentProfileProvider = FutureProvider.autoDispose
         attendance: attendanceRows,
         isEnrolled: isEnrolled,
         hasLeftRecord: hasLeftRecord,
+        slcRecords: slcRecords,
       );
     });
 

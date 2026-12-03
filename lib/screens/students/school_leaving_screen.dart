@@ -53,10 +53,6 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
 
   String? _lastSyncedUri;
 
-  // Shot 2b: students whose stale enrollment was already reconciled after
-  // loading an existing SchLeaving record.
-  final Set<int> _reconciledStuRegIds = <int>{};
-
   // Shot 3i fix 6: the student whose certificateFields enrichment was last
   // pushed into the controllers — a NEW selection always re-fills (the
   // controllers were just cleared), the same student only re-fills when the
@@ -569,6 +565,11 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
   /// Shot 2b: a student with an issued SLC must never keep an active
   /// enrollment. Updates ALL Student_Class rows for the student across all
   /// sessions (Present = 0, VGen = 'N').
+  ///
+  /// Phase L-7d: explicit-commit-only. This runs exclusively from
+  /// _handleCommit after the admin confirms Commit School Leaving — never
+  /// from a load/select/build path. Viewing or selecting a student performs
+  /// zero DB writes.
   Future<void> _reconcileEnrollment(int stuRegId) async {
     try {
       final db = await DatabaseService.instance.database;
@@ -671,7 +672,6 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
     if (!mounted) return;
 
     _invalidateDependentProviders();
-    _reconciledStuRegIds.remove(student.stuRegId);
     await ref.read(schoolLeavingProvider.notifier).loadInitialData();
     if (!mounted) return;
     await ref
@@ -958,24 +958,20 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
         _remarksController.text = next.remarks;
       }
 
-      // Shot 2b: if a freshly SELECTED student already has an SLC but
-      // Student_Class still shows an active enrollment, reconcile it once
-      // automatically. Only fires on selection change — not when the same
-      // student re-syncs right after committing a new SLC (that path runs
-      // its own unenroll inside _handleCommit).
+      // Phase L-7d: selecting a student is 100% read-only. The Shot 2b
+      // auto-reconcile that used to fire here (UPDATE Student_Class SET
+      // Present = 0 on every selection of a student with an SLC) silently
+      // flipped re-admitted students (#4605-shape: historical SchLeaving row
+      // + active Present = 1 enrollment) back into Alumni and dropped them
+      // from the Students Directory. It is removed — the only remaining
+      // enrollment writes on this screen are the explicit Commit School
+      // Leaving flow (_handleCommit -> _reconcileEnrollment) and the
+      // explicit Revoke SLC / Re-Admit dialog.
       final loaded = next.selectedStudent;
       final previous = prev?.selectedStudent;
       final isNewSelection =
           loaded != null &&
           (previous == null || previous.stuRegId != loaded.stuRegId);
-      if (isNewSelection &&
-          loaded.hasExistingSlc &&
-          !_reconciledStuRegIds.contains(loaded.stuRegId)) {
-        _reconciledStuRegIds.add(loaded.stuRegId);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _reconcileEnrollment(loaded.stuRegId);
-        });
-      }
 
       // Shot 3d: (re)populate the editable certificate particulars whenever
       // a student is newly selected. The DOB / address / classes / dues-paid
@@ -1800,6 +1796,20 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
       // Shot 3a: normalize the legacy 'Compeletd Studies' typo on display.
       final term = _normalizeReason(state.selectedStudent?.existingSlcTerm);
       final termLabel = term.isEmpty ? '-' : term;
+      // Phase L-7d: a re-admitted student (#4605-shape) carries a historical
+      // SchLeaving row AND an active Present = 1 enrollment in the current
+      // session. They are NOT currently withdrawn — say so explicitly
+      // instead of the read-only 'record already exists' wording that
+      // implied an active departure.
+      final currentSession =
+          (ref.read(shellMetadataProvider).valueOrNull?.sessionYear ?? '')
+              .trim();
+      final selected = state.selectedStudent;
+      final isCurrentlyActive =
+          selected != null &&
+          selected.present == 1 &&
+          (currentSession.isEmpty ||
+              (selected.sessionYr ?? '').trim() == currentSession);
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
@@ -1819,6 +1829,8 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
               child: Text(
                 _editingSlc
                     ? 'Editing the existing School Leaving record (left $leftDate, $termLabel). Correct the fields below, then Update SLC Record.'
+                    : isCurrentlyActive
+                    ? 'Historical SLC on file — Student is currently Active in ${selected.classSecDisplay}.'
                     : 'A School Leaving record already exists for this student (left $leftDate, $termLabel). Fields are read-only.',
                 style: AppTypography.bodySmall.copyWith(
                   color: sem.info.fg,

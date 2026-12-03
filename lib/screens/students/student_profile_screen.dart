@@ -992,9 +992,15 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
         ),
         const SizedBox(width: AppSpacing.xs),
-        Text(
-          'Home',
-          style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
+        // Phase L-7d: Flexible + ellipsis on every breadcrumb segment so the
+        // trail shrinks instead of overflowing on 360dp screens.
+        Flexible(
+          child: Text(
+            'Home',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
+          ),
         ),
         const SizedBox(width: 6),
         Text(
@@ -1002,13 +1008,17 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
         ),
         const SizedBox(width: 6),
-        InkWell(
-          onTap: () => context.go('/students'),
-          child: Text(
-            'Students',
-            style: AppTypography.bodySmall.copyWith(
-              color: sem.brandPrimary,
-              fontWeight: FontWeight.w600,
+        Flexible(
+          child: InkWell(
+            onTap: () => context.go('/students'),
+            child: Text(
+              'Students',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.bodySmall.copyWith(
+                color: sem.brandPrimary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ),
@@ -1018,9 +1028,13 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
         ),
         const SizedBox(width: 6),
-        Text(
-          'Student #${student.stuRegId}',
-          style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
+        Flexible(
+          child: Text(
+            'Student #${student.stuRegId}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
+          ),
         ),
         const SizedBox(width: 6),
         Text(
@@ -1028,11 +1042,15 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           style: AppTypography.bodySmall.copyWith(color: sem.textMuted),
         ),
         const SizedBox(width: 6),
-        Text(
-          modeLabel,
-          style: AppTypography.bodySmall.copyWith(
-            color: sem.textPrimary,
-            fontWeight: FontWeight.bold,
+        Flexible(
+          child: Text(
+            modeLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.bodySmall.copyWith(
+              color: sem.textPrimary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
         const Spacer(),
@@ -3610,7 +3628,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 ),
               ),
             ),
-            if (trailing != null) trailing,
+            if (trailing != null) Flexible(child: trailing),
           ],
         ),
       ],
@@ -4146,28 +4164,31 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    OutlinedButton(
-                      child: const Text('Print Biodossier'),
-                      // Batch 1 (Ailyans): wire to the same working
-                      // print/PDF preview handler as 'Print Biodata'.
-                      onPressed: () => _printBiodata(student),
-                    ),
-                    if (canEditBiodata) ...[
-                      const SizedBox(width: AppSpacing.sm),
-                      ElevatedButton.icon(
-                        icon: const Icon(Icons.edit_outlined, size: 16),
-                        label: const Text('Edit Profile (F2)'),
-                        onPressed: () {
-                          _populateForm(student);
-                          ref.read(studentEditModeProvider.notifier).state =
-                              true;
-                        },
+                // Phase L-7d: Flexible + Wrap so the action buttons flow onto
+                // a second line instead of overflowing on 360dp screens.
+                Flexible(
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: AppSpacing.sm,
+                    children: [
+                      OutlinedButton(
+                        child: const Text('Print Biodossier'),
+                        // Batch 1 (Ailyans): wire to the same working
+                        // print/PDF preview handler as 'Print Biodata'.
+                        onPressed: () => _printBiodata(student),
                       ),
+                      if (canEditBiodata)
+                        ElevatedButton.icon(
+                          icon: const Icon(Icons.edit_outlined, size: 16),
+                          label: const Text('Edit Profile (F2)'),
+                          onPressed: () {
+                            _populateForm(student);
+                            ref.read(studentEditModeProvider.notifier).state =
+                                true;
+                          },
+                        ),
                     ],
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -4236,12 +4257,22 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           else if (ResponsiveBreakpoints.isMobile(context))
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: ConstrainedBox(
+              child: SizedBox(
                 // Phase G-9 Shot 3a: was minWidth: 500 — on 360dp screens the
                 // 'Present' badge column (flex 1.5) became narrower than the
                 // 'Active ✓' badge, overflowing 29px. 720dp guarantees every
                 // cell's intrinsic width. Mobile branch only.
-                constraints: const BoxConstraints(minWidth: 720),
+                //
+                // Phase L-7d: was ConstrainedBox(minWidth: 720) — inside a
+                // horizontal SingleChildScrollView the Table receives an
+                // UNBOUNDED max width, so FlexColumnWidth fell back to
+                // intrinsic sizing and the 'Present' cell collapsed to ~11px,
+                // overflowing again. A hard SizedBox(width: 780) gives the
+                // Table tight constraints so the flex columns actually
+                // distribute as designed, with enough room for the
+                // 'Active ✓' badge (Phase L-7d also rebalanced the Present
+                // column flex from 1.5 to 2.0).
+                width: 780,
                 child: _buildEnrollmentTable(enrollments),
               ),
             )
@@ -4249,8 +4280,160 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             // Shot 2a: natural height — the page-level scroll carries the
             // full enrollment timeline.
             _buildEnrollmentTable(enrollments),
+          // Phase L-7d: compact read-only School Leaving (SLC) History card —
+          // historical records stay visible even after a re-admission.
+          if (bundle.slcRecords.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            _buildSlcHistoryCard(bundle.slcRecords),
+          ],
         ],
       ),
+    );
+  }
+
+  String _slcFieldValue(Map<String, dynamic> row, String key) {
+    final v = row[key];
+    if (v == null) return '';
+    final s = v.toString().trim();
+    return s == 'null' ? '' : s;
+  }
+
+  /// Phase L-7d: compact, overflow-safe School Leaving (SLC) History card.
+  /// Rendered in the Enrollment History tab whenever the student has
+  /// SchLeaving rows. Chips wrap (never a fixed-width Table) so the card
+  /// fits 360 / 1024 / 1366 without overflow. This is display-only history:
+  /// the profile header status is untouched.
+  Widget _buildSlcHistoryCard(List<Map<String, dynamic>> slcRecords) {
+    return Container(
+      decoration: BoxDecoration(
+        color: sem.surfaceSunken,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: sem.borderSubtle),
+      ),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.description_outlined, size: 16, color: sem.info.fg),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'SCHOOL LEAVING (SLC) HISTORY',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.label.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    color: sem.textPrimary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: sem.info.bg,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  border: Border.all(color: sem.info.border),
+                ),
+                child: Text(
+                  'Historical',
+                  style: AppTypography.label.copyWith(
+                    fontSize: 10,
+                    color: sem.info.fg,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          for (int i = 0; i < slcRecords.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.sm),
+            _buildSlcHistoryRow(slcRecords[i]),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSlcHistoryRow(Map<String, dynamic> record) {
+    final slid = _slcFieldValue(record, 'SLID');
+    final leftDate = _slcFieldValue(record, 'LeftDate');
+    final leftClass = _slcFieldValue(record, 'LeftClassName').isNotEmpty
+        ? _slcFieldValue(record, 'LeftClassName')
+        : _slcFieldValue(record, 'LeftClass');
+    final reason = _slcFieldValue(record, 'TermOfLeavign');
+    final conduct = _slcFieldValue(record, 'Charactor');
+    final remarks = _slcFieldValue(record, 'Remarks');
+
+    Widget chip(String label, String value) => value.isEmpty
+        ? const SizedBox.shrink()
+        : Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: sem.surfaceCard,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              border: Border.all(color: sem.borderSubtle),
+            ),
+            child: Text(
+              '$label: $value',
+              style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
+            ),
+          );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                slid.isEmpty ? 'School Leaving Record' : 'SLC #$slid',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.bodySmall.copyWith(
+                  color: sem.textPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            if (leftDate.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'Left $leftDate',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: sem.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            chip('Class at Leaving', leftClass),
+            chip('Reason', reason),
+            chip('Character & Conduct', conduct),
+          ],
+        ),
+        if (remarks.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'Remarks: $remarks',
+              style: AppTypography.bodySmall.copyWith(color: sem.textSecondary),
+            ),
+          ),
+      ],
     );
   }
 
@@ -4265,10 +4448,13 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         child: Table(
           columnWidths: const {
             0: FlexColumnWidth(2.0),
-            1: FlexColumnWidth(2.5),
+            1: FlexColumnWidth(2.0),
             2: FlexColumnWidth(1.5),
             3: FlexColumnWidth(1.5),
-            4: FlexColumnWidth(1.5),
+            // Phase L-7d: was 1.5 — the 'Active ✓' badge needs ~108dp; 2.0
+            // flex of the guaranteed 780dp mobile table leaves ~118dp after
+            // cell padding, so the badge never overflows.
+            4: FlexColumnWidth(2.0),
             5: FlexColumnWidth(2.0),
           },
           children: [
