@@ -148,7 +148,8 @@ void main() {
           singleVoucherFeeParametersProvider.future,
         );
         final ids = singleParams.map((e) => e.feeParamId).toSet();
-        expect(ids, containsAll({1, 2, 3, 4, 5, 8, 9, 12, 14, 16}));
+        expect(ids, containsAll({1, 2, 3, 4, 5, 8, 9, 14, 16}));
+        expect(ids.contains(12), isFalse);
         final annually = singleParams.firstWhere((e) => e.feeParamId == 16);
         expect(annually.defaultFee, 1200.0);
         expect(
@@ -440,6 +441,10 @@ void main() {
         );
         expect(
           find.descendant(of: headsList, matching: find.text('Adjustment')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('final_adjustment_discount_field')),
           findsOneWidget,
         );
         expect(

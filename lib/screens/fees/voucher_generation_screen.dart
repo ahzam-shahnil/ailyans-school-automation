@@ -4519,6 +4519,7 @@ class _SingleVoucherWorkspaceState
   /// Shot 6e: inline Late Fine amount editor inside the workspace's fee
   /// checklist (kept in sync with the checkbox toggle).
   late final TextEditingController _wsLateFineCtrl;
+  late final TextEditingController _discountOverrideCtrl;
   late final TextEditingController _issueDateCtrl;
   late final TextEditingController _dueDateCtrl;
   String? _issueDateError;
@@ -4531,6 +4532,9 @@ class _SingleVoucherWorkspaceState
     final initFilters = ref.read(voucherGenFiltersProvider);
     _wsLateFineCtrl = TextEditingController(
       text: initFilters.lateFineAmount.toString(),
+    );
+    _discountOverrideCtrl = TextEditingController(
+      text: initFilters.discountOverride?.toString() ?? '',
     );
     _issueDateCtrl = TextEditingController(
       text: _storageDateFormat.format(initFilters.issueDate),
@@ -4573,6 +4577,7 @@ class _SingleVoucherWorkspaceState
     _debounce?.cancel();
     _searchCtrl.dispose();
     _wsLateFineCtrl.dispose();
+    _discountOverrideCtrl.dispose();
     _issueDateCtrl.dispose();
     _dueDateCtrl.dispose();
     super.dispose();
@@ -4873,12 +4878,25 @@ class _SingleVoucherWorkspaceState
     SingleVoucherStudentRow row,
     Set<int> checkedHeads, {
     required bool includeArrears,
+    int? discountOverride,
   }) {
     final gross = _grossFeeFor(row, checkedHeads);
     final arrears = includeArrears ? row.arrears : 0.0;
-    final discount = row.fullDiscount
-        ? gross
-        : (row.discount + row.vmDiscount).clamp(0.0, gross);
+    final classTariffs = _tariffs[row.classId] ?? const <int, double>{};
+    final tuitionAmount = checkedHeads.contains(2)
+        ? (classTariffs[2] ?? 0.0).round()
+        : 0;
+    final maxDiscountable = discountOverride != null
+        ? (gross + arrears).round()
+        : gross.round();
+    final discount = resolveVoucherDiscount(
+      discountOverride: discountOverride,
+      fullDiscount: row.fullDiscount,
+      tuitionAmount: tuitionAmount,
+      stuDiscount: row.discount.round(),
+      vmDiscount: row.vmDiscount.round(),
+      maxDiscountable: maxDiscountable,
+    ).toDouble();
     final netBeforeAdvance = math.max(0.0, gross + arrears - discount);
     final advanceDeducted = row.hasVoucherThisMonth && row.reservedAdvance > 0
         ? math.min(row.reservedAdvance, netBeforeAdvance)
@@ -5005,6 +5023,12 @@ class _SingleVoucherWorkspaceState
         }
         if (_dueDateError != null) {
           setState(() => _dueDateError = null);
+        }
+      }
+      if (prev.discountOverride != next.discountOverride) {
+        final targetText = next.discountOverride?.toString() ?? '';
+        if (_discountOverrideCtrl.text.trim() != targetText) {
+          _discountOverrideCtrl.text = targetText;
         }
       }
     });
@@ -5384,6 +5408,120 @@ class _SingleVoucherWorkspaceState
                           ),
                         ),
                       ),
+                      const SizedBox(height: 6),
+                      // Editable Final Discount / Adjustment (Rs.) — single source
+                      // replacing VMDiscount/concession when entered.
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: sem.surfaceCard,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: filters.discountOverride != null
+                                ? sem.warning.border
+                                : _vgRowBorder,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Final Discount / Adjustment (Rs.)',
+                                    style: AppTypography.bodySmall.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: sem.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                if (filters.discountOverride != null)
+                                  IconButton(
+                                    key: const Key(
+                                      'clear_final_adjustment_discount_btn',
+                                    ),
+                                    tooltip: 'Use student concession',
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints.tightFor(
+                                      width: 24,
+                                      height: 24,
+                                    ),
+                                    style: IconButton.styleFrom(
+                                      splashFactory: NoSplash.splashFactory,
+                                      animationDuration: AppDuration.micro,
+                                    ),
+                                    icon: Icon(
+                                      Icons.close,
+                                      size: 14,
+                                      color: sem.textSecondary,
+                                    ),
+                                    onPressed: () {
+                                      _discountOverrideCtrl.clear();
+                                      ref
+                                          .read(
+                                            voucherGenFiltersProvider.notifier,
+                                          )
+                                          .setDiscountOverride(null);
+                                    },
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            TextField(
+                              key: const Key('final_adjustment_discount_field'),
+                              controller: _discountOverrideCtrl,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              textAlign: TextAlign.right,
+                              style: AppTypography.monospace.copyWith(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: sem.textPrimary,
+                              ),
+                              decoration: _vgInputDecoration(
+                                labelText: 'Auto (Concession)',
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 6,
+                                ),
+                              ),
+                              onChanged: (text) {
+                                final trimmed = text.trim();
+                                final notifier = ref.read(
+                                  voucherGenFiltersProvider.notifier,
+                                );
+                                if (trimmed.isEmpty) {
+                                  notifier.setDiscountOverride(null);
+                                  return;
+                                }
+                                final parsed = int.tryParse(trimmed);
+                                if (parsed != null) {
+                                  notifier.setDiscountOverride(parsed);
+                                }
+                              },
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              filters.discountOverride != null
+                                  ? 'Replaces concession/waiver for checked students'
+                                  : 'Leave blank to use student concession',
+                              style: AppTypography.label.copyWith(
+                                fontSize: 10.5,
+                                color: filters.discountOverride != null
+                                    ? sem.warning.fg
+                                    : sem.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -5496,6 +5634,7 @@ class _SingleVoucherWorkspaceState
                 row,
                 checkedHeads,
                 includeArrears: filters.includeArrears,
+                discountOverride: checked ? filters.discountOverride : null,
               );
               final gross = breakdown.gross;
               final arrears = breakdown.arrears;
@@ -5735,6 +5874,7 @@ class _SingleVoucherWorkspaceState
         row,
         checkedHeads,
         includeArrears: filters.includeArrears,
+        discountOverride: filters.discountOverride,
       );
       totalArrears += b.arrears;
       totalAvailableAdvance += b.availableAdvance;

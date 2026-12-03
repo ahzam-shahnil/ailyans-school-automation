@@ -38,6 +38,11 @@ class VoucherGenFilters {
   final String mode;
   final int? selectedStuRegId;
 
+  /// Optional per-voucher Final Discount / Adjustment override (Rs.) in
+  /// Single Student mode. When non-null, replaces `Stu_Reg.VMDiscount` /
+  /// `Stu_Reg.Discount` / `FullDiscount` cleanly (single-source, never summed).
+  final int? discountOverride;
+
   /// Whether the billing month was explicitly selected by the user, a test,
   /// or a deep link rather than leaving the `'October 2017'` sentinel default.
   final bool isBillingMonthExplicit;
@@ -61,6 +66,7 @@ class VoucherGenFilters {
     this.excludedFeeParamIds = const {},
     this.mode = 'batch',
     this.selectedStuRegId,
+    this.discountOverride,
     this.isBillingMonthExplicit = false,
     this.isSessionResolved = true,
   }) : issueDate = issueDate ?? DateTime(2017, 10, 1),
@@ -82,6 +88,8 @@ class VoucherGenFilters {
     String? mode,
     int? selectedStuRegId,
     bool clearSelectedStudent = false,
+    int? discountOverride,
+    bool clearDiscountOverride = false,
     bool? isBillingMonthExplicit,
     bool? isSessionResolved,
   }) {
@@ -100,11 +108,42 @@ class VoucherGenFilters {
       selectedStuRegId: clearSelectedStudent
           ? null
           : (selectedStuRegId ?? this.selectedStuRegId),
+      discountOverride: clearDiscountOverride
+          ? null
+          : (discountOverride ?? this.discountOverride),
       isBillingMonthExplicit:
           isBillingMonthExplicit ?? this.isBillingMonthExplicit,
       isSessionResolved: isSessionResolved ?? this.isSessionResolved,
     );
   }
+}
+
+/// Resolves single-source voucher discount clamped to `0 .. maxDiscountable`.
+///
+/// Precedence:
+/// 1. Explicit [discountOverride] (from Single Student `Final Discount /
+///    Adjustment (Rs.)`) replaces `Stu_Reg.VMDiscount` / `Stu_Reg.Discount` /
+///    `FullDiscount` cleanly — never sums them.
+/// 2. `fullDiscount` -> [tuitionAmount].
+/// 3. Student concession -> `vmDiscount > 0 ? vmDiscount : stuDiscount`.
+int resolveVoucherDiscount({
+  int? discountOverride,
+  required bool fullDiscount,
+  required int tuitionAmount,
+  required int stuDiscount,
+  required int vmDiscount,
+  required int maxDiscountable,
+}) {
+  final int raw;
+  if (discountOverride != null) {
+    raw = discountOverride;
+  } else if (fullDiscount) {
+    raw = tuitionAmount;
+  } else {
+    raw = vmDiscount > 0 ? vmDiscount : stuDiscount;
+  }
+  if (raw <= 0 || maxDiscountable <= 0) return 0;
+  return raw > maxDiscountable ? maxDiscountable : raw;
 }
 
 /// Represents a tariff head configured in Cls_Param_Fee.
@@ -445,7 +484,17 @@ class VoucherGenFiltersNotifier extends StateNotifier<VoucherGenFilters> {
 
   void setMode(String mode) {
     if (mode != 'batch' && mode != 'single') return;
-    state = state.copyWith(mode: mode, clearSelectedStudent: mode == 'batch');
+    state = state.copyWith(
+      mode: mode,
+      clearSelectedStudent: mode == 'batch',
+      clearDiscountOverride: mode == 'batch',
+    );
+  }
+
+  void setDiscountOverride(int? amount) {
+    state = amount == null
+        ? state.copyWith(clearDiscountOverride: true)
+        : state.copyWith(discountOverride: math.max(0, amount));
   }
 
   void setSelectedStuRegId(int? stuRegId) {
@@ -844,7 +893,8 @@ final voucherGenPreviewProvider = FutureProvider<List<VoucherPreviewRow>>((
   final candidates = await db.rawQuery('''
     SELECT sc.Stu_RegID, sr.NameFirst, sr.NameMiddle, sr.NameLast, sc.ClassID, sc.ClassSecID,
            sr.FullDiscount,
-           COALESCE(NULLIF(sr.VMDiscount, 0), sr.Discount, 0) AS StudentDiscount
+           COALESCE(sr.Discount, 0) AS BaseDiscount,
+           COALESCE(sr.VMDiscount, 0) AS VMDiscount
     FROM Student_Class sc
     JOIN Stu_Reg sr ON sc.Stu_RegID = sr.Stu_RegID
     WHERE ${whereClauses.join(' AND ')}
@@ -863,8 +913,10 @@ final voucherGenPreviewProvider = FutureProvider<List<VoucherPreviewRow>>((
     final stuRegId = student['Stu_RegID'] as int;
     final classId = student['ClassID'] as int;
     final fullDiscount = (student['FullDiscount'] as int? ?? 0) == 1;
-    final studentConcession =
-        ((student['StudentDiscount'] as num?)?.toDouble() ?? 0.0).round();
+    final stuDiscount = ((student['BaseDiscount'] as num?)?.toDouble() ?? 0.0)
+        .round();
+    final vmDiscount = ((student['VMDiscount'] as num?)?.toDouble() ?? 0.0)
+        .round();
 
     final studentName = formatStudentFullName(
       student['NameFirst'] as String?,
@@ -915,27 +967,29 @@ final voucherGenPreviewProvider = FutureProvider<List<VoucherPreviewRow>>((
       );
     }
 
-    // 4. Discount Rule: Full Waiver or Student Concession (Stu_Reg.Discount)
-    int discount = 0;
+    // 4. Single-source Discount Rule (override replaces VMDiscount/Discount/FullDiscount)
+    final tuitionTariff = activeTariffs.firstWhere(
+      (t) => (t['FeeParamID'] as int) == 2,
+      orElse: () => {'Fee': 0},
+    );
+    final tuitionAmount = (tuitionTariff['Fee'] as num?)?.toInt() ?? 0;
+    final discount = resolveVoucherDiscount(
+      discountOverride: filters.discountOverride,
+      fullDiscount: fullDiscount,
+      tuitionAmount: tuitionAmount,
+      stuDiscount: stuDiscount,
+      vmDiscount: vmDiscount,
+      maxDiscountable: filters.discountOverride != null
+          ? subtotal + arrears
+          : subtotal,
+    );
     VoucherPreviewStatus status;
-
-    if (fullDiscount) {
-      final tuitionTariff = activeTariffs.firstWhere(
-        (t) => (t['FeeParamID'] as int) == 2,
-        orElse: () => {'Fee': 0},
-      );
-      discount = (tuitionTariff['Fee'] as num?)?.toInt() ?? 0;
+    if (fullDiscount && filters.discountOverride == null) {
       status = VoucherPreviewStatus.fullWaiver;
-    } else if (studentConcession > 0) {
-      discount = studentConcession.clamp(0, subtotal);
-      status = arrears > 0
-          ? VoucherPreviewStatus.arrearsRollover
-          : VoucherPreviewStatus.ready;
+    } else if (arrears > 0) {
+      status = VoucherPreviewStatus.arrearsRollover;
     } else {
-      discount = 0;
-      status = arrears > 0
-          ? VoucherPreviewStatus.arrearsRollover
-          : VoucherPreviewStatus.ready;
+      status = VoucherPreviewStatus.ready;
     }
 
     final netPayable = subtotal + arrears - discount;
@@ -1342,40 +1396,84 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
             });
           }
 
-          // 5. Discount adjustments (Full Waiver or Student Concession)
-          if (isFullWaiver) {
-            await txn.rawUpdate(
-              'UPDATE VoucharDet SET Discount = Amount '
-              'WHERE VoucharMasID = ? AND feeParameterID = 2',
-              [resolvedVoucherId],
-            );
-            await txn.rawUpdate(
-              'UPDATE VoucharMas SET Discount = (SELECT COALESCE(SUM(Discount), 0) FROM VoucharDet WHERE VoucharMasID = ?) '
-              'WHERE VoucherMasID = ?',
-              [resolvedVoucherId, resolvedVoucherId],
-            );
-          } else if (row.discount > 0) {
-            final hasTuition = activeTariffs.any(
-              (t) => (t['FeeParamID'] as int) == 2,
-            );
-            if (hasTuition) {
-              await txn.rawUpdate(
-                'UPDATE VoucharDet SET Discount = ? '
-                'WHERE VoucharMasID = ? AND feeParameterID = 2',
-                [row.discount.toDouble(), resolvedVoucherId],
-              );
-              await txn.rawUpdate(
-                'UPDATE VoucharMas SET Discount = (SELECT COALESCE(SUM(Discount), 0) FROM VoucharDet WHERE VoucharMasID = ?) '
-                'WHERE VoucherMasID = ?',
-                [resolvedVoucherId, resolvedVoucherId],
-              );
-            } else {
-              await txn.rawUpdate(
-                'UPDATE VoucharMas SET Discount = ? WHERE VoucherMasID = ?',
-                [row.discount, resolvedVoucherId],
-              );
+          // 5. Final Discount / Adjustment persistence (single-source):
+          //    Compute authoritative discount from override or student record,
+          //    allocate greedily across VoucharDet (Tuition head 2 first, then
+          //    remaining heads up to each row's Amount), and set
+          //    VoucharMas.Discount = SUM(VoucharDet.Discount).
+          final stuDiscountRows = await txn.rawQuery(
+            'SELECT COALESCE(FullDiscount, 0) AS FullDiscount, '
+            'COALESCE(Discount, 0) AS BaseDiscount, '
+            'COALESCE(VMDiscount, 0) AS VMDiscount '
+            'FROM Stu_Reg WHERE Stu_RegID = ? LIMIT 1',
+            [row.stuRegId],
+          );
+          final freshFullDiscount = stuDiscountRows.isNotEmpty
+              ? ((stuDiscountRows.first['FullDiscount'] as num?)?.toInt() ??
+                        0) ==
+                    1
+              : isFullWaiver;
+          final freshStuDiscount = stuDiscountRows.isNotEmpty
+              ? ((stuDiscountRows.first['BaseDiscount'] as num?)?.toDouble() ??
+                        0.0)
+                    .round()
+              : 0;
+          final freshVmDiscount = stuDiscountRows.isNotEmpty
+              ? ((stuDiscountRows.first['VMDiscount'] as num?)?.toDouble() ??
+                        0.0)
+                    .round()
+              : 0;
+
+          final insertedDetRows = await txn.rawQuery(
+            'SELECT VoucharDetID, feeParameterID, Amount '
+            'FROM VoucharDet WHERE VoucharMasID = ? '
+            'ORDER BY CASE WHEN feeParameterID = 2 THEN 0 ELSE 1 END ASC, '
+            'feeParameterID ASC, VoucharDetID ASC',
+            [resolvedVoucherId],
+          );
+          var detGrossTotal = 0;
+          var detTuitionTotal = 0;
+          for (final d in insertedDetRows) {
+            final amt = ((d['Amount'] as num?)?.toDouble() ?? 0.0).round();
+            detGrossTotal += amt;
+            if ((d['feeParameterID'] as num?)?.toInt() == 2) {
+              detTuitionTotal += amt;
             }
           }
+          final detNonArrearsTotal = math.max(
+            0,
+            detGrossTotal - (filters.includeArrears ? effectiveRowArrears : 0),
+          );
+          final resolvedFinalDiscount = resolveVoucherDiscount(
+            discountOverride: filters.discountOverride,
+            fullDiscount: freshFullDiscount,
+            tuitionAmount: detTuitionTotal,
+            stuDiscount: freshStuDiscount,
+            vmDiscount: freshVmDiscount,
+            maxDiscountable: filters.discountOverride != null
+                ? detGrossTotal
+                : detNonArrearsTotal,
+          );
+
+          var remainingDisc = resolvedFinalDiscount.toDouble();
+          for (final d in insertedDetRows) {
+            final amt = (d['Amount'] as num?)?.toDouble() ?? 0.0;
+            final alloc = remainingDisc <= 0.0
+                ? 0.0
+                : math.min(amt, remainingDisc);
+            remainingDisc -= alloc;
+            await txn.rawUpdate(
+              'UPDATE VoucharDet SET Discount = ? '
+              'WHERE VoucharDetID = ? AND VoucharMasID = ?',
+              [alloc, d['VoucharDetID'], resolvedVoucherId],
+            );
+          }
+
+          await txn.rawUpdate(
+            'UPDATE VoucharMas SET Discount = (SELECT COALESCE(SUM(Discount), 0) FROM VoucharDet WHERE VoucharMasID = ?) '
+            'WHERE VoucherMasID = ?',
+            [resolvedVoucherId, resolvedVoucherId],
+          );
 
           // 6. Final reconcile UPDATE (single source of truth):
           await txn.rawUpdate(
@@ -2410,21 +2508,11 @@ final allFeeParametersProvider = FutureProvider<List<FeeParamOption>>((
       .toList();
 });
 
-/// Canonical primary fee-parameter IDs covering the 10 standard school billing
-/// heads (Admission, Tuition, Exam, Arrears, Paid Amount, Late Fee, Balance,
-/// Adjustment, SLC.Fee/, Annually Charges).
-const Set<int> _kCanonicalPrimaryFeeParamIds = {
-  1,
-  2,
-  3,
-  4,
-  5,
-  8,
-  9,
-  12,
-  14,
-  16,
-};
+/// Canonical primary fee-parameter IDs covering the active single-student
+/// billing heads (Admission, Tuition, Exam, Arrears, Paid Amount, Late Fee,
+/// Balance, SLC.Fee/, Annually Charges). Dead `Adjustment (12)` checkbox is
+/// excluded in favor of the editable `Final Discount / Adjustment (Rs.)` field.
+const Set<int> _kCanonicalPrimaryFeeParamIds = {1, 2, 3, 4, 5, 8, 9, 14, 16};
 
 /// Single-student fee heads: exposes ALL 10 canonical billing parameters from
 /// `FeeParameters` (even when `Cls_Param_Fee` has no `Fee > 0` tariff yet),

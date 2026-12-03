@@ -2076,26 +2076,38 @@ class ThreeCopyVouchersPdf {
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Expanded(
-                child: pw.Text(
-                  'Challan No: ${v.voucherMasId}',
-                  style: const pw.TextStyle(
-                    fontSize: 11.0,
-                    fontWeight: pw.FontWeight.bold,
-                    color: ReportTheme.primaryColor,
+                flex: 3,
+                child: pw.Align(
+                  alignment: pw.Alignment.centerLeft,
+                  child: pw.FittedBox(
+                    fit: pw.BoxFit.scaleDown,
+                    child: pw.Text(
+                      'Challan No: ${v.voucherMasId}',
+                      style: const pw.TextStyle(
+                        fontSize: 15.0,
+                        fontWeight: pw.FontWeight.bold,
+                        color: ReportTheme.primaryColor,
+                      ),
+                      maxLines: 1,
+                    ),
                   ),
-                  maxLines: 1,
                 ),
               ),
               pw.SizedBox(width: 4),
               pw.Flexible(
-                child: pw.Text(
-                  'Month: ${v.forMonth}',
-                  style: const pw.TextStyle(
-                    fontSize: 10.0,
-                    fontWeight: pw.FontWeight.bold,
+                flex: 2,
+                child: pw.FittedBox(
+                  fit: pw.BoxFit.scaleDown,
+                  alignment: pw.Alignment.centerRight,
+                  child: pw.Text(
+                    'Month: ${v.forMonth}',
+                    style: const pw.TextStyle(
+                      fontSize: 10.0,
+                      fontWeight: pw.FontWeight.bold,
+                    ),
+                    textAlign: pw.TextAlign.right,
+                    maxLines: 1,
                   ),
-                  textAlign: pw.TextAlign.right,
-                  maxLines: 1,
                 ),
               ),
             ],
@@ -2562,17 +2574,21 @@ class ThreeCopyVouchersPdf {
             ),
           ),
           pw.Flexible(
-            child: pw.Text(
-              '* $voucherMasId *',
-              style: pw.TextStyle(
-                font: pw.Font.courier(),
-                fontSize: 8.5,
-                fontWeight: pw.FontWeight.bold,
-                letterSpacing: 1,
-                color: PdfColors.black,
+            child: pw.FittedBox(
+              fit: pw.BoxFit.scaleDown,
+              alignment: pw.Alignment.centerRight,
+              child: pw.Text(
+                '* $voucherMasId *',
+                style: pw.TextStyle(
+                  font: pw.Font.courier(),
+                  fontSize: 10.5,
+                  fontWeight: pw.FontWeight.bold,
+                  letterSpacing: 1,
+                  color: PdfColors.black,
+                ),
+                textAlign: pw.TextAlign.right,
+                maxLines: 1,
               ),
-              textAlign: pw.TextAlign.right,
-              maxLines: 1,
             ),
           ),
         ],
