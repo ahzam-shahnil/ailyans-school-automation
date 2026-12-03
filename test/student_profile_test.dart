@@ -172,6 +172,7 @@ void main() {
           exams: const [],
           attendance: const [],
           isEnrolled: false,
+          hasLeftRecord: true,
         );
 
         await tester.binding.setSurfaceSize(const Size(1300, 900));

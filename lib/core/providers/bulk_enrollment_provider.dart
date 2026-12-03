@@ -263,21 +263,31 @@ class BulkEnrollmentNotifier extends StateNotifier<BulkEnrollmentState> {
   Future<(bool, String)> enrollStudent({
     required String regIdText,
     required String rollNoText,
+    int? overrideClassId,
+    int? overrideClassSecId,
+    String? overrideSessionYr,
+    bool reloadBulkRoster = true,
   }) async {
+    final targetClassId = overrideClassId ?? state.selectedClassId;
+    final targetSecId = overrideClassSecId ?? state.selectedSecId;
+    final sessionYr = overrideSessionYr?.trim().isNotEmpty == true
+        ? overrideSessionYr!.trim()
+        : state.selectedSessionYr;
+
     // 1. Sequential validation chain strictly matching S7 / 0x00426bf8
-    if (state.selectedClassId == null) {
+    if (targetClassId == null) {
       return (false, ' Select Class please');
     }
-    if (state.selectedSecId == null) {
+    if (targetSecId == null) {
       return (false, 'Slect class Sec please');
     }
     if (regIdText.trim().isEmpty) {
       return (false, 'Enter Student Registration ID');
     }
-    if (!state.isSessionResolved) {
+    if (overrideSessionYr == null && !state.isSessionResolved) {
       return (false, 'Academic session is still loading. Please try again.');
     }
-    if (state.selectedSessionYr.trim().isEmpty) {
+    if (sessionYr.trim().isEmpty) {
       return (false, 'Select Session ');
     }
     if (rollNoText.trim().isEmpty) {
@@ -293,8 +303,6 @@ class BulkEnrollmentNotifier extends StateNotifier<BulkEnrollmentState> {
     if (rollNo == null || rollNo <= 0) {
       return (false, 'Enter Student Class Roll No');
     }
-
-    final sessionYr = state.selectedSessionYr;
 
     try {
       final db = await DatabaseService.instance.database;
@@ -332,13 +340,7 @@ class BulkEnrollmentNotifier extends StateNotifier<BulkEnrollmentState> {
             Stu_RegID, ClassID, ClassSecID, ClassRollNo, SessionYr, Present, VGen
           ) VALUES (?, ?, ?, ?, ?, 1, 'N')
           ''',
-          [
-            regId,
-            state.selectedClassId,
-            state.selectedSecId,
-            rollNo,
-            sessionYr,
-          ],
+          [regId, targetClassId, targetSecId, rollNo, sessionYr],
         );
       });
 
@@ -346,8 +348,11 @@ class BulkEnrollmentNotifier extends StateNotifier<BulkEnrollmentState> {
         return (false, failure!);
       }
 
-      // Refresh roster
-      await loadRoster();
+      if (reloadBulkRoster &&
+          state.selectedClassId != null &&
+          state.selectedSecId != null) {
+        await loadRoster();
+      }
       _invalidateEnrollmentDependents();
 
       return (true, 'Student Enrolled Successfully');

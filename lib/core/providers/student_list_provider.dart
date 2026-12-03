@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/school_class.dart';
 import '../../models/student_list_row.dart';
 import '../db/database.dart';
+import '../utils/student_status_resolver.dart';
 import 'shell_metadata_provider.dart';
 
 /// Available sortable columns in the Student Directory table.
@@ -20,7 +21,7 @@ class StudentListFilters {
   final String search;
   final int? classId;
   final int? classSecId;
-  final String status; // "Active", "Left", "All"
+  final String status; // "Active", "Unenrolled", "Left", "All"
   final String sessionYr;
   final StudentSortColumn sortColumn;
   final SortDirection sortDirection;
@@ -74,11 +75,7 @@ class StudentListFiltersNotifier extends StateNotifier<StudentListFilters> {
   bool _explicitSessionSelected = false;
 
   StudentListFiltersNotifier([this.ref, String? initialSessionYr])
-      : super(
-          StudentListFilters(
-            sessionYr: initialSessionYr ?? '2017-2018',
-          ),
-        ) {
+    : super(StudentListFilters(sessionYr: initialSessionYr ?? '2017-2018')) {
     if (ref != null) {
       final initialMeta = ref!.read(shellMetadataProvider).valueOrNull;
       if (initialMeta != null && initialMeta.sessionYear.isNotEmpty) {
@@ -229,12 +226,15 @@ final studentListFiltersProvider =
       final initialMeta = ref.read(shellMetadataProvider).valueOrNull;
       final initialSession =
           (initialMeta != null && initialMeta.sessionYear.isNotEmpty)
-              ? initialMeta.sessionYear
-              : '2017-2018';
+          ? initialMeta.sessionYear
+          : '2017-2018';
       final notifier = StudentListFiltersNotifier(ref, initialSession);
 
       // Sync when shell metadata resolves
-      ref.listen<AsyncValue<ShellMetadata>>(shellMetadataProvider, (prev, next) {
+      ref.listen<AsyncValue<ShellMetadata>>(shellMetadataProvider, (
+        prev,
+        next,
+      ) {
         next.whenData((meta) => notifier.syncSession(meta.sessionYear));
       });
 
@@ -272,9 +272,85 @@ final studentListProvider = FutureProvider<List<StudentListRow>>((ref) async {
         : '2017-2018';
   }
 
+  final leavingPred = StudentStatusResolver.sqlAuthoritativeLeavingPredicate(
+    stuRegIdExpr: 'sr.Stu_RegID',
+  );
+
+  final dir = filters.sortDirection == SortDirection.ascending ? 'ASC' : 'DESC';
+
+  // "Unenrolled": active students with no authoritative SchLeaving record and
+  // no Present=1 enrollment in [sessionYr]. They have no class/section in this
+  // session, so class/section filters return empty rather than leaking stale classes.
+  if (filters.status == 'Unenrolled') {
+    if (filters.classId != null || filters.classSecId != null) {
+      return const <StudentListRow>[];
+    }
+
+    String unenrolledOrder;
+    switch (filters.sortColumn) {
+      case StudentSortColumn.regId:
+      case StudentSortColumn.rollNo:
+      case StudentSortColumn.defaultOrder:
+        unenrolledOrder = 'sr.Stu_RegID $dir';
+        break;
+      case StudentSortColumn.studentName:
+        unenrolledOrder =
+            'LOWER(sr.NameFirst) $dir, LOWER(COALESCE(sr.NameMiddle, "")) $dir, LOWER(COALESCE(sr.NameLast, "")) $dir';
+        break;
+    }
+
+    final unenrolledQuery =
+        '''
+      SELECT
+        sr.Stu_RegID,
+        sr.NameFirst,
+        sr.NameMiddle,
+        sr.NameLast,
+        sr.F_Name,
+        sr.photo_path,
+        '' AS class_name,
+        '' AS section_name,
+        NULL AS ClassRollNo,
+        ? AS SessionYr,
+        'Unenrolled' AS status,
+        (SELECT COUNT(DISTINCT sr_sib.Stu_RegID)
+         FROM Sibling_Links sl_sib
+         JOIN Stu_Reg sr_sib ON sr_sib.Stu_RegID = (
+           CASE WHEN sl_sib.Stu1_RegID = sr.Stu_RegID THEN sl_sib.Stu2_RegID ELSE sl_sib.Stu1_RegID END
+         )
+         WHERE sl_sib.Stu1_RegID = sr.Stu_RegID OR sl_sib.Stu2_RegID = sr.Stu_RegID) AS siblingCount
+      FROM Stu_Reg sr
+      WHERE NOT ($leavingPred)
+        AND NOT EXISTS (
+          SELECT 1 FROM Student_Class sc_act
+          WHERE sc_act.Stu_RegID = sr.Stu_RegID
+            AND sc_act.SessionYr = ?
+            AND COALESCE(sc_act.Present, 1) = 1
+        )
+        AND (? = '' OR LOWER(sr.NameFirst || ' ' || COALESCE(sr.NameMiddle, '') || ' ' || COALESCE(sr.NameLast, '')) LIKE LOWER('%' || ? || '%')
+             OR CAST(sr.Stu_RegID AS TEXT) LIKE '%' || ? || '%'
+             OR LOWER(COALESCE(sr.F_Name, '')) LIKE LOWER('%' || ? || '%')
+             OR LOWER(COALESCE(sr.CNIC_No, '')) LIKE LOWER('%' || ? || '%'))
+      ORDER BY $unenrolledOrder
+    ''';
+
+    final unenrolledRows = await db.rawQuery(unenrolledQuery, [
+      sessionYr,
+      sessionYr,
+      filters.search,
+      filters.search,
+      filters.search,
+      filters.search,
+      filters.search,
+    ]);
+    debugPrint(
+      '[studentList] status=Unenrolled sessionYr=$sessionYr, rows=${unenrolledRows.length}',
+    );
+    return unenrolledRows.map(StudentListRow.fromMap).toList();
+  }
+
   // Build sorting clause
   String orderClause;
-  final dir = filters.sortDirection == SortDirection.ascending ? 'ASC' : 'DESC';
 
   switch (filters.sortColumn) {
     case StudentSortColumn.regId:
@@ -292,6 +368,14 @@ final studentListProvider = FutureProvider<List<StudentListRow>>((ref) async {
       break;
   }
 
+  final statusExpr =
+      '''
+      CASE
+        WHEN $leavingPred THEN 'Left'
+        WHEN COALESCE(sc.Present, 1) = 1 THEN 'Active'
+        ELSE 'Left'
+      END''';
+
   final query =
       '''
     SELECT
@@ -305,26 +389,21 @@ final studentListProvider = FutureProvider<List<StudentListRow>>((ref) async {
       cs.SecName as section_name,
       sc.ClassRollNo,
       sc.SessionYr,
-      CASE
-        WHEN sc.Present = 1 THEN 'Active'
-        WHEN sc.Present = 0 OR sl.StuRegID IS NOT NULL THEN 'Left'
-        ELSE 'Active'
-      END as status,
+      $statusExpr as status,
       (SELECT COUNT(DISTINCT sr_sib.Stu_RegID)
-       FROM Sibling_Links sl
+       FROM Sibling_Links sl_sib
        JOIN Stu_Reg sr_sib ON sr_sib.Stu_RegID = (
-         CASE WHEN sl.Stu1_RegID = sc.Stu_RegID THEN sl.Stu2_RegID ELSE sl.Stu1_RegID END
+         CASE WHEN sl_sib.Stu1_RegID = sc.Stu_RegID THEN sl_sib.Stu2_RegID ELSE sl_sib.Stu1_RegID END
        )
-       WHERE sl.Stu1_RegID = sc.Stu_RegID OR sl.Stu2_RegID = sc.Stu_RegID) AS siblingCount
+       WHERE sl_sib.Stu1_RegID = sc.Stu_RegID OR sl_sib.Stu2_RegID = sc.Stu_RegID) AS siblingCount
     FROM Stu_Reg sr
     JOIN Student_Class sc ON sr.Stu_RegID = sc.Stu_RegID
     JOIN Class c ON sc.ClassID = c.ClassID
     LEFT JOIN ClassSec cs ON sc.ClassSecID = cs.ClassSecID
-    LEFT JOIN SchLeaving sl ON sr.Stu_RegID = sl.StuRegID
     WHERE sc.SessionYr = ?
       AND (? IS NULL OR sc.ClassID = ?)
       AND (? IS NULL OR sc.ClassSecID = ?)
-      AND (? = 'All' OR (CASE WHEN sc.Present = 1 THEN 'Active' WHEN sc.Present = 0 OR sl.StuRegID IS NOT NULL THEN 'Left' ELSE 'Active' END) = ?)
+      AND (? = 'All' OR ($statusExpr) = ?)
       AND (? = '' OR LOWER(sr.NameFirst || ' ' || COALESCE(sr.NameMiddle, '') || ' ' || COALESCE(sr.NameLast, '')) LIKE LOWER('%' || ? || '%')
            OR CAST(sr.Stu_RegID AS TEXT) LIKE '%' || ? || '%'
            OR LOWER(COALESCE(sr.F_Name, '')) LIKE LOWER('%' || ? || '%')

@@ -439,7 +439,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/students',
-            builder: (context, state) => const StudentListScreen(),
+            builder: (context, state) => StudentListScreen(
+              initialStatus: state.uri.queryParameters['status'],
+            ),
             routes: [
               // CRITICAL: 'enrollment/bulk', 'promote', and 'new' MUST precede ':id' to prevent routing conflicts
               GoRoute(

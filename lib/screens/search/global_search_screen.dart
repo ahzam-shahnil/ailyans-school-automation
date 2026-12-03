@@ -9,6 +9,7 @@ import '../../core/providers/global_search_provider.dart';
 import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
+import '../../core/utils/student_status_resolver.dart';
 import '../../widgets/mobile/mobile_status_pill.dart';
 
 /// Screen for Global Omni-Search across Students, Vouchers, Staff, and Books.
@@ -607,10 +608,12 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
               ),
               const SizedBox(width: AppSpacing.xs),
               MobileStatusPill(
-                label: s.isPresent ? 'Active' : 'Alumni',
-                variant: s.isPresent
-                    ? MobileStatusVariant.success
-                    : MobileStatusVariant.neutral,
+                label: s.schoolStatus.label,
+                variant: switch (s.schoolStatus) {
+                  StudentSchoolStatus.active => MobileStatusVariant.success,
+                  StudentSchoolStatus.unenrolled => MobileStatusVariant.warning,
+                  StudentSchoolStatus.alumni => MobileStatusVariant.neutral,
+                },
               ),
             ],
           ),
@@ -1280,19 +1283,24 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                             vertical: 1.0,
                           ),
                           decoration: BoxDecoration(
-                            color: s.isPresent
-                                ? sem.success.bg
-                                : sem.surfaceSunken,
+                            color: switch (s.schoolStatus) {
+                              StudentSchoolStatus.active => sem.success.bg,
+                              StudentSchoolStatus.unenrolled => sem.warning.bg,
+                              StudentSchoolStatus.alumni => sem.surfaceSunken,
+                            },
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Text(
-                            s.isPresent ? 'Active' : 'Alumni',
+                            s.schoolStatus.label,
                             style: AppTypography.bodySmall.copyWith(
                               fontSize: 10.0,
                               fontWeight: FontWeight.w600,
-                              color: s.isPresent
-                                  ? sem.success.fg
-                                  : sem.textMuted,
+                              color: switch (s.schoolStatus) {
+                                StudentSchoolStatus.active => sem.success.fg,
+                                StudentSchoolStatus.unenrolled =>
+                                  sem.warning.fg,
+                                StudentSchoolStatus.alumni => sem.textMuted,
+                              },
                             ),
                           ),
                         ),

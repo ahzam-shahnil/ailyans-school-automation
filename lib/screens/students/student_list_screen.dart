@@ -16,6 +16,7 @@ import '../../core/sync/sync_provider.dart';
 import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/responsive_breakpoints.dart';
+import '../../core/utils/student_status_resolver.dart';
 import '../../models/school_class.dart';
 import '../../models/student_list_row.dart';
 import '../../repositories/photo_repository.dart';
@@ -26,7 +27,9 @@ import '../../widgets/mobile/mobile_status_pill.dart';
 /// Implements Phase D, Step 5 specifications, locked visual reference
 /// `students-list-v2-loaded.png`, and behavior rules from `05-ui-ux-spec.md` § 6.
 class StudentListScreen extends ConsumerStatefulWidget {
-  const StudentListScreen({super.key});
+  final String? initialStatus;
+
+  const StudentListScreen({super.key, this.initialStatus});
 
   @override
   ConsumerState<StudentListScreen> createState() => _StudentListScreenState();
@@ -50,11 +53,11 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   final Map<String, double> _colWidths = <String, double>{
     'regId': 90,
     'rollNo': 80,
-    'studentName': 260,
-    'fatherName': 200,
+    'studentName': 240,
+    'fatherName': 188,
     'classSec': 130,
     'contact': 140,
-    'status': 100,
+    'status': 132,
     // Two pill action buttons ("View" + "Edit") sit side-by-side here, so the
     // column needs more room than a single text link.
     'actions': 220,
@@ -77,6 +80,13 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     );
   }
 
+  static const Set<String> _validStatusFilters = <String>{
+    'Active',
+    'Unenrolled',
+    'Left',
+    'All',
+  };
+
   @override
   void initState() {
     super.initState();
@@ -89,6 +99,14 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     // pre-loads shellMetadataProvider before this screen mounts.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final requestedStatus = widget.initialStatus;
+      if (requestedStatus != null &&
+          _validStatusFilters.contains(requestedStatus)) {
+        final notifier = ref.read(studentListFiltersProvider.notifier);
+        if (ref.read(studentListFiltersProvider).status != requestedStatus) {
+          notifier.setStatus(requestedStatus);
+        }
+      }
       final metaAsync = ref.read(shellMetadataProvider);
       if (!metaAsync.hasValue) return;
       final meta = metaAsync.valueOrNull;
@@ -100,6 +118,20 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
             .setSessionYr(meta.sessionYear);
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant StudentListScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextStatus = widget.initialStatus;
+    if (nextStatus != oldWidget.initialStatus &&
+        nextStatus != null &&
+        _validStatusFilters.contains(nextStatus)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(studentListFiltersProvider.notifier).setStatus(nextStatus);
+      });
+    }
   }
 
   @override
@@ -536,6 +568,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                           child: Text(
                             switch (filters.status) {
                               'Active' => '$totalCount Active Students',
+                              'Unenrolled' => '$totalCount Unenrolled Students',
                               'Left' => '$totalCount Left Students',
                               'All' => '$totalCount Total Students',
                               _ => '$totalCount Students',
@@ -887,9 +920,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                         ),
                         const SizedBox(width: AppSpacing.md),
 
-                        // Status Dropdown (Fixed width 130px)
+                        // Status Dropdown (Fixed width 144px to fit 'Unenrolled')
                         SizedBox(
-                          width: 130.0,
+                          width: 144.0,
                           height: 40.0,
                           child: InputDecorator(
                             decoration: InputDecoration(
@@ -923,6 +956,10 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                   DropdownMenuItem(
                                     value: 'Active',
                                     child: Text('Active'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'Unenrolled',
+                                    child: Text('Unenrolled'),
                                   ),
                                   DropdownMenuItem(
                                     value: 'Left',
@@ -2194,6 +2231,11 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   Text(
+                                    'Unenrolled',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Text(
                                     'Left',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -2209,6 +2251,10 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                 DropdownMenuItem(
                                   value: 'Active',
                                   child: Text('Active'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'Unenrolled',
+                                  child: Text('Unenrolled'),
                                 ),
                                 DropdownMenuItem(
                                   value: 'Left',
@@ -2359,6 +2405,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     final sem = context.sem;
     final statusText = switch (filters.status) {
       'Active' => '$totalCount Active Students',
+      'Unenrolled' => '$totalCount Unenrolled Students',
       'Left' => '$totalCount Left Students',
       'All' => '$totalCount Total Students',
       _ => '$totalCount Students',
@@ -2647,7 +2694,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   Widget _buildMobileStudentCard(BuildContext context, StudentListRow student) {
     final sem = context.sem;
     final fatherNameTrimmed = student.fatherName?.trim() ?? '';
-    final bool isLeft = student.status.toLowerCase() != 'active';
+    final schoolStatus = student.schoolStatus;
+    final bool isLeft = schoolStatus == StudentSchoolStatus.alumni;
+    final bool isUnenrolled = schoolStatus == StudentSchoolStatus.unenrolled;
 
     return Card(
       elevation: 0,
@@ -2664,7 +2713,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
           decoration: BoxDecoration(
             border: Border(
               left: BorderSide(
-                color: isLeft ? sem.danger.fg : sem.brandPrimary,
+                color: isUnenrolled
+                    ? sem.warning.fg
+                    : (isLeft ? sem.danger.fg : sem.brandPrimary),
                 width: 3.5,
               ),
             ),
@@ -2701,31 +2752,33 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: sem.surfaceSunken,
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: sem.borderSubtle),
-                          ),
-                          child: Text(
-                            '#${student.stuRegId}',
-                            style: AppTypography.monospace.copyWith(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: sem.textPrimary,
+                    if (isUnenrolled)
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: sem.surfaceSunken,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: sem.borderSubtle),
+                            ),
+                            child: Text(
+                              '#${student.stuRegId}',
+                              style: AppTypography.monospace.copyWith(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: sem.textPrimary,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            '${student.classSecDisplay} · Roll ${student.rollNo ?? "-"}',
+                          Text(
+                            'Not Enrolled',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.bodySmall.copyWith(
@@ -2733,9 +2786,48 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               fontSize: 12,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
+                          const MobileStatusPill(
+                            label: 'Active • Unenrolled',
+                            variant: MobileStatusVariant.warning,
+                          ),
+                        ],
+                      )
+                    else
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: sem.surfaceSunken,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: sem.borderSubtle),
+                            ),
+                            child: Text(
+                              '#${student.stuRegId}',
+                              style: AppTypography.monospace.copyWith(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: sem.textPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${student.classSecDisplay} · Roll ${student.rollNo ?? "-"}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodySmall.copyWith(
+                                color: sem.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               ),
@@ -2743,13 +2835,15 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  MobileStatusPill(
-                    label: isLeft ? 'Left / SLC' : 'Active',
-                    variant: isLeft
-                        ? MobileStatusVariant.error
-                        : MobileStatusVariant.info,
-                  ),
-                  const SizedBox(width: 4),
+                  if (!isUnenrolled) ...[
+                    MobileStatusPill(
+                      label: isLeft ? 'Left / SLC' : 'Active',
+                      variant: isLeft
+                          ? MobileStatusVariant.error
+                          : MobileStatusVariant.info,
+                    ),
+                    const SizedBox(width: 4),
+                  ],
                   Icon(Icons.chevron_right, size: 18, color: sem.textSecondary),
                 ],
               ),
@@ -2867,14 +2961,36 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     );
   }
 
-  /// Builds the enrollment status badge (Active vs Left).
+  /// Builds the enrollment status badge (Active / Unenrolled / Left).
   Widget _buildStatusBadge(String status) {
     final sem = context.sem;
-    final isActive = status.toLowerCase() == 'active';
+    final resolved = StudentStatusResolver.fromDirectoryStatus(status);
 
-    final bgColor = isActive ? sem.success.bg : sem.surfaceSunken;
-    final textColor = isActive ? sem.success.fg : sem.textMuted;
-    final borderColor = isActive ? sem.success.border : sem.borderSubtle;
+    final (
+      Color bgColor,
+      Color textColor,
+      Color borderColor,
+      String label,
+    ) = switch (resolved) {
+      StudentSchoolStatus.active => (
+        sem.success.bg,
+        sem.success.fg,
+        sem.success.border,
+        'Active',
+      ),
+      StudentSchoolStatus.unenrolled => (
+        sem.warning.bg,
+        sem.warning.fg,
+        sem.warning.border,
+        'Active • Unenrolled',
+      ),
+      StudentSchoolStatus.alumni => (
+        sem.surfaceSunken,
+        sem.textMuted,
+        sem.borderSubtle,
+        'Left',
+      ),
+    };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
@@ -2884,7 +3000,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         border: Border.all(color: borderColor),
       ),
       child: Text(
-        isActive ? 'Active' : 'Left',
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: AppTypography.label.copyWith(
           fontSize: 11.0,
           fontWeight: FontWeight.w600,

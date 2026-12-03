@@ -1,3 +1,4 @@
+import '../core/utils/student_status_resolver.dart';
 import 'student.dart';
 
 /// Representation of a single row in the Student Directory table.
@@ -6,7 +7,8 @@ import 'student.dart';
 /// grade from `Class`, section from `ClassSec`, and departure status from `SchLeaving`.
 class StudentListRow {
   final int stuRegId;
-  final String fullName; // formatStudentFullName(NameFirst, NameMiddle, NameLast)
+  final String
+  fullName; // formatStudentFullName(NameFirst, NameMiddle, NameLast)
   final String? fatherName; // F_Name
   final String? photoPath; // Stu_Reg.photo_path
   final String className; // Class.CName (e.g., "Class 10")
@@ -29,8 +31,16 @@ class StudentListRow {
     this.siblingCount = 0,
   });
 
-  /// Formats the class and section badge string (e.g., "Class 10-A").
+  /// Canonical school standing resolved from [status].
+  StudentSchoolStatus get schoolStatus =>
+      StudentStatusResolver.fromDirectoryStatus(status);
+
+  /// Formats the class and section badge string (e.g., "Class 10-A"), or
+  /// "Not Enrolled" when the student is unenrolled for the selected session.
   String get classSecDisplay {
+    if (schoolStatus == StudentSchoolStatus.unenrolled || className.isEmpty) {
+      return 'Not Enrolled';
+    }
     if (sectionName.isEmpty) return className;
     return '$className-$sectionName';
   }

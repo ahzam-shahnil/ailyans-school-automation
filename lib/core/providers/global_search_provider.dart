@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../db/database.dart';
+import '../utils/student_status_resolver.dart';
 
 /// Hit for a student search result.
 class StudentSearchHit {
@@ -14,6 +15,7 @@ class StudentSearchHit {
   final int? rollNo;
   final String? mobile;
   final bool isPresent;
+  final StudentSchoolStatus schoolStatus;
 
   /// Shot 2a: father CNIC (or student B-Form when no CNIC is on file) so the
   /// omni-search subtitle can surface the ID document that was typed.
@@ -28,8 +30,13 @@ class StudentSearchHit {
     this.rollNo,
     this.mobile,
     required this.isPresent,
+    StudentSchoolStatus? schoolStatus,
     this.cnic,
-  });
+  }) : schoolStatus =
+           schoolStatus ??
+           (isPresent
+               ? StudentSchoolStatus.active
+               : StudentSchoolStatus.alumni);
 
   String get classSectionDisplay {
     final parts = <String>[];
@@ -172,25 +179,29 @@ final globalSearchProvider = FutureProvider.autoDispose
       final digitsPattern =
           '%${q.replaceAll('-', '').replaceAll(' ', '').toLowerCase()}%';
 
-      // 1. Students
-      // Shot 6k: a student can have multiple Student_Class rows (promotion
-      // history / re-enrollment across sessions). Joining Student_Class
-      // directly produced one result row per enrollment — `#4777 Aimal Khan`
-      // appeared twice in Global Omni-Search. Join only the single canonical
-      // enrollment row per student (Present=1 in the newest session first),
-      // and GROUP BY sr.Stu_RegID as a hard guarantee. Exact Reg-ID matches
-      // are ordered first.
+      final activeSessionYr =
+          await StudentStatusResolver.resolveActiveSessionYr(db);
+      final leavingPred =
+          StudentStatusResolver.sqlAuthoritativeLeavingPredicate(
+            stuRegIdExpr: 'sr.Stu_RegID',
+          );
+
+      // 1. Students — join strictly the active-session enrollment (never a
+      // stale historical class) and check authoritative SchLeaving precedence.
       final studentRows = await db.rawQuery(
         '''
     SELECT sr.Stu_RegID, sr.NameFirst, sr.NameMiddle, sr.NameLast, sr.F_Name, sr.Mobile1,
            sr.CNIC_No, sr.B_Form_No,
-           sc.ClassRollNo, sc.Present, c.CName, cs.SecName
+           sc.ClassRollNo, sc.Present, c.CName, cs.SecName,
+           ($leavingPred) AS is_alumni
     FROM Stu_Reg sr
     LEFT JOIN Student_Class sc ON sc.rowid = (
       SELECT sc2.rowid
       FROM Student_Class sc2
       WHERE sc2.Stu_RegID = sr.Stu_RegID
-      ORDER BY COALESCE(sc2.Present, 0) DESC, sc2.SessionYr DESC, sc2.rowid DESC
+        AND sc2.SessionYr = ?
+        AND COALESCE(sc2.Present, 1) = 1
+      ORDER BY sc2.rowid DESC
       LIMIT 1
     )
     LEFT JOIN Class c ON c.ClassID = sc.ClassID
@@ -211,6 +222,7 @@ final globalSearchProvider = FutureProvider.autoDispose
     LIMIT 25
     ''',
         [
+          activeSessionYr,
           pattern,
           pattern,
           pattern,
@@ -227,16 +239,24 @@ final globalSearchProvider = FutureProvider.autoDispose
         final m = (r['NameMiddle'] as String?)?.trim() ?? '';
         final l = (r['NameLast'] as String?)?.trim() ?? '';
         final full = [f, m, l].where((s) => s.isNotEmpty).join(' ');
+        final hasActiveRow = (r['Present'] as num?)?.toInt() == 1;
+        final isAlumni = ((r['is_alumni'] as num?)?.toInt() ?? 0) == 1;
+        final schoolStatus = StudentStatusResolver.resolve(
+          hasAuthoritativeLeaving: isAlumni,
+          hasActiveSessionEnrollment: hasActiveRow,
+        );
+        final isEnrolledNow = schoolStatus == StudentSchoolStatus.active;
 
         return StudentSearchHit(
           stuRegId: (r['Stu_RegID'] as num).toInt(),
           fullName: full.isNotEmpty ? full : 'Student #${r['Stu_RegID']}',
           fatherName: (r['F_Name'] as String?)?.trim(),
-          className: (r['CName'] as String?)?.trim(),
-          secName: (r['SecName'] as String?)?.trim(),
-          rollNo: (r['ClassRollNo'] as num?)?.toInt(),
+          className: isEnrolledNow ? (r['CName'] as String?)?.trim() : null,
+          secName: isEnrolledNow ? (r['SecName'] as String?)?.trim() : null,
+          rollNo: isEnrolledNow ? (r['ClassRollNo'] as num?)?.toInt() : null,
           mobile: (r['Mobile1'] as String?)?.trim(),
-          isPresent: (r['Present'] as num?)?.toInt() == 1,
+          isPresent: isEnrolledNow,
+          schoolStatus: schoolStatus,
           cnic: ((r['CNIC_No'] as String?)?.trim().isNotEmpty == true)
               ? (r['CNIC_No'] as String).trim()
               : (r['B_Form_No'] as String?)?.trim(),

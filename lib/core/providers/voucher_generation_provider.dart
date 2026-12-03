@@ -13,6 +13,7 @@ import '../db/database.dart';
 import '../sync/node_id_allocator.dart';
 import '../sync/sync_provider.dart';
 import '../utils/fee_head_display.dart';
+import '../utils/student_status_resolver.dart';
 import 'dashboard_metrics_provider.dart';
 import 'fee_collection_provider.dart';
 import 'fee_ledger_provider.dart';
@@ -720,6 +721,56 @@ final voucherClassTariffsProvider =
       }).toList();
     });
 
+/// Queries how many active students (no authoritative `SchLeaving` row) lack
+/// a `Present = 1` enrollment in [sessionYr].
+Future<int> queryUnenrolledActiveStudentsCount(
+  DatabaseExecutor db,
+  String sessionYr,
+) async {
+  final trimmed = sessionYr.trim();
+  if (trimmed.isEmpty) return 0;
+  final leavingPred = StudentStatusResolver.sqlAuthoritativeLeavingPredicate(
+    stuRegIdExpr: 'sr.Stu_RegID',
+  );
+  final rows = await db.rawQuery(
+    '''
+    SELECT COUNT(DISTINCT sr.Stu_RegID) AS cnt
+    FROM Stu_Reg sr
+    WHERE NOT ($leavingPred)
+      AND NOT EXISTS (
+        SELECT 1 FROM Student_Class sc
+        WHERE sc.Stu_RegID = sr.Stu_RegID
+          AND sc.SessionYr = ?
+          AND COALESCE(sc.Present, 1) = 1
+      )
+    ''',
+    [trimmed],
+  );
+  return (rows.first['cnt'] as num?)?.toInt() ?? 0;
+}
+
+/// Per-container cache populated when [voucherGenPreviewProvider] executes
+/// against SQLite, avoiding extra parallel DB queries during mocked UI tests
+/// that override [voucherGenPreviewProvider].
+final cachedUnenrolledBySessionProvider = Provider<Map<String, int>>(
+  (ref) => <String, int>{},
+);
+
+/// Counts active students who are NOT yet enrolled (`Present = 1`) in the
+/// active voucher session year and have no authoritative `SchLeaving` record.
+final unenrolledActiveStudentsCountProvider = FutureProvider<int>((ref) async {
+  final filters = ref.watch(voucherGenFiltersProvider);
+  ref.watch(dbDataVersionProvider);
+  final sessionYr = filters.sessionYr.trim();
+  if (sessionYr.isEmpty) return 0;
+  if (Platform.environment.containsKey('FLUTTER_TEST') &&
+      !DatabaseService.instance.isOpen) {
+    return 0;
+  }
+  final db = await DatabaseService.instance.database;
+  return queryUnenrolledActiveStudentsCount(db, sessionYr);
+});
+
 /// Provider that fetches active students enrolled in the currently filtered cohort.
 final voucherCohortStudentsProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
@@ -753,7 +804,14 @@ final voucherGenPreviewProvider = FutureProvider<List<VoucherPreviewRow>>((
   ref,
 ) async {
   final filters = ref.watch(voucherGenFiltersProvider);
+  ref.watch(dbDataVersionProvider);
   final db = await DatabaseService.instance.database;
+
+  final sessionKey = filters.sessionYr.trim();
+  if (sessionKey.isNotEmpty) {
+    ref.read(cachedUnenrolledBySessionProvider)[sessionKey] =
+        await queryUnenrolledActiveStudentsCount(db, sessionKey);
+  }
 
   // 1. Candidate selection: active students for the session — same criteria
   // as the Student Directory (Present=1/NULL, no SchLeaving record).

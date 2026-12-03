@@ -2912,6 +2912,112 @@ class _VoucherGenerationScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Unenrolled active students safeguard banner
+                    Builder(
+                      builder: (context) {
+                        final unenrolledCount =
+                            ref.watch(cachedUnenrolledBySessionProvider)[filters
+                                .sessionYr
+                                .trim()] ??
+                            0;
+                        if (unenrolledCount <= 0) {
+                          return const SizedBox.shrink();
+                        }
+                        final noun = unenrolledCount == 1
+                            ? 'student is'
+                            : 'students are';
+                        return Container(
+                          key: const ValueKey(
+                            'unenrolled_billing_warning_banner',
+                          ),
+                          margin: const EdgeInsets.only(bottom: AppSpacing.xs),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: AppSpacing.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: sem.warning.bg,
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                            border: Border.all(color: sem.warning.border),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.warning_amber_rounded,
+                                size: 16,
+                                color: sem.warning.fg,
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                              Expanded(
+                                child: Text(
+                                  '$unenrolledCount active $noun unenrolled for ${filters.sessionYr} and excluded from billing.',
+                                  style: AppTypography.bodySmall.copyWith(
+                                    fontSize: 11.5,
+                                    color: sem.textPrimary,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                              Wrap(
+                                spacing: 4,
+                                runSpacing: 2,
+                                children: [
+                                  TextButton(
+                                    onPressed: () => context.go(
+                                      '/students?status=Unenrolled',
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: sem.warning.fg,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                      splashFactory: NoSplash.splashFactory,
+                                    ),
+                                    child: Text(
+                                      'View Unenrolled',
+                                      style: AppTypography.label.copyWith(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: sem.warning.fg,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () =>
+                                        context.go('/students/enrollment/bulk'),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: sem.brandPrimary,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                      splashFactory: NoSplash.splashFactory,
+                                    ),
+                                    child: Text(
+                                      'Bulk Enroll',
+                                      style: AppTypography.label.copyWith(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: sem.brandPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                     // KPI strip
                     Row(
                       children: [

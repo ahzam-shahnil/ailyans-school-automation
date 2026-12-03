@@ -9,6 +9,7 @@ import '../db/database.dart';
 import '../db/delete_audit.dart';
 import '../sync/node_id_allocator.dart';
 import '../utils/biodata_pdf_generator.dart';
+import '../utils/student_status_resolver.dart';
 
 /// Aggregated data bundle for the 360-degree Student Profile Workstation.
 class StudentProfileBundle {
@@ -59,6 +60,12 @@ class StudentProfileBundle {
     this.isEnrolled = true,
     this.hasLeftRecord = false,
   });
+
+  /// Canonical school standing resolved via [StudentStatusResolver].
+  StudentSchoolStatus get schoolStatus => StudentStatusResolver.resolve(
+    hasAuthoritativeLeaving: hasLeftRecord,
+    hasActiveSessionEnrollment: isEnrolled,
+  );
 }
 
 /// Provider managing active tab index on the student profile (0..6).
@@ -66,16 +73,6 @@ final selectedStudentTabProvider = StateProvider<int>((ref) => 0);
 
 /// Provider controlling whether the student profile is in View Mode (false) or Edit Mode (true).
 final studentEditModeProvider = StateProvider<bool>((ref) => false);
-
-/// Extracts the first four-digit year from a session (`2026-27`, `2017-2018`)
-/// or a date (`2020-04-10`). Used to compare a historical `SchLeaving.LeftDate`
-/// against later re-enrollments.
-int? _fourDigitYear(dynamic value) {
-  final text = value?.toString().trim() ?? '';
-  if (text.isEmpty) return null;
-  final match = RegExp(r'(\d{4})').firstMatch(text);
-  return match == null ? null : int.tryParse(match.group(1)!);
-}
 
 /// First four characters of a voucher id — the `yyMM` billing-month key
 /// (`1710-4411` → `1710`). Matches SQL `SUBSTR(VoucherMasID, 1, 4)`.
@@ -146,24 +143,24 @@ final studentProfileProvider = FutureProvider.autoDispose
       // leaving record is only authoritative when it is not followed by an
       // active enrollment in the same or a later session (the same
       // Present-first rule the Student Directory uses).
+      final activeSessionYr =
+          await StudentStatusResolver.resolveActiveSessionYr(db);
+
       final leftRows = await db.query(
         'SchLeaving',
         where: 'StuRegID = ?',
         whereArgs: [stuRegId],
         limit: 1,
       );
-      final leavingYear = leftRows.isEmpty
-          ? null
-          : _fourDigitYear(leftRows.first['LeftDate']);
-      final hasActiveEnrollment = enrollments.any((e) => e.present == 1);
-      final hasActiveAfterLeaving = leavingYear == null
-          ? hasActiveEnrollment
-          : enrollments.any(
-              (e) =>
-                  e.present == 1 &&
-                  (_fourDigitYear(e.sessionYr) ?? 0) > leavingYear,
-            );
-      final hasLeftRecord = leftRows.isNotEmpty && !hasActiveAfterLeaving;
+      final hasLeftRecord = StudentStatusResolver.hasAuthoritativeLeavingRecord(
+        hasLeavingRow: leftRows.isNotEmpty,
+        leftDate: leftRows.isEmpty
+            ? null
+            : leftRows.first['LeftDate']?.toString(),
+        enrollments: enrollments.map(
+          (e) => (present: e.present, sessionYr: e.sessionYr),
+        ),
+      );
       if (hasLeftRecord) {
         await db.rawUpdate(
           '''
@@ -176,22 +173,30 @@ final studentProfileProvider = FutureProvider.autoDispose
         );
       }
 
-      // Current enrollment metadata
+      // Current-session enrollment ONLY (decouples prior-session rows so an
+      // unenrolled active student never displays a stale historical class).
       final activeEnrollments = enrollments
-          .where((e) => e.present == 1)
+          .where(
+            (e) =>
+                e.present == 1 && e.sessionYr.trim() == activeSessionYr.trim(),
+          )
           .toList();
       final currentEnrollment = activeEnrollments.isNotEmpty
           ? activeEnrollments.first
           : null;
-      // Shot 2a: a committed school-leaving record always wins — the student is
-      // Alumni regardless of any stale Student_Class.Present flag.
-      final isEnrolled = !hasLeftRecord && currentEnrollment != null;
-      final classRollNo = currentEnrollment?.classRollNo ?? 0;
+      final schoolStatus = StudentStatusResolver.resolve(
+        hasAuthoritativeLeaving: hasLeftRecord,
+        hasActiveSessionEnrollment: currentEnrollment != null,
+      );
+      final isEnrolled = schoolStatus == StudentSchoolStatus.active;
+      final classRollNo = isEnrolled
+          ? (currentEnrollment?.classRollNo ?? 0)
+          : 0;
       final currentClassName = isEnrolled
-          ? currentEnrollment.className
+          ? currentEnrollment!.className
           : 'Not Enrolled';
       final currentSectionName = isEnrolled
-          ? currentEnrollment.sectionName
+          ? currentEnrollment!.sectionName
           : '';
 
       // 3. Fetch vouchers with payment totals
