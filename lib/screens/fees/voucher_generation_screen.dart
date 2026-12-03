@@ -4534,7 +4534,9 @@ class _SingleVoucherWorkspaceState
       text: initFilters.lateFineAmount.toString(),
     );
     _discountOverrideCtrl = TextEditingController(
-      text: initFilters.discountOverride?.toString() ?? '',
+      text: initFilters.discountInputMode == 'target'
+          ? (initFilters.targetPayable?.toString() ?? '')
+          : (initFilters.discountOverride?.toString() ?? ''),
     );
     _issueDateCtrl = TextEditingController(
       text: _storageDateFormat.format(initFilters.issueDate),
@@ -4888,6 +4890,7 @@ class _SingleVoucherWorkspaceState
     Set<int> checkedHeads, {
     required bool includeArrears,
     int? discountOverride,
+    VoucherGenFilters? filters,
   }) {
     final gross = _grossFeeFor(row, checkedHeads);
     final arrears = includeArrears ? row.arrears : 0.0;
@@ -4895,11 +4898,18 @@ class _SingleVoucherWorkspaceState
     final tuitionAmount = checkedHeads.contains(2)
         ? (classTariffs[2] ?? 0.0).round()
         : 0;
-    final maxDiscountable = discountOverride != null
-        ? (gross + arrears).round()
+    // Phase L-8: Target Payable mode derives the concession from the agreed
+    // total the parent will pay (gross + included arrears); otherwise the
+    // explicit discount override applies unchanged.
+    final grossWithArrears = (gross + arrears).round();
+    final effectiveOverride = filters != null
+        ? effectiveVoucherDiscountOverride(filters, grossWithArrears)
+        : discountOverride;
+    final maxDiscountable = effectiveOverride != null
+        ? grossWithArrears
         : gross.round();
     final discount = resolveVoucherDiscount(
-      discountOverride: discountOverride,
+      discountOverride: effectiveOverride,
       fullDiscount: row.fullDiscount,
       tuitionAmount: tuitionAmount,
       stuDiscount: row.discount.round(),
@@ -4918,6 +4928,42 @@ class _SingleVoucherWorkspaceState
       availableAdvance: row.availableAdvance,
       advanceDeducted: advanceDeducted,
       netPayable: netPayable,
+    );
+  }
+
+  /// Phase L-8: compact 2-way mode chip for the Single Student payable
+  /// input ('Discount (Rs.)' | 'Target Payable (Rs.)'). Windows 8.1 safe:
+  /// NoSplash, AppDuration.micro, zero blurs.
+  Widget _buildVgPayableModeChip({
+    required Key modeKey,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final sem = context.sem;
+    return InkWell(
+      key: modeKey,
+      onTap: onTap,
+      splashFactory: NoSplash.splashFactory,
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: selected ? sem.brandSoft : sem.surfaceCard,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: selected ? sem.brandPrimary : sem.borderSubtle,
+          ),
+        ),
+        child: Text(
+          label,
+          style: AppTypography.label.copyWith(
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? sem.brandPrimary : sem.textSecondary,
+          ),
+        ),
+      ),
     );
   }
 
@@ -5034,8 +5080,14 @@ class _SingleVoucherWorkspaceState
           setState(() => _dueDateError = null);
         }
       }
-      if (prev.discountOverride != next.discountOverride) {
-        final targetText = next.discountOverride?.toString() ?? '';
+      if (prev.discountOverride != next.discountOverride ||
+          prev.targetPayable != next.targetPayable ||
+          prev.discountInputMode != next.discountInputMode) {
+        // Phase L-8: the field carries the Discount OR the Target Payable
+        // value depending on the active input mode.
+        final targetText = next.discountInputMode == 'target'
+            ? (next.targetPayable?.toString() ?? '')
+            : (next.discountOverride?.toString() ?? '');
         if (_discountOverrideCtrl.text.trim() != targetText) {
           _discountOverrideCtrl.text = targetText;
         }
@@ -5420,6 +5472,10 @@ class _SingleVoucherWorkspaceState
                       const SizedBox(height: 6),
                       // Editable Final Discount / Adjustment (Rs.) — single source
                       // replacing VMDiscount/concession when entered.
+                      // Phase L-8: 2-way input mode — 'Discount (Rs.)' (default,
+                      // existing behavior) or 'Target Payable (Rs.)' (staff enters
+                      // the agreed total the parent will pay; the concession is
+                      // derived live in the Disc. / Net Pay columns).
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -5429,7 +5485,9 @@ class _SingleVoucherWorkspaceState
                           color: sem.surfaceCard,
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
-                            color: filters.discountOverride != null
+                            color:
+                                filters.discountOverride != null ||
+                                    filters.targetPayable != null
                                 ? sem.warning.border
                                 : _vgRowBorder,
                             width: 1.5,
@@ -5438,23 +5496,57 @@ class _SingleVoucherWorkspaceState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            // Phase L-8: Wrap instead of Row — the two mode
+                            // chips flow onto a second line on narrow (360dp)
+                            // workspaces instead of overflowing.
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: [
+                                _buildVgPayableModeChip(
+                                  modeKey: const Key('vg_mode_discount'),
+                                  label: 'Discount (Rs.)',
+                                  selected:
+                                      filters.discountInputMode != 'target',
+                                  onTap: () => ref
+                                      .read(voucherGenFiltersProvider.notifier)
+                                      .setDiscountInputMode('discount'),
+                                ),
+                                _buildVgPayableModeChip(
+                                  modeKey: const Key('vg_mode_target'),
+                                  label: 'Target Payable (Rs.)',
+                                  selected:
+                                      filters.discountInputMode == 'target',
+                                  onTap: () => ref
+                                      .read(voucherGenFiltersProvider.notifier)
+                                      .setDiscountInputMode('target'),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
                             Row(
                               children: [
                                 Expanded(
                                   child: Text(
-                                    'Final Discount / Adjustment (Rs.)',
+                                    filters.discountInputMode == 'target'
+                                        ? 'Target Payable (Rs.)'
+                                        : 'Final Discount / Adjustment (Rs.)',
                                     style: AppTypography.bodySmall.copyWith(
                                       fontWeight: FontWeight.w600,
                                       color: sem.textPrimary,
                                     ),
                                   ),
                                 ),
-                                if (filters.discountOverride != null)
+                                if (filters.discountOverride != null ||
+                                    filters.targetPayable != null)
                                   IconButton(
                                     key: const Key(
                                       'clear_final_adjustment_discount_btn',
                                     ),
-                                    tooltip: 'Use student concession',
+                                    tooltip:
+                                        filters.discountInputMode == 'target'
+                                        ? 'Clear target payable'
+                                        : 'Use student concession',
                                     padding: EdgeInsets.zero,
                                     constraints: const BoxConstraints.tightFor(
                                       width: 24,
@@ -5471,11 +5563,11 @@ class _SingleVoucherWorkspaceState
                                     ),
                                     onPressed: () {
                                       _discountOverrideCtrl.clear();
-                                      ref
-                                          .read(
-                                            voucherGenFiltersProvider.notifier,
-                                          )
-                                          .setDiscountOverride(null);
+                                      final notifier = ref.read(
+                                        voucherGenFiltersProvider.notifier,
+                                      );
+                                      notifier.setDiscountOverride(null);
+                                      notifier.setTargetPayable(null);
                                     },
                                   ),
                               ],
@@ -5495,7 +5587,9 @@ class _SingleVoucherWorkspaceState
                                 color: sem.textPrimary,
                               ),
                               decoration: _vgInputDecoration(
-                                labelText: 'Auto (Concession)',
+                                labelText: filters.discountInputMode == 'target'
+                                    ? 'Total parent pays'
+                                    : 'Auto (Concession)',
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 8,
                                   vertical: 6,
@@ -5506,24 +5600,38 @@ class _SingleVoucherWorkspaceState
                                 final notifier = ref.read(
                                   voucherGenFiltersProvider.notifier,
                                 );
+                                final isTargetMode =
+                                    filters.discountInputMode == 'target';
                                 if (trimmed.isEmpty) {
-                                  notifier.setDiscountOverride(null);
+                                  if (isTargetMode) {
+                                    notifier.setTargetPayable(null);
+                                  } else {
+                                    notifier.setDiscountOverride(null);
+                                  }
                                   return;
                                 }
                                 final parsed = int.tryParse(trimmed);
                                 if (parsed != null) {
-                                  notifier.setDiscountOverride(parsed);
+                                  if (isTargetMode) {
+                                    notifier.setTargetPayable(parsed);
+                                  } else {
+                                    notifier.setDiscountOverride(parsed);
+                                  }
                                 }
                               },
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              filters.discountOverride != null
+                              filters.discountInputMode == 'target'
+                                  ? 'Concession = Gross + Arrears − Target (live in Disc. / Net Pay)'
+                                  : filters.discountOverride != null
                                   ? 'Replaces concession/waiver for checked students'
                                   : 'Leave blank to use student concession',
                               style: AppTypography.label.copyWith(
                                 fontSize: 10.5,
-                                color: filters.discountOverride != null
+                                color:
+                                    filters.discountOverride != null ||
+                                        filters.targetPayable != null
                                     ? sem.warning.fg
                                     : sem.textSecondary,
                               ),
@@ -5644,6 +5752,7 @@ class _SingleVoucherWorkspaceState
                 checkedHeads,
                 includeArrears: filters.includeArrears,
                 discountOverride: checked ? filters.discountOverride : null,
+                filters: checked ? filters : null,
               );
               final gross = breakdown.gross;
               final arrears = breakdown.arrears;
@@ -5884,6 +5993,7 @@ class _SingleVoucherWorkspaceState
         checkedHeads,
         includeArrears: filters.includeArrears,
         discountOverride: filters.discountOverride,
+        filters: filters,
       );
       totalArrears += b.arrears;
       totalAvailableAdvance += b.availableAdvance;

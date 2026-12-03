@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -15,6 +16,8 @@ import '../../core/providers/fee_collection_provider.dart';
 import '../../core/providers/fee_ledger_provider.dart';
 import '../../core/providers/school_leaving_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
+import '../../core/providers/student_profile_provider.dart';
+import '../../core/providers/voucher_generation_provider.dart';
 import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
 import '../../core/utils/defaulter_list_pdf_generator.dart';
@@ -136,6 +139,12 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         .read(feeCollectionProvider)
         .currentReceipt
         ?.voucherMasId;
+    // Phase L-8: capture the student too — the profile provider is
+    // invalidated after the commit so the profile's fee data is fresh.
+    final settledStuRegId = ref
+        .read(feeCollectionProvider)
+        .currentReceipt
+        ?.stuRegId;
 
     final success = await ref
         .read(feeCollectionProvider.notifier)
@@ -146,6 +155,14 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
       ref.invalidate(feeLedgerProvider);
       ref.invalidate(shellMetadataProvider);
       ref.invalidate(schoolLeavingProvider);
+      // Phase L-8: profile + voucher providers refresh so Print Receipt and
+      // the profile's Total Concession / Net Payable reflect the committed
+      // payment (including a counter concession waiver) immediately.
+      if (settledStuRegId != null) {
+        ref.invalidate(studentProfileProvider(settledStuRegId));
+      }
+      ref.invalidate(voucherGenPreviewProvider);
+      ref.invalidate(voucherCohortStudentsProvider);
 
       if (_originScreen == 'leaving') {
         final backRoute = _customBackRoute ?? '/students/leaving';
@@ -639,146 +656,151 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
             ),
             const SizedBox(height: 6),
             // Secondary Auxiliary Actions Strip
-            Row(
-              children: [
-                Text(
-                  'QUICK ACTIONS:',
-                  style: AppTypography.label.copyWith(
-                    color: sem.textMuted,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                OutlinedButton(
-                  onPressed: () => _onFilter('unpaid'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    minimumSize: const Size(0, 30),
-                    side: BorderSide(color: sem.borderSubtle),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
+            // Phase L-8: horizontal scroll instead of a fixed Row + Spacer —
+            // the button strip overflowed 56px at the 1024 viewport.
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  Text(
+                    'QUICK ACTIONS:',
+                    style: AppTypography.label.copyWith(
+                      color: sem.textMuted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.3,
                     ),
                   ),
-                  child: const Text(
-                    'Load All Unpaid',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                OutlinedButton(
-                  onPressed: () => _onFilter('paid'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    minimumSize: const Size(0, 30),
-                    side: BorderSide(color: sem.borderSubtle),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                  const SizedBox(width: AppSpacing.xs),
+                  OutlinedButton(
+                    onPressed: () => _onFilter('unpaid'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      minimumSize: const Size(0, 30),
+                      side: BorderSide(color: sem.borderSubtle),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                    ),
+                    child: const Text(
+                      'Load All Unpaid',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12),
                     ),
                   ),
-                  child: const Text(
-                    'Load All Paid',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12),
+                  const SizedBox(width: AppSpacing.xs),
+                  OutlinedButton(
+                    onPressed: () => _onFilter('paid'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      minimumSize: const Size(0, 30),
+                      side: BorderSide(color: sem.borderSubtle),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                    ),
+                    child: const Text(
+                      'Load All Paid',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
-                ),
-                const Spacer(),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final notifier = ref.read(feeCollectionProvider.notifier);
-                    final buildData = await notifier.buildDefaulterList();
-                    final meta = ref.read(shellMetadataProvider).value;
-                    final branchName =
-                        (meta?.branchName != null &&
-                            meta!.branchName.trim().isNotEmpty)
-                        ? meta.branchName.trim()
-                        : '-';
-                    final branchAddress =
-                        (meta?.branchAddress != null &&
-                            meta!.branchAddress.trim().isNotEmpty)
-                        ? meta.branchAddress.trim()
-                        : '-';
-                    final branchPhone = meta?.branchPhone ?? '03334449993';
-                    final branchPrincipal = meta?.branchPrincipal ?? '-';
+                  const SizedBox(width: AppSpacing.sm),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final notifier = ref.read(feeCollectionProvider.notifier);
+                      final buildData = await notifier.buildDefaulterList();
+                      final meta = ref.read(shellMetadataProvider).value;
+                      final branchName =
+                          (meta?.branchName != null &&
+                              meta!.branchName.trim().isNotEmpty)
+                          ? meta.branchName.trim()
+                          : '-';
+                      final branchAddress =
+                          (meta?.branchAddress != null &&
+                              meta!.branchAddress.trim().isNotEmpty)
+                          ? meta.branchAddress.trim()
+                          : '-';
+                      final branchPhone = meta?.branchPhone ?? '03334449993';
+                      final branchPrincipal = meta?.branchPrincipal ?? '-';
 
-                    if (!mounted) return;
-                    await ReportPreviewModal.show(
-                      context,
-                      request: ReportRequest(
-                        type: ReportType.defaulterList,
-                        // Phase K-6 Run 2: natural format is A4 landscape.
-                        naturalPageFormat: PdfPageFormat.a4.landscape,
-                        // Phase K-6 Run B: portrait layout is now supported — the
-                        // orientation toggle is enabled.
-                        locksOrientation: false,
-                        vouchers: buildData.groups,
-                        extraParams: {
-                          'summary': buildData.summary,
-                          'branchName': branchName,
-                          'branchAddress': branchAddress,
-                          'branchPhone': branchPhone,
-                          'branchPrincipal': branchPrincipal,
-                        },
-                      ),
-                      headerControls: DefaulterFilterControls(
-                        initialClassId: null,
-                        initialMonth: null,
-                        onFiltersChanged: ({int? classId, String? month}) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Close preview and change filters on the screen to update the PDF.',
+                      if (!mounted) return;
+                      await ReportPreviewModal.show(
+                        context,
+                        request: ReportRequest(
+                          type: ReportType.defaulterList,
+                          // Phase K-6 Run 2: natural format is A4 landscape.
+                          naturalPageFormat: PdfPageFormat.a4.landscape,
+                          // Phase K-6 Run B: portrait layout is now supported — the
+                          // orientation toggle is enabled.
+                          locksOrientation: false,
+                          vouchers: buildData.groups,
+                          extraParams: {
+                            'summary': buildData.summary,
+                            'branchName': branchName,
+                            'branchAddress': branchAddress,
+                            'branchPhone': branchPhone,
+                            'branchPrincipal': branchPrincipal,
+                          },
+                        ),
+                        headerControls: DefaulterFilterControls(
+                          initialClassId: null,
+                          initialMonth: null,
+                          onFiltersChanged: ({int? classId, String? month}) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Close preview and change filters on the screen to update the PDF.',
+                                ),
                               ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
+                      );
+                    },
+                    icon: Icon(
+                      Icons.assignment_late_outlined,
+                      size: 14,
+                      color: sem.danger.fg,
+                    ),
+                    label: Text(
+                      'Defaulter Report',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: sem.danger.fg),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      minimumSize: const Size(0, 30),
+                      side: BorderSide(color: sem.danger.border),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
-                    );
-                  },
-                  icon: Icon(
-                    Icons.assignment_late_outlined,
-                    size: 14,
-                    color: sem.danger.fg,
-                  ),
-                  label: Text(
-                    'Defaulter Report',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: sem.danger.fg),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    minimumSize: const Size(0, 30),
-                    side: BorderSide(color: sem.danger.border),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                OutlinedButton.icon(
-                  onPressed: () => context.go('/fees/ledger'),
-                  icon: const Icon(Icons.assessment_outlined, size: 14),
-                  label: const Text(
-                    'View Full Ledger',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    minimumSize: const Size(0, 30),
-                    side: BorderSide(color: sem.borderSubtle),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                  const SizedBox(width: AppSpacing.xs),
+                  OutlinedButton.icon(
+                    onPressed: () => context.go('/fees/ledger'),
+                    icon: const Icon(Icons.assessment_outlined, size: 14),
+                    label: const Text(
+                      'View Full Ledger',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      minimumSize: const Size(0, 30),
+                      side: BorderSide(color: sem.borderSubtle),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         );
@@ -1515,22 +1537,29 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: sem.surfaceSunken,
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                          border: Border.all(color: sem.borderSubtle),
-                        ),
-                        child: Text(
-                          'Reg #${receipt.stuRegId}',
-                          style: AppTypography.monospace.copyWith(
-                            fontSize: 12,
-                            color: sem.textSecondary,
-                            fontWeight: FontWeight.w600,
+                      // Phase L-8: flexible badge — the 'Reg #<id>' pill is
+                      // no longer inflexible, so the header row never
+                      // overflows when the details column is squeezed.
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: sem.surfaceSunken,
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                            border: Border.all(color: sem.borderSubtle),
+                          ),
+                          child: Text(
+                            'Reg #${receipt.stuRegId}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.monospace.copyWith(
+                              fontSize: 12,
+                              color: sem.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
@@ -2072,6 +2101,20 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
       0,
       effectivePayable,
     );
+    // Phase L-8: counter concession waiver gate (same strict rule as the
+    // desktop form) — unpaid voucher + 0 < amountTendered < remainingBalance
+    // + positive shortfall after any advance credit; unchecked by default.
+    final advanceApplied = state.useAdvanceCredit
+        ? math.min(receipt.advanceBalance, receipt.remainingBalance)
+        : 0;
+    final waiverShortfall =
+        receipt.remainingBalance - state.amountTendered - advanceApplied;
+    final showWaiver =
+        receipt.isPaid != 'Y' &&
+        receipt.remainingBalance > 0 &&
+        state.amountTendered > 0 &&
+        state.amountTendered < receipt.remainingBalance &&
+        waiverShortfall > 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2355,10 +2398,16 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: remainingBalance == 0 ? sem.success.bg : sem.surfaceSunken,
+            color:
+                (remainingBalance == 0 ||
+                    (state.waiveShortfall && waiverShortfall > 0))
+                ? sem.success.bg
+                : sem.surfaceSunken,
             borderRadius: BorderRadius.circular(AppRadius.sm),
             border: Border.all(
-              color: remainingBalance == 0
+              color:
+                  (remainingBalance == 0 ||
+                      (state.waiveShortfall && waiverShortfall > 0))
                   ? sem.success.border
                   : sem.borderSubtle,
             ),
@@ -2366,21 +2415,28 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
           child: Row(
             children: [
               Icon(
-                remainingBalance == 0
+                (remainingBalance == 0 ||
+                        (state.waiveShortfall && waiverShortfall > 0))
                     ? Icons.check_circle_outline
                     : Icons.info_outline,
                 size: 14,
-                color: remainingBalance == 0
+                color:
+                    (remainingBalance == 0 ||
+                        (state.waiveShortfall && waiverShortfall > 0))
                     ? sem.success.fg
                     : sem.textSecondary,
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Balance After This Payment: Rs. ${_currencyFormat.format(remainingBalance)}',
+                  state.waiveShortfall && waiverShortfall > 0
+                      ? 'Settled in full (Rs. ${_currencyFormat.format(waiverShortfall)} concession)'
+                      : 'Balance After This Payment: Rs. ${_currencyFormat.format(remainingBalance)}',
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: remainingBalance == 0
+                    color:
+                        (remainingBalance == 0 ||
+                            (state.waiveShortfall && waiverShortfall > 0))
                         ? sem.success.fg
                         : sem.textSecondary,
                   ),
@@ -2389,6 +2445,12 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
             ],
           ),
         ),
+        // Phase L-8: counter concession waiver checkbox — strict gate,
+        // unchecked by default, hidden entirely outside the gate.
+        if (showWaiver) ...[
+          const SizedBox(height: AppSpacing.xs),
+          _buildWaiverCheckbox(receipt, state, waiverShortfall),
+        ],
         const SizedBox(height: AppSpacing.sm),
 
         // 5. Remarks Field
@@ -3035,22 +3097,29 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: sem.surfaceSunken,
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                          border: Border.all(color: sem.borderSubtle),
-                        ),
-                        child: Text(
-                          'Reg #${receipt.stuRegId}',
-                          style: AppTypography.monospace.copyWith(
-                            fontSize: 12,
-                            color: sem.textSecondary,
-                            fontWeight: FontWeight.w600,
+                      // Phase L-8: flexible badge — the 'Reg #<id>' pill is
+                      // no longer inflexible, so the header row never
+                      // overflows when the details column is squeezed.
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: sem.surfaceSunken,
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                            border: Border.all(color: sem.borderSubtle),
+                          ),
+                          child: Text(
+                            'Reg #${receipt.stuRegId}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.monospace.copyWith(
+                              fontSize: 12,
+                              color: sem.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
@@ -3900,6 +3969,21 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
       0,
       effectivePayable,
     );
+    // Phase L-8: counter concession waiver gate — only reachable while an
+    // unpaid/partially-paid voucher is loaded AND 0 < amountTendered <
+    // remainingBalance AND a positive shortfall remains after any advance
+    // credit. Always unchecked by default.
+    final advanceApplied = state.useAdvanceCredit
+        ? math.min(receipt.advanceBalance, receipt.remainingBalance)
+        : 0;
+    final waiverShortfall =
+        receipt.remainingBalance - state.amountTendered - advanceApplied;
+    final showWaiver =
+        receipt.isPaid != 'Y' &&
+        receipt.remainingBalance > 0 &&
+        state.amountTendered > 0 &&
+        state.amountTendered < receipt.remainingBalance &&
+        waiverShortfall > 0;
     // Shot 3d: 2-column rows on ALL desktop widths; compact heights/gaps on
     // short viewports (< 840px) so nothing pushes below the fold.
     final desktop = _isDesktopWidth;
@@ -4049,13 +4133,31 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
                 child: _buildAmountTenderedSection(receipt, state),
               ),
               const SizedBox(width: 14),
-              Expanded(flex: 9, child: _buildBalanceCallout(remainingBalance)),
+              Expanded(
+                flex: 9,
+                child: _buildBalanceCallout(
+                  remainingBalance,
+                  waiverShortfall: waiverShortfall,
+                  waiverChecked: state.waiveShortfall,
+                ),
+              ),
             ],
           )
         else ...[
           _buildAmountTenderedSection(receipt, state),
           const SizedBox(height: AppSpacing.xs),
-          _buildBalanceCallout(remainingBalance),
+          _buildBalanceCallout(
+            remainingBalance,
+            waiverShortfall: waiverShortfall,
+            waiverChecked: state.waiveShortfall,
+          ),
+          SizedBox(height: compact ? 6.0 : AppSpacing.sm),
+        ],
+
+        // Phase L-8: counter concession waiver checkbox — strict gate,
+        // unchecked by default, hidden entirely outside the gate.
+        if (showWaiver) ...[
+          _buildWaiverCheckbox(receipt, state, waiverShortfall),
           SizedBox(height: compact ? 6.0 : AppSpacing.sm),
         ],
 
@@ -4162,17 +4264,21 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
               borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: _fcInputBorderRest, width: 1.5),
             ),
-            child: Row(
-              children: [
-                Icon(Icons.calendar_today, size: 16, color: sem.textMuted),
-                const SizedBox(width: 8),
-                Text(
-                  _dateFormat.format(
-                    state.paymentDate ?? ref.read(clockProvider)(),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.calendar_today, size: 16, color: sem.textMuted),
+                  const SizedBox(width: 8),
+                  Text(
+                    _dateFormat.format(
+                      state.paymentDate ?? ref.read(clockProvider)(),
+                    ),
+                    style: AppTypography.bodySmall,
                   ),
-                  style: AppTypography.bodySmall,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -4252,9 +4358,16 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Text(
-              'Amount Tendered (Rs.) *',
-              style: AppTypography.label.copyWith(color: sem.textSecondary),
+            // Phase L-8: flexible label — at the 1024dp two-pane split the
+            // inflexible label alone exceeded the section width and
+            // overflowed 92px.
+            Flexible(
+              child: Text(
+                'Amount Tendered (Rs.) *',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.label.copyWith(color: sem.textSecondary),
+              ),
             ),
             const Spacer(),
             Flexible(
@@ -4297,25 +4410,34 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
   }
 
   /// Live settlement-state callout (also used inline beside the amount on
-  /// desktop).
-  Widget _buildBalanceCallout(int remainingBalance) {
+  /// desktop). Phase L-8: when the counter concession waiver is checked, the
+  /// badge flips to 'Settled in full (Rs. <shortfall> concession)'.
+  Widget _buildBalanceCallout(
+    int remainingBalance, {
+    int? waiverShortfall,
+    bool waiverChecked = false,
+  }) {
+    final settledByWaiver =
+        waiverChecked && (waiverShortfall ?? 0) > 0 && remainingBalance > 0;
+    final badgeText = settledByWaiver
+        ? 'Settled in full (Rs. ${_currencyFormat.format(waiverShortfall!)} concession)'
+        : 'Balance After This Payment: Rs. ${_currencyFormat.format(remainingBalance)}';
+    final positive = remainingBalance == 0 || settledByWaiver;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: remainingBalance == 0 ? sem.success.bg : sem.surfaceSunken,
+        color: positive ? sem.success.bg : sem.surfaceSunken,
         borderRadius: BorderRadius.circular(AppRadius.sm),
         border: Border.all(
-          color: remainingBalance == 0 ? sem.success.border : sem.borderSubtle,
+          color: positive ? sem.success.border : sem.borderSubtle,
         ),
       ),
       child: Row(
         children: [
           Icon(
-            remainingBalance == 0
-                ? Icons.check_circle_outline
-                : Icons.info_outline,
+            positive ? Icons.check_circle_outline : Icons.info_outline,
             size: 14,
-            color: remainingBalance == 0 ? sem.success.fg : sem.textSecondary,
+            color: positive ? sem.success.fg : sem.textSecondary,
           ),
           const SizedBox(width: 6),
           // Shot 2d: always renders on one clean line.
@@ -4323,14 +4445,62 @@ class _FeeCollectionScreenState extends ConsumerState<FeeCollectionScreen> {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                'Balance After This Payment: Rs. ${_currencyFormat.format(remainingBalance)}',
+                badgeText,
                 maxLines: 1,
                 style: AppTypography.bodySmall.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: remainingBalance == 0
-                      ? sem.success.fg
-                      : sem.textSecondary,
+                  color: positive ? sem.success.fg : sem.textSecondary,
                 ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Phase L-8: counter concession waiver checkbox. Strictly gated by the
+  /// caller (unpaid voucher + 0 < amountTendered < remainingBalance +
+  /// positive shortfall); unchecked by default. Windows 8.1 safe: no ink
+  /// splash customization needed beyond the compact tap target.
+  Widget _buildWaiverCheckbox(
+    FeeReceiptView receipt,
+    FeeCollectionState state,
+    int shortfall,
+  ) {
+    final sem = context.sem;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: sem.warning.bg,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(color: sem.warning.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 20,
+            height: 20,
+            child: Checkbox(
+              key: const ValueKey('fee_collection_waive_shortfall_cb'),
+              value: state.waiveShortfall,
+              onChanged: (v) {
+                ref
+                    .read(feeCollectionProvider.notifier)
+                    .toggleWaiveShortfall(v ?? false);
+              },
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Waive remaining Rs. ${_currencyFormat.format(shortfall)} as Final Concession & mark Paid',
+              style: AppTypography.bodySmall.copyWith(
+                fontWeight: FontWeight.w600,
+                color: sem.warning.fg,
               ),
             ),
           ),

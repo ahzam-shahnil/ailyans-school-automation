@@ -74,6 +74,15 @@ class FeeCollectionState {
   final String remarks;
   final bool useAdvanceCredit; // checkbox
   final bool sendSms; // checkbox, default true
+
+  /// Phase L-8: counter concession waiver — when true, posting the payment
+  /// waives the remaining shortfall (remaining balance − amount tendered) as
+  /// a Final Concession: VoucharMas.Discount grows by the shortfall, the
+  /// shortfall is allocated across VoucharDet.Discount (Tuition head 2
+  /// first), cash received stays EXACTLY the tendered amount, and the
+  /// voucher settles Paid in full. Always unchecked by default and only
+  /// reachable while 0 < amountTendered < remainingBalance.
+  final bool waiveShortfall;
   final bool isPosting;
   final String? postError;
   // Directory grid state
@@ -92,6 +101,7 @@ class FeeCollectionState {
     this.remarks = '',
     this.useAdvanceCredit = false,
     this.sendSms = true,
+    this.waiveShortfall = false,
     this.isPosting = false,
     this.postError,
     this.directoryRows = const [],
@@ -110,6 +120,7 @@ class FeeCollectionState {
     String? remarks,
     bool? useAdvanceCredit,
     bool? sendSms,
+    bool? waiveShortfall,
     bool? isPosting,
     String? Function()? postError,
     List<FeeReceiptSummaryRow>? directoryRows,
@@ -129,6 +140,7 @@ class FeeCollectionState {
       remarks: remarks ?? this.remarks,
       useAdvanceCredit: useAdvanceCredit ?? this.useAdvanceCredit,
       sendSms: sendSms ?? this.sendSms,
+      waiveShortfall: waiveShortfall ?? this.waiveShortfall,
       isPosting: isPosting ?? this.isPosting,
       postError: postError != null ? postError() : this.postError,
       directoryRows: directoryRows ?? this.directoryRows,
@@ -167,7 +179,16 @@ class FeeCollectionNotifier extends StateNotifier<FeeCollectionState> {
   }
 
   void setAmountTendered(int amount) {
-    state = state.copyWith(amountTendered: amount);
+    // Phase L-8: the counter concession waiver is only meaningful while
+    // 0 < amountTendered < remainingBalance — auto-uncheck outside the gate
+    // so a stale checkmark can never waive an unintended amount.
+    final receipt = state.currentReceipt;
+    final inGate =
+        receipt != null && amount > 0 && amount < receipt.remainingBalance;
+    state = state.copyWith(
+      amountTendered: amount,
+      waiveShortfall: inGate && state.waiveShortfall,
+    );
   }
 
   void setRemarks(String remarks) {
@@ -184,11 +205,25 @@ class FeeCollectionNotifier extends StateNotifier<FeeCollectionState> {
     } else {
       newAmount = 0;
     }
-    state = state.copyWith(useAdvanceCredit: value, amountTendered: newAmount);
+    // Phase L-8: changing the advance credit changes the effective payable,
+    // so any armed waiver is dropped — the operator must re-check it
+    // deliberately against the new shortfall.
+    state = state.copyWith(
+      useAdvanceCredit: value,
+      amountTendered: newAmount,
+      waiveShortfall: false,
+    );
   }
 
   void toggleSms(bool value) {
     state = state.copyWith(sendSms: value);
+  }
+
+  /// Phase L-8: counter concession waiver checkbox. Only reachable while the
+  /// strict gate holds (0 < amountTendered < remainingBalance and a positive
+  /// shortfall); always unchecked by default.
+  void toggleWaiveShortfall(bool value) {
+    state = state.copyWith(waiveShortfall: value);
   }
 
   void clearReceipt() {
@@ -412,6 +447,7 @@ class FeeCollectionNotifier extends StateNotifier<FeeCollectionState> {
         remarks: '',
         useAdvanceCredit: useAdv,
         sendSms: true,
+        waiveShortfall: false,
       );
     } catch (e) {
       state = state.copyWith(
@@ -907,12 +943,82 @@ class FeeCollectionNotifier extends StateNotifier<FeeCollectionState> {
           });
         }
 
+        // 4b. Phase L-8: counter concession waiver — increase the voucher
+        //     discount by the shortfall and allocate it across VoucharDet
+        //     (Tuition FeeParamID = 2 first, then remaining heads up to each
+        //     row's Amount − Discount) BEFORE the ledger reconcile, so the
+        //     reconciler sees net payable == cash received and marks the
+        //     voucher Paid in full. Cash received stays EXACTLY the tendered
+        //     amount — the waived concession never enters the cash trail.
+        if (state.waiveShortfall && paidAmountNow < remaining) {
+          final shortfall = remaining - paidAmountNow;
+          final detRows = await txn.rawQuery(
+            '''
+            SELECT VoucharDetID, Amount, COALESCE(Discount, 0) AS ExistingDiscount, feeParameterID
+            FROM VoucharDet
+            WHERE VoucharMasID = ?
+            ORDER BY CASE WHEN feeParameterID = 2 THEN 0 ELSE 1 END ASC,
+                     feeParameterID ASC, VoucharDetID ASC
+            ''',
+            [voucherId],
+          );
+          var remainingWaiver = shortfall.toDouble();
+          for (final d in detRows) {
+            if (remainingWaiver <= 0) break;
+            final amt = (d['Amount'] as num?)?.toDouble() ?? 0.0;
+            final existing = (d['ExistingDiscount'] as num?)?.toDouble() ?? 0.0;
+            final headroom = amt - existing;
+            if (headroom <= 0) continue;
+            final alloc = headroom < remainingWaiver
+                ? headroom
+                : remainingWaiver;
+            remainingWaiver -= alloc;
+            await txn.rawUpdate(
+              'UPDATE VoucharDet SET Discount = ? '
+              'WHERE VoucharDetID = ? AND VoucharMasID = ?',
+              [existing + alloc, d['VoucharDetID'], voucherId],
+            );
+          }
+
+          // VoucharMas.Discount = SUM(VoucharDet.Discount) — same
+          // single-source rule the voucher generator uses.
+          await txn.rawUpdate(
+            'UPDATE VoucharMas SET Discount = '
+            '(SELECT COALESCE(SUM(Discount), 0) FROM VoucharDet WHERE VoucharMasID = ?) '
+            'WHERE VoucherMasID = ?',
+            [voucherId, voucherId],
+          );
+
+          // Audit trail: append the counter concession note to Remarks,
+          // preserving any existing remarks.
+          final concessionNote =
+              'Counter concession Rs. $shortfall on $submissionDateStr';
+          await txn.rawUpdate(
+            "UPDATE VoucharMas SET Remarks = "
+            "CASE WHEN COALESCE(Remarks, '') = '' THEN ? "
+            "ELSE Remarks || ' | ' || ? END "
+            'WHERE VoucherMasID = ?',
+            [concessionNote, concessionNote, voucherId],
+          );
+        }
+
         // 5. Reconcile voucher ledger to compute PaidAmt and IsPaid from transactions
         await LedgerReconciler.reconcileVoucher(txn, voucherId);
       });
 
       // Clear receipt state on successful post
       clearReceipt();
+
+      // Phase L-8: explicit provider invalidation after commit so Print
+      // Receipt and every dependent view immediately reflect the updated
+      // Total Concession / Discount, Net Payable, and Paid Amount.
+      //
+      // Note: deliberately NOT bumping dbDataVersionProvider here — its
+      // listeners reload synchronously and their async SQLite work would
+      // dangle inside widget-test fake-async zones (pending-timer
+      // invariant). The targeted invalidations below rebuild lazily on next
+      // read, and the screen's own post-success invalidations plus the fresh
+      // loadReceiptPrintData read keep Print Receipt correct.
       return true;
     } catch (e) {
       final rawMsg = e is StateError ? e.message : e.toString();

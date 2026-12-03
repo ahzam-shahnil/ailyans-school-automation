@@ -46,6 +46,21 @@ class VoucherGenFilters {
   /// `Stu_Reg.Discount` / `FullDiscount` cleanly (single-source, never summed).
   final int? discountOverride;
 
+  /// Phase L-8: input mode for the Final Discount field in Single Student
+  /// mode — `'discount'` (default, existing behavior: staff enters the
+  /// concession) or `'target'` (staff enters the agreed total the parent
+  /// will pay; the concession is derived). The two inputs are mutually
+  /// exclusive.
+  final String discountInputMode;
+
+  /// Phase L-8: agreed total the parent will pay in Target Payable mode
+  /// (e.g. `4000` on a `5000` gross + arrears bill). When non-null, the
+  /// effective Final Discount override is
+  /// `(gross + arrears - targetPayable).clamp(0, gross + arrears)` — see
+  /// [effectiveVoucherDiscountOverride]. Persisted through the exact same
+  /// L-7 `VoucharMas.Discount` + greedy `VoucharDet.Discount` allocator.
+  final int? targetPayable;
+
   /// Whether the billing month was explicitly selected by the user, a test,
   /// or a deep link rather than leaving the `'October 2017'` sentinel default.
   final bool isBillingMonthExplicit;
@@ -70,6 +85,8 @@ class VoucherGenFilters {
     this.mode = 'batch',
     this.selectedStuRegId,
     this.discountOverride,
+    this.discountInputMode = 'discount',
+    this.targetPayable,
     this.isBillingMonthExplicit = false,
     this.isSessionResolved = true,
   }) : issueDate = issueDate ?? DateTime(2017, 10, 1),
@@ -93,6 +110,9 @@ class VoucherGenFilters {
     bool clearSelectedStudent = false,
     int? discountOverride,
     bool clearDiscountOverride = false,
+    String? discountInputMode,
+    int? targetPayable,
+    bool clearTargetPayable = false,
     bool? isBillingMonthExplicit,
     bool? isSessionResolved,
   }) {
@@ -114,6 +134,10 @@ class VoucherGenFilters {
       discountOverride: clearDiscountOverride
           ? null
           : (discountOverride ?? this.discountOverride),
+      discountInputMode: discountInputMode ?? this.discountInputMode,
+      targetPayable: clearTargetPayable
+          ? null
+          : (targetPayable ?? this.targetPayable),
       isBillingMonthExplicit:
           isBillingMonthExplicit ?? this.isBillingMonthExplicit,
       isSessionResolved: isSessionResolved ?? this.isSessionResolved,
@@ -147,6 +171,22 @@ int resolveVoucherDiscount({
   }
   if (raw <= 0 || maxDiscountable <= 0) return 0;
   return raw > maxDiscountable ? maxDiscountable : raw;
+}
+
+/// Phase L-8: Target Payable mode — resolves the effective Final Discount
+/// override from the agreed total the parent will pay.
+///
+/// When [VoucherGenFilters.targetPayable] is set, the concession is whatever
+/// brings the gross (`subtotal + included arrears`) down to the target:
+/// `(gross - targetPayable).clamp(0, gross)`. The result feeds the exact
+/// same L-7 [resolveVoucherDiscount] allocator used for explicit discounts,
+/// so persistence (`SUM(VoucharDet.Discount) == VoucharMas.Discount`) is
+/// identical. Returns [VoucherGenFilters.discountOverride] unchanged when
+/// Target Payable is not active.
+int? effectiveVoucherDiscountOverride(VoucherGenFilters filters, int gross) {
+  final target = filters.targetPayable;
+  if (target == null || target <= 0) return filters.discountOverride;
+  return (gross - target).clamp(0, gross);
 }
 
 /// Represents a tariff head configured in Cls_Param_Fee.
@@ -667,6 +707,8 @@ class VoucherGenFiltersNotifier extends StateNotifier<VoucherGenFilters> {
       mode: mode,
       clearSelectedStudent: mode == 'batch',
       clearDiscountOverride: mode == 'batch',
+      clearTargetPayable: mode == 'batch',
+      discountInputMode: mode == 'batch' ? 'discount' : null,
     );
   }
 
@@ -674,6 +716,30 @@ class VoucherGenFiltersNotifier extends StateNotifier<VoucherGenFilters> {
     state = amount == null
         ? state.copyWith(clearDiscountOverride: true)
         : state.copyWith(discountOverride: math.max(0, amount));
+  }
+
+  /// Phase L-8: switches the Single Student Final Discount field between
+  /// 'Discount (Rs.)' (default) and 'Target Payable (Rs.)'. The two inputs
+  /// are mutually exclusive — switching clears the other value so a stale
+  /// discount can never leak into the target computation (or vice versa).
+  void setDiscountInputMode(String mode) {
+    if (mode != 'discount' && mode != 'target') return;
+    if (state.discountInputMode == mode) return;
+    state = state.copyWith(
+      discountInputMode: mode,
+      clearDiscountOverride: mode == 'target',
+      clearTargetPayable: mode == 'discount',
+    );
+  }
+
+  /// Phase L-8: the agreed total the parent will pay in Target Payable
+  /// mode. The concession is derived live in the preview
+  /// ([effectiveVoucherDiscountOverride]) and persisted through the same
+  /// L-7 allocator on Generate / Update.
+  void setTargetPayable(int? amount) {
+    state = amount == null
+        ? state.copyWith(clearTargetPayable: true)
+        : state.copyWith(targetPayable: math.max(0, amount));
   }
 
   void setSelectedStuRegId(int? stuRegId) {
@@ -1163,18 +1229,20 @@ final voucherGenPreviewProvider = FutureProvider<List<VoucherPreviewRow>>((
       orElse: () => {'Fee': 0},
     );
     final tuitionAmount = (tuitionTariff['Fee'] as num?)?.toInt() ?? 0;
+    // Phase L-8: Target Payable mode derives the concession from the agreed
+    // total the parent will pay (gross = subtotal + included arrears).
+    final gross = subtotal + arrears;
+    final effectiveOverride = effectiveVoucherDiscountOverride(filters, gross);
     final discount = resolveVoucherDiscount(
-      discountOverride: filters.discountOverride,
+      discountOverride: effectiveOverride,
       fullDiscount: fullDiscount,
       tuitionAmount: tuitionAmount,
       stuDiscount: stuDiscount,
       vmDiscount: vmDiscount,
-      maxDiscountable: filters.discountOverride != null
-          ? subtotal + arrears
-          : subtotal,
+      maxDiscountable: effectiveOverride != null ? gross : subtotal,
     );
     VoucherPreviewStatus status;
-    if (fullDiscount && filters.discountOverride == null) {
+    if (fullDiscount && effectiveOverride == null) {
       status = VoucherPreviewStatus.fullWaiver;
     } else if (arrears > 0) {
       status = VoucherPreviewStatus.arrearsRollover;
@@ -1499,6 +1567,20 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
         try {
           final billingMonthPrefix = _yyMmPrefix(filters.billingMonth);
 
+          // Phase L-8: preserve existing remarks across Update mode — the
+          // unpaid row is deleted and re-inserted below, so snapshot its
+          // Remarks first and restore them on the fresh row.
+          var priorRemarks = '';
+          if (overwriteExisting && existingPaidFlag != null) {
+            final oldRemarkRows = await txn.rawQuery(
+              'SELECT Remarks FROM VoucharMas WHERE VoucherMasID = ? LIMIT 1',
+              [resolvedVoucherId],
+            );
+            if (oldRemarkRows.isNotEmpty) {
+              priorRemarks = (oldRemarkRows.first['Remarks'] as String?) ?? '';
+            }
+          }
+
           // 0. Overwrite/Update mode: reverse tied StuAdv and delete the
           //    existing UNPAID voucher (`IsPaid = 'N'`) before re-inserting.
           if (overwriteExisting && existingPaidFlag != null) {
@@ -1542,7 +1624,7 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
             'SubTotal': 0,
             'ForMonth': normalizeBillingMonthForStorage(filters.billingMonth),
             'ClassID': studentClassId,
-            'Remarks': null,
+            'Remarks': priorRemarks.isEmpty ? null : priorRemarks,
             'Discount': 0,
             'DueDate': dueDateStr,
             'IsPaid': 'N',
@@ -1634,13 +1716,19 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
             0,
             detGrossTotal - (filters.includeArrears ? effectiveRowArrears : 0),
           );
+          // Phase L-8: Target Payable mode — derive the concession from the
+          // agreed total against the persisted gross (tariffs + arrears row).
+          final effectiveOverride = effectiveVoucherDiscountOverride(
+            filters,
+            detGrossTotal,
+          );
           final resolvedFinalDiscount = resolveVoucherDiscount(
-            discountOverride: filters.discountOverride,
+            discountOverride: effectiveOverride,
             fullDiscount: freshFullDiscount,
             tuitionAmount: detTuitionTotal,
             stuDiscount: freshStuDiscount,
             vmDiscount: freshVmDiscount,
-            maxDiscountable: filters.discountOverride != null
+            maxDiscountable: effectiveOverride != null
                 ? detGrossTotal
                 : detNonArrearsTotal,
           );
@@ -1664,6 +1752,22 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
             'WHERE VoucherMasID = ?',
             [resolvedVoucherId, resolvedVoucherId],
           );
+
+          // Phase L-8: Target Payable audit trail — append a concise
+          // concession note to VoucharMas.Remarks (preserving any existing
+          // remarks) whenever Target Payable mode applies a concession.
+          if (effectiveOverride != null && resolvedFinalDiscount > 0) {
+            final note =
+                'Target payable Rs. ${filters.targetPayable} '
+                '(concession Rs. $resolvedFinalDiscount)';
+            await txn.rawUpdate(
+              "UPDATE VoucharMas SET Remarks = "
+              "CASE WHEN COALESCE(Remarks, '') = '' THEN ? "
+              "ELSE Remarks || ' | ' || ? END "
+              'WHERE VoucherMasID = ?',
+              [note, note, resolvedVoucherId],
+            );
+          }
 
           // 6. Final reconcile UPDATE (single source of truth):
           await txn.rawUpdate(
