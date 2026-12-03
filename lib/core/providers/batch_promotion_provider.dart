@@ -6,6 +6,7 @@ import '../../models/promotion_candidate_row.dart';
 import '../db/database.dart';
 import 'available_sessions_provider.dart';
 import 'clock_provider.dart';
+import 'enrollment_sync_helper.dart';
 
 @immutable
 class BatchPromotionState {
@@ -794,6 +795,11 @@ class BatchPromotionNotifier extends StateNotifier<BatchPromotionState> {
         );
       });
 
+      final ref = _ref;
+      if (ref != null) {
+        invalidateEnrollmentAndVoucherDependents(ref);
+      }
+
       final toastMsg = state.isGraduationMode
           ? '$promotedCount Students Graduated and Recorded in School Leaving'
           : '$promotedCount Students Promoted to Next Class';
@@ -877,6 +883,11 @@ class BatchPromotionNotifier extends StateNotifier<BatchPromotionState> {
           );
         }
       });
+
+      final ref = _ref;
+      if (ref != null) {
+        invalidateEnrollmentAndVoucherDependents(ref);
+      }
 
       final toastMsg = '${targetCohort.length} Students Re-Roll Numbered.';
       if (!mounted) return (true, toastMsg);

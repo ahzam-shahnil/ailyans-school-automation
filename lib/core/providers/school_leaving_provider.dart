@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../models/leaving_student_row.dart';
 import '../db/database.dart';
 import 'clock_provider.dart';
+import 'enrollment_sync_helper.dart';
 
 @immutable
 class SchoolLeavingState {
@@ -22,9 +23,11 @@ class SchoolLeavingState {
   final String? errorMessage;
   final String? toast;
   final Map<String, dynamic>? committedSlc;
+
   /// Shot 3d: admin Edit SLC mode — unlocks the leaving setters for an
   /// existing SchLeaving record (the screen drives this via setEditingSlc).
   final bool editingSlc;
+
   /// Shot 3d: DB-enriched certificate particulars for the selected student
   /// (dob, address, admittedClass, leftClass, duesPaidUpTo) — the source the
   /// screen uses to pre-populate its editable certificate controllers.
@@ -393,7 +396,8 @@ class SchoolLeavingNotifier extends StateNotifier<SchoolLeavingState> {
         [stuRegId],
       );
       if (slcLeftRows.isNotEmpty) {
-        final slcLeft = (slcLeftRows.first['leftCName'] as String?)?.trim() ?? '';
+        final slcLeft =
+            (slcLeftRows.first['leftCName'] as String?)?.trim() ?? '';
         if (slcLeft.isNotEmpty) leftClassName = slcLeft;
       }
 
@@ -433,8 +437,8 @@ class SchoolLeavingNotifier extends StateNotifier<SchoolLeavingState> {
       if (state.selectedStudent?.stuRegId != stuRegId) return;
 
       // Shot 3g fix 2: the admin's saved edits always win over the DB values.
-      final overrides = _savedCertOverrides[stuRegId] ??
-          const <String, String>{};
+      final overrides =
+          _savedCertOverrides[stuRegId] ?? const <String, String>{};
       String pick(String dbValue, String key) {
         final o = (overrides[key] ?? '').trim();
         return o.isNotEmpty ? o : dbValue;
@@ -569,7 +573,8 @@ class SchoolLeavingNotifier extends StateNotifier<SchoolLeavingState> {
   static String? _toDbDate(String raw) {
     final t = raw.trim();
     if (t.isEmpty || t == '-') return null;
-    final dt = DateFormat('dd-MMM-yyyy').tryParseLoose(t) ?? DateTime.tryParse(t);
+    final dt =
+        DateFormat('dd-MMM-yyyy').tryParseLoose(t) ?? DateTime.tryParse(t);
     if (dt != null) return DateFormat('yyyy-MM-dd').format(dt);
     return t;
   }
@@ -758,8 +763,7 @@ class SchoolLeavingNotifier extends StateNotifier<SchoolLeavingState> {
   /// Edit SLC mode is active. Previously the setters silently no-op'd for
   /// existing SLC records even when the screen's Edit SLC toggle was on —
   /// which is why Character & Conduct taps never updated state.
-  bool get _canEditLeavingFields =>
-      state.isFormEditable || state.editingSlc;
+  bool get _canEditLeavingFields => state.isFormEditable || state.editingSlc;
 
   void clearMessages() {
     state = state.copyWith(errorMessage: () => null, toast: () => null);
@@ -836,6 +840,11 @@ class SchoolLeavingNotifier extends StateNotifier<SchoolLeavingState> {
           ],
         );
       });
+
+      final ref = _ref;
+      if (ref != null) {
+        invalidateEnrollmentAndVoucherDependents(ref);
+      }
 
       final committedMap = {
         'SLID': createdSlid,

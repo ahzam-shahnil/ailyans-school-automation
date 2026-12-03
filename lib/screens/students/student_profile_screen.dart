@@ -10,6 +10,7 @@ import '../../core/db/database.dart';
 import '../../core/db/delete_audit.dart';
 import '../../models/fee_receipt_view.dart';
 import '../../core/providers/bulk_enrollment_provider.dart';
+import '../../core/providers/enrollment_sync_helper.dart';
 import '../../core/providers/fee_collection_provider.dart';
 import '../../core/providers/dashboard_metrics_provider.dart';
 import '../../core/providers/session_provider.dart';
@@ -2631,8 +2632,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
     );
 
     if (enrolled == true && mounted) {
-      ref.invalidate(studentProfileProvider(bundle.student.stuRegId));
-      ref.invalidate(unenrolledActiveStudentsCountProvider);
+      invalidateEnrollmentAndVoucherDependentsFromWidget(ref);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(

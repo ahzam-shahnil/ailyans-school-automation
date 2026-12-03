@@ -11,6 +11,7 @@ import 'package:school_automation/core/sync/node_id_allocator.dart';
 
 import '../../models/student.dart';
 import 'clock_provider.dart';
+import 'enrollment_sync_helper.dart';
 
 /// Data draft holding all in-progress student admission form state.
 class WizardDraft {
@@ -1046,6 +1047,9 @@ typedef StudentAdmissionSubmitter = Future<int> Function(
 final studentAdmissionSubmitterProvider = Provider<StudentAdmissionSubmitter>((
   ref,
 ) {
-  return (draft, {String? sessionYr}) =>
-      submitStudentAdmission(draft, sessionYr: sessionYr);
+  return (draft, {String? sessionYr}) async {
+    final id = await submitStudentAdmission(draft, sessionYr: sessionYr);
+    invalidateEnrollmentAndVoucherDependents(ref);
+    return id;
+  };
 });

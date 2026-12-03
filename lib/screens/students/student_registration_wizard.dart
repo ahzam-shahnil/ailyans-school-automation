@@ -8,7 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/providers/clock_provider.dart';
-import '../../core/providers/dashboard_metrics_provider.dart';
+import '../../core/providers/enrollment_sync_helper.dart';
 import '../../core/providers/session_provider.dart';
 import '../../core/providers/sibling_links_provider.dart';
 import '../../core/providers/student_list_provider.dart';
@@ -516,9 +516,8 @@ class _StudentRegistrationWizardState
         final submitAdmission = ref.read(studentAdmissionSubmitterProvider);
         final newId = await submitAdmission(draft);
 
-        // Invalidate providers so lists & metrics refresh
-        ref.invalidate(studentListProvider);
-        ref.invalidate(dashboardMetricsProvider);
+        // Invalidate providers so lists, vouchers & metrics refresh
+        invalidateEnrollmentAndVoucherDependentsFromWidget(ref);
 
         // Reset wizard state
         ref.read(wizardDraftProvider.notifier).reset();

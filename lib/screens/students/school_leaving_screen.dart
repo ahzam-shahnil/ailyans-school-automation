@@ -6,10 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/db/database.dart';
-import '../../core/providers/dashboard_metrics_provider.dart';
+import '../../core/providers/enrollment_sync_helper.dart';
 import '../../core/providers/school_leaving_provider.dart';
-import '../../core/providers/student_profile_provider.dart';
-import '../../core/sync/sync_provider.dart';
 import '../../core/providers/shell_metadata_provider.dart';
 import '../../core/theme/app_semantic_colors.dart';
 import '../../core/theme/app_theme_tokens.dart';
@@ -565,9 +563,7 @@ class _SchoolLeavingScreenState extends ConsumerState<SchoolLeavingScreen> {
   // ─────────────────────────────────────────────────────────────────────────
 
   void _invalidateDependentProviders() {
-    ref.invalidate(dashboardMetricsProvider);
-    ref.invalidate(studentProfileProvider);
-    ref.read(dbDataVersionProvider.notifier).state++;
+    invalidateEnrollmentAndVoucherDependentsFromWidget(ref);
   }
 
   /// Shot 2b: a student with an issued SLC must never keep an active

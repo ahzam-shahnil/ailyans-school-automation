@@ -4976,6 +4976,11 @@ class _SingleVoucherWorkspaceState
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(dbDataVersionProvider, (prev, next) {
+      if (prev != null && prev != next && mounted) {
+        _load();
+      }
+    });
     ref.listen<VoucherGenFilters>(voucherGenFiltersProvider, (prev, next) {
       if (prev == null) return;
       if (prev.issueDate != next.issueDate) {
@@ -5068,6 +5073,20 @@ class _SingleVoucherWorkspaceState
               ),
       ),
       onChanged: _onSearchChanged,
+    );
+
+    final refreshButton = IconButton(
+      key: const ValueKey('single_voucher_refresh_btn'),
+      tooltip: 'Refresh student list',
+      onPressed: _loading ? null : _load,
+      icon: Icon(
+        Icons.refresh,
+        size: 18,
+        color: _loading ? sem.textMuted : _vgOxfordBlue,
+      ),
+      constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+      padding: EdgeInsets.zero,
+      style: IconButton.styleFrom(splashFactory: NoSplash.splashFactory),
     );
 
     final backButton = TextButton.icon(
@@ -5864,13 +5883,21 @@ class _SingleVoucherWorkspaceState
                     if (constraints.maxWidth < 460) ...[
                       classDropdown,
                       const SizedBox(height: AppSpacing.xs),
-                      searchField,
+                      Row(
+                        children: [
+                          Expanded(child: searchField),
+                          const SizedBox(width: 4),
+                          refreshButton,
+                        ],
+                      ),
                     ] else
                       Row(
                         children: [
                           Expanded(child: classDropdown),
                           const SizedBox(width: AppSpacing.sm),
                           Expanded(child: searchField),
+                          const SizedBox(width: 4),
+                          refreshButton,
                         ],
                       ),
                   ],
@@ -5886,6 +5913,8 @@ class _SingleVoucherWorkspaceState
                     SizedBox(width: 220, child: classDropdown),
                     const SizedBox(width: AppSpacing.sm),
                     SizedBox(width: 280, child: searchField),
+                    const SizedBox(width: 4),
+                    refreshButton,
                   ],
                 );
 

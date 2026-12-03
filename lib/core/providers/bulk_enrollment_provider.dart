@@ -8,11 +8,8 @@ import '../../models/enrollment_row.dart';
 import '../../models/student.dart';
 import '../db/database.dart';
 import '../utils/class_biodata_pdf_generator.dart';
-import 'dashboard_metrics_provider.dart';
+import 'enrollment_sync_helper.dart';
 import 'shell_metadata_provider.dart';
-import 'student_list_provider.dart';
-import 'student_profile_provider.dart';
-import 'voucher_generation_provider.dart';
 
 @immutable
 class BulkEnrollmentState {
@@ -199,11 +196,7 @@ class BulkEnrollmentNotifier extends StateNotifier<BulkEnrollmentState> {
   void _invalidateEnrollmentDependents() {
     final ref = this.ref;
     if (ref == null) return;
-    ref.invalidate(studentProfileProvider);
-    ref.invalidate(studentListProvider);
-    ref.invalidate(voucherGenPreviewProvider);
-    ref.invalidate(shellMetadataProvider);
-    ref.invalidate(dashboardMetricsProvider);
+    invalidateEnrollmentAndVoucherDependents(ref);
   }
 
   Future<(bool, String)> loadRoster() async {
