@@ -368,11 +368,17 @@ final studentListProvider = FutureProvider<List<StudentListRow>>((ref) async {
       break;
   }
 
+  // Phase L-7c: an active (`COALESCE(sc.Present, 1) = 1`) enrollment in the
+  // selected session is authoritative and overrides any older SchLeaving row,
+  // so a re-admitted student (#4605-shape) is labelled 'Active' — matching the
+  // Dashboard active count and the voucher cohort. 'Left'/'Alumni' keeps an
+  // authoritative SchLeaving row only when there is no Present = 1 enrollment
+  // in this session (Present = 0 rows included).
   final statusExpr =
       '''
       CASE
-        WHEN $leavingPred THEN 'Left'
         WHEN COALESCE(sc.Present, 1) = 1 THEN 'Active'
+        WHEN $leavingPred THEN 'Left'
         ELSE 'Left'
       END''';
 
