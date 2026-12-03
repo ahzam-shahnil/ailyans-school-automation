@@ -10,6 +10,7 @@ import '../db/delete_audit.dart';
 import '../sync/node_id_allocator.dart';
 import '../utils/biodata_pdf_generator.dart';
 import '../utils/student_status_resolver.dart';
+import '../utils/voucher_consolidation_helper.dart';
 
 /// Aggregated data bundle for the 360-degree Student Profile Workstation.
 class StudentProfileBundle {
@@ -290,6 +291,11 @@ final studentProfileProvider = FutureProvider.autoDispose
       // → falsely "Rs. 1,000 outstanding"). Each voucher's unpaid balance is
       // MAX(0, SubTotal - Discount - Paid), and a voucher marked settled
       // (`IsPaid = 'Y'`) can never contribute arrears.
+      final consolidatedOverdueIds = await findConsolidatedOverdueVoucherIds(
+        db,
+        stuRegId,
+      );
+
       int totalBilled = 0; // net billable = SubTotal - Discount
       int totalPaid = 0;
       int outstandingArrears = 0;
@@ -297,7 +303,11 @@ final studentProfileProvider = FutureProvider.autoDispose
       for (final v in vouchers) {
         final net = v.subtotal - v.discount;
         final paid = v.paidAmount ?? 0;
-        final balance = v.isPaid == 'Y' ? 0 : (net - paid > 0 ? net - paid : 0);
+        final isSupersededOverdue =
+            v.isPaid == 'O' && consolidatedOverdueIds.contains(v.voucherMasId);
+        final balance = (v.isPaid == 'Y' || isSupersededOverdue)
+            ? 0
+            : (net - paid > 0 ? net - paid : 0);
         totalBilled += net;
         totalPaid += paid;
         outstandingArrears += balance;
@@ -504,6 +514,17 @@ Future<bool> deleteStudentVoucher(String voucherMasId) async {
   final db = await DatabaseService.instance.database;
   int deleted = 0;
   await db.transaction((txn) async {
+    final ownerRows = await txn.rawQuery(
+      'SELECT Student_Class_StuRegID FROM VoucharMas WHERE VoucherMasID = ? LIMIT 1',
+      [voucherMasId],
+    );
+    final stuRegId = ownerRows.isNotEmpty
+        ? (ownerRows.first['Student_Class_StuRegID'] as num?)?.toInt()
+        : null;
+    await txn.rawDelete(
+      'DELETE FROM StuAdv WHERE VoucherMasID = ? AND AdvAmount < 0',
+      [voucherMasId],
+    );
     await txn.rawDelete('DELETE FROM FeeTransaction WHERE VoucharNo = ?', [
       voucherMasId,
     ]);
@@ -514,6 +535,9 @@ Future<bool> deleteStudentVoucher(String voucherMasId) async {
       'DELETE FROM VoucharMas WHERE VoucherMasID = ?',
       [voucherMasId],
     );
+    if (deleted > 0 && stuRegId != null) {
+      await restoreOrphanedRolledOverVouchers(txn, [stuRegId]);
+    }
   });
   return deleted > 0;
 }

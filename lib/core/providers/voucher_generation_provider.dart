@@ -5,7 +5,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart' show DatabaseExecutor;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart'
+    show DatabaseExecutor, Transaction;
 
 import '../../models/student.dart';
 import '../../models/voucher_preview_row.dart';
@@ -14,7 +15,9 @@ import '../sync/node_id_allocator.dart';
 import '../sync/sync_provider.dart';
 import '../utils/fee_head_display.dart';
 import '../utils/student_status_resolver.dart';
+import '../utils/voucher_consolidation_helper.dart';
 import 'dashboard_metrics_provider.dart';
+import 'enrollment_sync_helper.dart';
 import 'fee_collection_provider.dart';
 import 'fee_ledger_provider.dart';
 import 'shell_metadata_provider.dart';
@@ -246,6 +249,9 @@ Future<int> computeNonCompoundingArrears(
            COALESCE((SELECT SUM(vd.Amount) FROM VoucharDet vd
                      WHERE vd.VoucharMasID = vm.VoucherMasID
                        AND vd.feeParameterID IN (4, 6)), 0) AS EmbeddedArrears,
+           COALESCE((SELECT SUM(vd.Discount) FROM VoucharDet vd
+                     WHERE vd.VoucharMasID = vm.VoucherMasID
+                       AND vd.feeParameterID IN (4, 6)), 0) AS EmbeddedArrearsDiscount,
            COALESCE((SELECT SUM(ft.PaidAmount) FROM FeeTransaction ft
                      WHERE ft.VoucharNo = vm.VoucherMasID), 0) AS CashPaid,
            COALESCE((SELECT SUM(-sa.AdvAmount) FROM StuAdv sa
@@ -261,11 +267,14 @@ Future<int> computeNonCompoundingArrears(
   var totalOpenBaseCharges = 0;
   var totalOpenPaid = 0;
   var settledRolloverCredit = 0;
+  var totalArrearsDiscount = 0;
 
   for (final ov in rows) {
     final subTotal = (ov['SubTotal'] as num?)?.toInt() ?? 0;
     final discount = (ov['Discount'] as num?)?.toInt() ?? 0;
     final embeddedArrears = (ov['EmbeddedArrears'] as num?)?.toInt() ?? 0;
+    final embeddedArrearsDiscount =
+        (ov['EmbeddedArrearsDiscount'] as num?)?.toInt() ?? 0;
     final isPaid = (ov['IsPaid'] as String? ?? 'N').trim();
     final reconciledPaidAmt = (ov['ReconciledPaidAmt'] as num?)?.toInt() ?? 0;
     final cashPaid = (ov['CashPaid'] as num?)?.toInt() ?? 0;
@@ -276,21 +285,191 @@ Future<int> computeNonCompoundingArrears(
     final effectivePaid = (isPaid == 'Y' && paid == 0)
         ? math.max(0, subTotal - discount)
         : paid;
-    final baseNet = math.max(0, (subTotal - embeddedArrears) - discount);
+    final baseDiscount = math.max(0, discount - embeddedArrearsDiscount);
+    final baseNet = math.max(0, (subTotal - embeddedArrears) - baseDiscount);
+    final netEmbeddedArrears = math.max(
+      0,
+      embeddedArrears - embeddedArrearsDiscount,
+    );
 
     if (isPaid == 'Y') {
       final excessPaid = math.max(0, effectivePaid - baseNet);
-      settledRolloverCredit += math.min(embeddedArrears, excessPaid);
+      settledRolloverCredit +=
+          math.min(netEmbeddedArrears, excessPaid) + embeddedArrearsDiscount;
     } else if (isPaid == 'N' || isPaid == 'O') {
       totalOpenBaseCharges += baseNet;
+      totalArrearsDiscount += embeddedArrearsDiscount;
       totalOpenPaid += effectivePaid;
     }
   }
 
   return math.max(
     0,
-    totalOpenBaseCharges - totalOpenPaid - settledRolloverCredit,
+    totalOpenBaseCharges -
+        totalArrearsDiscount -
+        totalOpenPaid -
+        settledRolloverCredit,
   );
+}
+
+/// Inserts a standalone non-cash Opening Arrears voucher (`FeeParamID = 9`,
+/// `IsPaid = 'N'`) in a prior non-colliding `yyMM-<Stu_RegID>` month strictly
+/// earlier than [currentBillingMonth].
+///
+/// Selection rule: starts at `currentBillingMonth - 1` month and steps backward
+/// month-by-month (up to 120 months) until finding the first `yyMM` prefix with
+/// no existing `VoucharMas` row for [stuRegId]. Writes zero `FeeTransaction`
+/// and zero `StuAdv` rows so cash/collection reports remain unaffected while
+/// `FeeParamID = 9` survives future `computeNonCompoundingArrears` rollovers.
+Future<String> createNonCashOpeningArrearsVoucher(
+  DatabaseExecutor db, {
+  required int stuRegId,
+  required int amount,
+  required String remarks,
+  required String currentBillingMonth,
+  int? classId,
+  String? sessionYr,
+}) async {
+  if (amount <= 0) {
+    throw ArgumentError.value(
+      amount,
+      'amount',
+      'Amount must be greater than 0',
+    );
+  }
+  final trimmedRemarks = remarks.trim();
+  if (trimmedRemarks.isEmpty) {
+    throw ArgumentError.value(
+      remarks,
+      'remarks',
+      'Remarks are required for opening arrears',
+    );
+  }
+
+  final currentYyMm = billingMonthToYyMm(currentBillingMonth);
+  final currentYear = 2000 + int.parse(currentYyMm.substring(0, 2));
+  final currentMonth = int.parse(currentYyMm.substring(2, 4));
+
+  Future<String> runInTx(DatabaseExecutor txn) async {
+    String? chosenId;
+    DateTime? chosenDate;
+
+    for (var offset = 1; offset <= 120; offset++) {
+      final candidateDate = DateTime(currentYear, currentMonth - offset, 1);
+      final candidateYy = (candidateDate.year % 100).toString().padLeft(2, '0');
+      final candidateMm = candidateDate.month.toString().padLeft(2, '0');
+      final candidateYyMm = '$candidateYy$candidateMm';
+      final candidateId = '$candidateYyMm-$stuRegId';
+
+      final existing = await txn.rawQuery(
+        '''
+        SELECT 1 FROM VoucharMas
+        WHERE VoucherMasID = ?
+           OR (SUBSTR(VoucherMasID, 1, 4) = ? AND Student_Class_StuRegID = ?)
+        LIMIT 1
+        ''',
+        [candidateId, candidateYyMm, stuRegId],
+      );
+      if (existing.isEmpty) {
+        chosenId = candidateId;
+        chosenDate = candidateDate;
+        break;
+      }
+    }
+
+    if (chosenId == null || chosenDate == null) {
+      throw StateError(
+        'No available prior billing month slot found for student #$stuRegId',
+      );
+    }
+
+    var resolvedClassId = classId;
+    var resolvedSessionYr = sessionYr;
+    if (resolvedClassId == null || resolvedSessionYr == null) {
+      final scRows = await txn.rawQuery(
+        '''
+        SELECT ClassID, SessionYr FROM Student_Class
+        WHERE Stu_RegID = ?
+        ORDER BY Present DESC, SessionYr DESC
+        LIMIT 1
+        ''',
+        [stuRegId],
+      );
+      if (scRows.isNotEmpty) {
+        resolvedClassId ??= (scRows.first['ClassID'] as num?)?.toInt();
+        resolvedSessionYr ??= (scRows.first['SessionYr'] as String?)?.trim();
+      }
+    }
+    if (resolvedClassId == null) {
+      final srRows = await txn.rawQuery(
+        'SELECT AdmInClass FROM Stu_Reg WHERE Stu_RegID = ? LIMIT 1',
+        [stuRegId],
+      );
+      if (srRows.isNotEmpty) {
+        resolvedClassId = (srRows.first['AdmInClass'] as num?)?.toInt();
+      }
+    }
+    resolvedClassId ??= 1;
+
+    if (resolvedSessionYr == null || resolvedSessionYr.isEmpty) {
+      final instRows = await txn.rawQuery(
+        'SELECT SessionYr FROM InstInfo LIMIT 1',
+      );
+      resolvedSessionYr = instRows.isNotEmpty
+          ? (instRows.first['SessionYr'] as String?)?.trim() ?? ''
+          : '';
+      if (resolvedSessionYr.isEmpty) {
+        resolvedSessionYr = '${chosenDate.year}-${chosenDate.year + 1}';
+      }
+    }
+
+    final forMonth = DateFormat('MMM-yyyy').format(chosenDate);
+    final vDateStr = DateFormat('yyyy-MM-dd').format(chosenDate);
+    final dueDateStr = DateFormat('yyyy-MM-dd')
+        .format(DateTime(chosenDate.year, chosenDate.month, 10));
+
+    await txn.insert('VoucharMas', {
+      'VoucherMasID': chosenId,
+      'VDate': vDateStr,
+      'Student_Class_StuRegID': stuRegId,
+      'SubTotal': amount,
+      'ForMonth': forMonth,
+      'ClassID': resolvedClassId,
+      'Remarks': trimmedRemarks,
+      'Discount': 0,
+      'DueDate': dueDateStr,
+      'IsPaid': 'N',
+      'PaidAmt': 0,
+      'PaidDate': null,
+      'SessionYr': resolvedSessionYr,
+    });
+
+    final maxDetRows = await txn.rawQuery(
+      'SELECT COALESCE(MAX(VoucharDetID), 0) + 1 AS nextId FROM VoucharDet',
+    );
+    final nextDetId = ((maxDetRows.first['nextId'] as num?)?.toInt()) ?? 1;
+
+    await txn.insert('VoucharDet', {
+      'VoucharDetID': nextDetId,
+      'VoucharMasID': chosenId,
+      'feeParameterID': 9,
+      'Amount': amount,
+      'Discount': 0,
+    });
+
+    return chosenId;
+  }
+
+  // Always wrap in a database transaction when a Database (not already an active
+  // Transaction) is passed.
+  try {
+    if (db is Transaction) {
+      return await runInTx(db);
+    }
+  } catch (_) {}
+
+  final dynamic dynDb = db;
+  return dynDb.transaction<String>((txn) => runInTx(txn as DatabaseExecutor));
 }
 
 /// Helper to normalize full month names (e.g., "October 2026") to 3-letter format ("Oct-2026").
@@ -1603,13 +1782,16 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
       if (voucherIds.isEmpty) return;
       deleted = await _deleteVoucherRows(txn, voucherIds);
     });
-    _bumpDataVersion();
-    ref.invalidate(voucherGenPreviewProvider);
+    if (deleted > 0) {
+      invalidateEnrollmentAndVoucherDependents(ref);
+      _invalidateVoucherGenerationDependents();
+    }
     return deleted;
   }
 
   /// Delete vouchers (master + details) by their VoucharMasIDs. Runs in one
-  /// transaction, bumps [dbDataVersionProvider] and invalidates the preview.
+  /// transaction, restores orphaned `'O'` rollovers, bumps [dbDataVersionProvider]
+  /// and invalidates dependents.
   Future<int> deleteVouchersByIds(Set<String> voucherMasIds) async {
     if (voucherMasIds.isEmpty) return 0;
     final db = await DatabaseService.instance.database;
@@ -1618,20 +1800,24 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
     await db.transaction((txn) async {
       deleted = await _deleteVoucherRows(txn, ids);
     });
-    _bumpDataVersion();
-    ref.invalidate(voucherGenPreviewProvider);
+    if (deleted > 0) {
+      invalidateEnrollmentAndVoucherDependents(ref);
+      _invalidateVoucherGenerationDependents();
+    }
     return deleted;
   }
 
   /// Shared delete helper: removes ONLY unlocked unpaid vouchers (where
   /// [isVoucherModificationLocked] is `false`) along with their tied `StuAdv`
-  /// and `VoucharDet` rows inside an open transaction. Paid & partially paid
-  /// vouchers are permanently skipped. Returns the deleted master row count.
+  /// and `VoucharDet` rows inside an open transaction, then restores any
+  /// prior `IsPaid = 'O'` vouchers back to `'N'` whose rolled-over balance was
+  /// held solely by the deleted voucher(s). Returns the deleted master row count.
   Future<int> _deleteVoucherRows(dynamic txn, List<String> voucherIds) async {
     if (voucherIds.isEmpty) return 0;
     final placeholders = List.filled(voucherIds.length, '?').join(',');
     final candidates = await txn.rawQuery('''
       SELECT vm.VoucherMasID,
+             vm.Student_Class_StuRegID,
              COALESCE(vm.IsPaid, 'N') AS IsPaid,
              COALESCE(vm.PaidAmt, 0) AS PaidAmt,
              COALESCE((
@@ -1646,16 +1832,20 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
       WHERE vm.VoucherMasID IN ($placeholders)
       ''', voucherIds) as List<Map<String, Object?>>;
 
-    final deletableIds = <String>[
-      for (final r in candidates)
-        if (!isVoucherModificationLocked(
-          isPaid: (r['IsPaid'] as String?) ?? 'N',
-          paidAmt: (r['PaidAmt'] as num?) ?? 0,
-          cashPaid: (r['CashPaid'] as num?) ?? 0,
-          advPaid: (r['AdvPaid'] as num?) ?? 0,
-        ))
-          r['VoucherMasID'] as String,
-    ];
+    final deletableIds = <String>[];
+    final affectedStuRegIds = <int>{};
+    for (final r in candidates) {
+      if (!isVoucherModificationLocked(
+        isPaid: (r['IsPaid'] as String?) ?? 'N',
+        paidAmt: (r['PaidAmt'] as num?) ?? 0,
+        cashPaid: (r['CashPaid'] as num?) ?? 0,
+        advPaid: (r['AdvPaid'] as num?) ?? 0,
+      )) {
+        deletableIds.add(r['VoucherMasID'] as String);
+        final stuId = (r['Student_Class_StuRegID'] as num?)?.toInt();
+        if (stuId != null) affectedStuRegIds.add(stuId);
+      }
+    }
     if (deletableIds.isEmpty) return 0;
 
     final delPlaceholders = List.filled(deletableIds.length, '?').join(',');
@@ -1667,10 +1857,14 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
       'DELETE FROM VoucharDet WHERE VoucharMasID IN ($delPlaceholders)',
       deletableIds,
     );
-    return txn.rawDelete(
+    final deletedCount = await txn.rawDelete(
       'DELETE FROM VoucharMas WHERE VoucherMasID IN ($delPlaceholders)',
       deletableIds,
-    );
+    ) as int;
+    if (deletedCount > 0 && affectedStuRegIds.isNotEmpty) {
+      await restoreOrphanedRolledOverVouchers(txn, affectedStuRegIds);
+    }
+    return deletedCount;
   }
 
   /// Apply late fine to cohort vouchers (cmdSetFine VA 0x005f2400).

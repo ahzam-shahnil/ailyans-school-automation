@@ -13,6 +13,7 @@ class StudentVoucher {
   final DateTime? paidDate;
   final String isPaid; // 'Y' / 'N' / 'O' (overdue)
   final DateTime? dueDate;
+  final String? remarks;
 
   const StudentVoucher({
     required this.voucherMasId,
@@ -24,6 +25,7 @@ class StudentVoucher {
     this.paidDate,
     required this.isPaid,
     this.dueDate,
+    this.remarks,
   });
 
   /// Formatted Issue Date (e.g., "01-Oct-2017").
@@ -77,6 +79,10 @@ class StudentVoucher {
       paidDate: parseNullableDate(map['SubmissionDate']),
       isPaid: (map['IsPaid'] as String?)?.trim() ?? 'N',
       dueDate: parseNullableDate(map['DueDate']),
+      remarks: () {
+        final r = (map['Remarks'] as String?)?.trim();
+        return (r == null || r.isEmpty) ? null : r;
+      }(),
     );
   }
 
@@ -91,6 +97,7 @@ class StudentVoucher {
       'SubmissionDate': paidDate?.toIso8601String(),
       'IsPaid': isPaid,
       'DueDate': dueDate?.toIso8601String(),
+      'Remarks': remarks,
     };
   }
 
@@ -104,6 +111,7 @@ class StudentVoucher {
     DateTime? paidDate,
     String? isPaid,
     DateTime? dueDate,
+    String? remarks,
   }) {
     return StudentVoucher(
       voucherMasId: voucherMasId ?? this.voucherMasId,
@@ -115,6 +123,7 @@ class StudentVoucher {
       paidDate: paidDate ?? this.paidDate,
       isPaid: isPaid ?? this.isPaid,
       dueDate: dueDate ?? this.dueDate,
+      remarks: remarks ?? this.remarks,
     );
   }
 }

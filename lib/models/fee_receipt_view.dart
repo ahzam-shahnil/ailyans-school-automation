@@ -88,6 +88,7 @@ class FeeReceiptView {
   final int advanceBalance; // SUM(StuAdv.AdvAmount) for this student
   final int advanceDeducted; // Reserved StuAdv offset tied to this voucher
   final List<VoucherPaymentInstallment> paymentHistory;
+  final String? remarks; // VoucharMas.Remarks
 
   const FeeReceiptView({
     required this.voucherMasId,
@@ -112,6 +113,7 @@ class FeeReceiptView {
     this.advanceBalance = 0,
     this.advanceDeducted = 0,
     this.paymentHistory = const [],
+    this.remarks,
   });
 
   int get netPayable => subtotal - discount;
@@ -154,6 +156,7 @@ class FeeReceiptView {
     int? advanceBalance,
     int? advanceDeducted,
     List<VoucherPaymentInstallment>? paymentHistory,
+    String? Function()? remarks,
   }) {
     return FeeReceiptView(
       voucherMasId: voucherMasId ?? this.voucherMasId,
@@ -178,6 +181,7 @@ class FeeReceiptView {
       advanceBalance: advanceBalance ?? this.advanceBalance,
       advanceDeducted: advanceDeducted ?? this.advanceDeducted,
       paymentHistory: paymentHistory ?? this.paymentHistory,
+      remarks: remarks != null ? remarks() : this.remarks,
     );
   }
 
@@ -231,6 +235,10 @@ class FeeReceiptView {
       advanceBalance: 0,
       advanceDeducted: (row['AdvanceDeducted'] as num?)?.toInt() ?? 0,
       paymentHistory: paymentHistory,
+      remarks: () {
+        final r = (row['Remarks'] as String?)?.trim();
+        return (r == null || r.isEmpty) ? null : r;
+      }(),
     );
   }
 
@@ -279,6 +287,10 @@ class FeeReceiptView {
       advanceBalance: advanceBalance,
       advanceDeducted: advanceDeducted,
       paymentHistory: paymentHistory,
+      remarks: () {
+        final r = (voucherRow['Remarks'] as String?)?.trim();
+        return (r == null || r.isEmpty) ? null : r;
+      }(),
     );
   }
 }

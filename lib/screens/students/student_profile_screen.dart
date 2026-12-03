@@ -472,10 +472,35 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       );
       return;
     }
-    final stuRegId = int.tryParse(widget.studentId) ?? -1;
-    ref.invalidate(studentProfileProvider(stuRegId));
-    ref.invalidate(dashboardMetricsProvider);
+    invalidateEnrollmentAndVoucherDependentsFromWidget(ref);
     _showSnackBar('Voucher #$voucherMasId deleted from the ledger.');
+  }
+
+  Future<void> _showAddOpeningArrearsDialog(StudentProfileBundle bundle) async {
+    final activeBillingMonth = ref.read(voucherGenFiltersProvider).billingMonth;
+    final createdVoucherId = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => _AddOpeningArrearsDialog(
+        stuRegId: bundle.student.stuRegId,
+        studentName: bundle.student.fullName,
+        currentBillingMonth: activeBillingMonth,
+        onSave: ({required int amount, required String remarks}) async {
+          final db = await DatabaseService.instance.database;
+          return createNonCashOpeningArrearsVoucher(
+            db,
+            stuRegId: bundle.student.stuRegId,
+            amount: amount,
+            remarks: remarks,
+            currentBillingMonth: activeBillingMonth,
+          );
+        },
+      ),
+    );
+    if (createdVoucherId == null || !mounted) return;
+    invalidateEnrollmentAndVoucherDependentsFromWidget(ref);
+    _showSnackBar(
+      'Opening arrears voucher #$createdVoucherId added to the ledger.',
+    );
   }
 
   /// Shot 2a: permanent student purge with a type-DELETE confirmation.
@@ -3019,12 +3044,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: sem.borderSubtle, width: 1.0)),
       ),
-      child: ResponsiveBreakpoints.isMobile(context)
-          ? SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: tabsRow,
-            )
-          : tabsRow,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: tabsRow,
+      ),
     );
   }
 
@@ -4425,6 +4448,20 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           runSpacing: AppSpacing.xs,
           children: [
             OutlinedButton.icon(
+              key: const ValueKey('add_opening_arrears_btn'),
+              icon: const Icon(Icons.history_edu_outlined, size: 14),
+              label: const Text('Add Opening Arrears'),
+              style: OutlinedButton.styleFrom(
+                splashFactory: NoSplash.splashFactory,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                textStyle: AppTypography.label.copyWith(fontSize: 12),
+              ),
+              onPressed: () => _showAddOpeningArrearsDialog(bundle),
+            ),
+            OutlinedButton.icon(
               icon: const Icon(Icons.print_outlined, size: 14),
               label: const Text('Print All Vouchers'),
               style: OutlinedButton.styleFrom(
@@ -4564,7 +4601,40 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 ),
                 children: [
                   _buildTableCell(v.voucherMasId, isMono: true),
-                  _buildTableCell(v.forMonth, isBold: true),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          v.forMonth,
+                          style: AppTypography.bodySmall.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: sem.textPrimary,
+                          ),
+                        ),
+                        if ((v.remarks ?? '').isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Tooltip(
+                            message: v.remarks!,
+                            child: Text(
+                              v.remarks!,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodySmall.copyWith(
+                                fontSize: 11,
+                                color: sem.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                   _buildTableCell(v.formattedVDate),
                   _buildTableCell(v.formattedDueDate),
                   _buildTableCell(
@@ -4815,14 +4885,19 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title,
-                style: AppTypography.label.copyWith(
-                  color: sem.textSecondary,
-                  fontSize: 11,
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.label.copyWith(
+                    color: sem.textSecondary,
+                    fontSize: 11,
+                  ),
                 ),
               ),
-              if (badgeText != null)
+              if (badgeText != null) ...[
+                const SizedBox(width: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 6,
@@ -4843,6 +4918,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         ),
                   ),
                 ),
+              ],
             ],
           ),
           const SizedBox(height: 6),
@@ -7047,6 +7123,156 @@ class _QuickEnrollDialogState extends State<_QuickEnrollDialog> {
             splashFactory: NoSplash.splashFactory,
           ),
           child: Text(_submitting ? 'Enrolling...' : 'Enroll'),
+        ),
+      ],
+    );
+  }
+}
+
+class _AddOpeningArrearsDialog extends StatefulWidget {
+  final int stuRegId;
+  final String studentName;
+  final String currentBillingMonth;
+  final Future<String> Function({required int amount, required String remarks})
+  onSave;
+
+  const _AddOpeningArrearsDialog({
+    required this.stuRegId,
+    required this.studentName,
+    required this.currentBillingMonth,
+    required this.onSave,
+  });
+
+  @override
+  State<_AddOpeningArrearsDialog> createState() =>
+      _AddOpeningArrearsDialogState();
+}
+
+class _AddOpeningArrearsDialogState extends State<_AddOpeningArrearsDialog> {
+  final TextEditingController _amountCtrl = TextEditingController();
+  final TextEditingController _remarksCtrl = TextEditingController();
+  String? _formError;
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    _remarksCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sem = context.sem;
+    return AlertDialog(
+      title: Text('Add Opening Arrears \u2014 #${widget.stuRegId}'),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Student: ${widget.studentName}',
+                style: AppTypography.body.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: sem.textPrimary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Records a non-cash Balance voucher before ${widget.currentBillingMonth} '
+                'with no cash receipt or advance entry.',
+                style: AppTypography.bodySmall.copyWith(
+                  color: sem.textSecondary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                key: const ValueKey('opening_arrears_amount_field'),
+                controller: _amountCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Opening Arrears Amount (Rs.)',
+                  hintText: 'e.g. 5000',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              TextField(
+                key: const ValueKey('opening_arrears_remarks_field'),
+                controller: _remarksCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Remarks (required)',
+                  hintText: 'e.g. Legacy pending balance from 2025',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              if (_formError != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  _formError!,
+                  style: AppTypography.bodySmall.copyWith(color: sem.danger.fg),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _submitting ? null : () => Navigator.of(context).pop(null),
+          style: TextButton.styleFrom(splashFactory: NoSplash.splashFactory),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          key: const ValueKey('opening_arrears_submit_btn'),
+          onPressed: _submitting
+              ? null
+              : () async {
+                  final parsedAmount = int.tryParse(_amountCtrl.text.trim());
+                  if (parsedAmount == null || parsedAmount <= 0) {
+                    setState(() {
+                      _formError = 'Enter a positive amount greater than 0.';
+                    });
+                    return;
+                  }
+                  final trimmedRemarks = _remarksCtrl.text.trim();
+                  if (trimmedRemarks.isEmpty) {
+                    setState(() {
+                      _formError = 'Remarks are required.';
+                    });
+                    return;
+                  }
+                  setState(() {
+                    _submitting = true;
+                    _formError = null;
+                  });
+                  try {
+                    final voucherId = await widget.onSave(
+                      amount: parsedAmount,
+                      remarks: trimmedRemarks,
+                    );
+                    if (!context.mounted) return;
+                    Navigator.of(context).pop(voucherId);
+                  } catch (e) {
+                    if (!mounted) return;
+                    setState(() {
+                      _submitting = false;
+                      _formError = e.toString();
+                    });
+                  }
+                },
+          style: ElevatedButton.styleFrom(
+            splashFactory: NoSplash.splashFactory,
+            animationDuration: AppDuration.micro,
+          ),
+          child: Text(_submitting ? 'Saving...' : 'Save Opening Arrears'),
         ),
       ],
     );

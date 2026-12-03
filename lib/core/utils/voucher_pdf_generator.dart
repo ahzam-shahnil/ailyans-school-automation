@@ -2661,6 +2661,10 @@ class ThreeCopyVouchersPdf {
             paidAmount: v.paidAmount,
           ),
           pw.SizedBox(height: 2),
+          if (_buildRemarksStrip(v.remarks) case final remarksWidget?) ...[
+            remarksWidget,
+            pw.SizedBox(height: 2),
+          ],
           _buildDepositInstructions(),
           pw.Spacer(),
           _buildSignatures(),
@@ -2746,12 +2750,35 @@ class ThreeCopyVouchersPdf {
                   paidDate: v.paidDate,
                   paidAmount: v.paidAmount,
                 ),
+                if (_buildRemarksStrip(v.remarks) case final remarksWidget?)
+                  remarksWidget,
                 pw.Spacer(),
                 _buildSignatures(),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  static pw.Widget? _buildRemarksStrip(String? remarks) {
+    final text = remarks?.trim() ?? '';
+    if (text.isEmpty) return null;
+    return pw.Container(
+      width: double.infinity,
+      padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      margin: const pw.EdgeInsets.only(top: 2),
+      decoration: pw.BoxDecoration(
+        color: PdfColors.grey100,
+        border: pw.Border.all(color: PdfColors.grey400, width: 0.4),
+        borderRadius: const pw.BorderRadius.all(pw.Radius.circular(1.5)),
+      ),
+      child: pw.Text(
+        'Remarks: $text',
+        maxLines: 2,
+        overflow: pw.TextOverflow.clip,
+        style: const pw.TextStyle(fontSize: 6.2, color: PdfColors.grey900),
       ),
     );
   }
