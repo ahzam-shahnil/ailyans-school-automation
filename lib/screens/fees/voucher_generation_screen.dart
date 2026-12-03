@@ -4659,17 +4659,26 @@ class _SingleVoucherWorkspaceState
         _rows = rows;
         _tariffs = tariffs;
         _loading = false;
-        _selected.removeWhere((id) => !rows.any((r) => r.stuRegId == id));
-        // Shot 6d: never drop the deep-linked student, even if the search
-        // filter is cleared before the reload lands.
-        if (widget.initialStuRegId != null) {
-          _selected.add(widget.initialStuRegId!);
+        if (rows.isEmpty) {
+          // No matches for the current search: drop stale selections so the
+          // footer never shows a phantom
+          // "1 Student(s) Selected · Total Net Payable: Rs. 0".
+          _selected.clear();
+        } else {
+          _selected.removeWhere((id) => !rows.any((r) => r.stuRegId == id));
+          // Shot 6d: keep the deep-linked student selected, but only while the
+          // current search actually returned that student.
+          final deepLinked = widget.initialStuRegId;
+          if (deepLinked != null && rows.any((r) => r.stuRegId == deepLinked)) {
+            _selected.add(deepLinked);
+          }
         }
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _rows = const [];
+        _selected.clear();
         _loading = false;
       });
     }

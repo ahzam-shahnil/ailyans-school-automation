@@ -142,4 +142,32 @@ class StudentStatusResolver {
       )
     ''';
   }
+
+  /// SQLite `EXISTS (...)` predicate: TRUE when [stuRegIdExpr] is eligible for
+  /// the active session [sessionYrExpr].
+  ///
+  /// This is the single source of truth shared by voucher cohorts, single
+  /// voucher search, whole-school candidate counts, defaulter rosters, and
+  /// dashboard metrics:
+  /// - a `COALESCE(sc.Present, 1) = 1` enrollment in the active session keeps a
+  ///   re-admitted student eligible, overriding an older `SchLeaving` row;
+  /// - an authoritative `SchLeaving` row (no later active enrollment) excludes
+  ///   genuinely departed students without deleting their SLC history.
+  static String sqlActiveSessionEligibilityPredicate({
+    String stuRegIdExpr = 'sr.Stu_RegID',
+    String sessionYrExpr = '?',
+  }) {
+    final authoritativeLeaving = sqlAuthoritativeLeavingPredicate(
+      stuRegIdExpr: stuRegIdExpr,
+    );
+    return '''
+      EXISTS (
+        SELECT 1 FROM Student_Class sc_elig
+        WHERE sc_elig.Stu_RegID = $stuRegIdExpr
+          AND COALESCE(sc_elig.Present, 1) = 1
+          AND sc_elig.SessionYr = $sessionYrExpr
+          AND NOT ($authoritativeLeaving)
+      )
+    ''';
+  }
 }

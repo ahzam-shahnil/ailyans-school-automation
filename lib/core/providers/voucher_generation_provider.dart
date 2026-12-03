@@ -1005,7 +1005,14 @@ final voucherCohortStudentsProvider =
       final filters = ref.watch(voucherGenFiltersProvider);
       final db = await DatabaseService.instance.database;
 
-      final whereClauses = <String>['sc.Present = 1', 'sc.SessionYr = ?'];
+      final whereClauses = <String>[
+        'sc.Present = 1',
+        'sc.SessionYr = ?',
+        StudentStatusResolver.sqlActiveSessionEligibilityPredicate(
+          stuRegIdExpr: 'sc.Stu_RegID',
+          sessionYrExpr: 'sc.SessionYr',
+        ),
+      ];
       final whereArgs = <dynamic>[filters.sessionYr];
 
       if (filters.classId != null) {
@@ -1041,13 +1048,17 @@ final voucherGenPreviewProvider = FutureProvider<List<VoucherPreviewRow>>((
         await queryUnenrolledActiveStudentsCount(db, sessionKey);
   }
 
-  // 1. Candidate selection: active students for the session — same criteria
-  // as the Student Directory (Present=1/NULL, no SchLeaving record).
+  // 1. Candidate selection: active students for the session — the shared
+  // active-session eligibility predicate keeps re-admitted students in while
+  // excluding genuinely departed alumni.
   // Shot 6d: VGen no longer gates voucher eligibility.
   final whereClauses = <String>[
     'COALESCE(sc.Present, 1) = 1',
     'sc.SessionYr = ?',
-    'NOT EXISTS (SELECT 1 FROM SchLeaving sl WHERE sl.StuRegID = sc.Stu_RegID)',
+    StudentStatusResolver.sqlActiveSessionEligibilityPredicate(
+      stuRegIdExpr: 'sc.Stu_RegID',
+      sessionYrExpr: 'sc.SessionYr',
+    ),
   ];
   final whereArgs = <dynamic>[filters.sessionYr];
 
@@ -2921,6 +2932,11 @@ Future<int> countSchoolVoucherCandidates({
   required String billingMonth,
 }) async {
   final db = await DatabaseService.instance.database;
+  final eligibility =
+      StudentStatusResolver.sqlActiveSessionEligibilityPredicate(
+        stuRegIdExpr: 'sc.Stu_RegID',
+        sessionYrExpr: 'sc.SessionYr',
+      );
   final rows = await db.rawQuery(
     '''
     SELECT COUNT(*) AS cnt
@@ -2928,7 +2944,7 @@ Future<int> countSchoolVoucherCandidates({
     JOIN Stu_Reg sr ON sc.Stu_RegID = sr.Stu_RegID
     WHERE COALESCE(sc.Present, 1) = 1
       AND sc.SessionYr = ?
-      AND NOT EXISTS (SELECT 1 FROM SchLeaving sl WHERE sl.StuRegID = sc.Stu_RegID)
+      AND $eligibility
   ''',
     [sessionYr],
   );
@@ -2944,6 +2960,11 @@ Future<List<int>> listSchoolVoucherCandidateClasses({
   required String billingMonth,
 }) async {
   final db = await DatabaseService.instance.database;
+  final eligibility =
+      StudentStatusResolver.sqlActiveSessionEligibilityPredicate(
+        stuRegIdExpr: 'sc.Stu_RegID',
+        sessionYrExpr: 'sc.SessionYr',
+      );
   final rows = await db.rawQuery(
     '''
     SELECT DISTINCT sc.ClassID
@@ -2951,7 +2972,7 @@ Future<List<int>> listSchoolVoucherCandidateClasses({
     JOIN Stu_Reg sr ON sc.Stu_RegID = sr.Stu_RegID
     WHERE COALESCE(sc.Present, 1) = 1
       AND sc.SessionYr = ?
-      AND NOT EXISTS (SELECT 1 FROM SchLeaving sl WHERE sl.StuRegID = sc.Stu_RegID)
+      AND $eligibility
     ORDER BY sc.ClassID ASC
   ''',
     [sessionYr],
@@ -2974,6 +2995,11 @@ Future<List<SingleVoucherStudentRow>> searchStudentsForSingleVoucher({
 }) async {
   final db = await DatabaseService.instance.database;
   final yyMm = billingMonthToYyMm(billingMonth);
+  final eligibility =
+      StudentStatusResolver.sqlActiveSessionEligibilityPredicate(
+        stuRegIdExpr: 'sc.Stu_RegID',
+        sessionYrExpr: 'sc.SessionYr',
+      );
   final rows = await db.rawQuery(
     '''
     SELECT sc.Stu_RegID, sc.ClassID, c.CName AS ClassName,
@@ -2996,7 +3022,7 @@ Future<List<SingleVoucherStudentRow>> searchStudentsForSingleVoucher({
     LEFT JOIN Class c ON c.ClassID = sc.ClassID
     WHERE COALESCE(sc.Present, 1) = 1
       AND sc.SessionYr = ?
-      AND NOT EXISTS (SELECT 1 FROM SchLeaving sl WHERE sl.StuRegID = sc.Stu_RegID)
+      AND $eligibility
       AND (? IS NULL OR sc.ClassID = ?)
     ORDER BY sc.ClassID ASC, sc.ClassRollNo ASC, sc.Stu_RegID ASC
     LIMIT 200
