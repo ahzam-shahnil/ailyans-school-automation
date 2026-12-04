@@ -313,14 +313,15 @@ Future<int> computeNonCompoundingArrears(
     FROM VoucharMas vm
     WHERE vm.Student_Class_StuRegID = ?
       AND SUBSTR(vm.VoucherMasID, 1, 4) < ?
+    ORDER BY SUBSTR(vm.VoucherMasID, 1, 4) ASC, vm.VoucherMasID ASC
     ''',
     [stuRegId, beforeYyMm],
   );
 
-  var totalOpenBaseCharges = 0;
-  var totalOpenPaid = 0;
-  var settledRolloverCredit = 0;
-  var totalArrearsDiscount = 0;
+  // Apply settled rollover credits chronologically against prior open
+  // balances (`openBalance`), clamping at 0 so historical paid rollovers can
+  // never wipe out future unpaid months (#4685).
+  var openBalance = 0;
 
   for (final ov in rows) {
     final subTotal = (ov['SubTotal'] as num?)?.toInt() ?? 0;
@@ -347,22 +348,18 @@ Future<int> computeNonCompoundingArrears(
 
     if (isPaid == 'Y') {
       final excessPaid = math.max(0, effectivePaid - baseNet);
-      settledRolloverCredit +=
+      final credit =
           math.min(netEmbeddedArrears, excessPaid) + embeddedArrearsDiscount;
+      openBalance = math.max(0, openBalance - credit);
     } else if (isPaid == 'N' || isPaid == 'O') {
-      totalOpenBaseCharges += baseNet;
-      totalArrearsDiscount += embeddedArrearsDiscount;
-      totalOpenPaid += effectivePaid;
+      openBalance = math.max(
+        0,
+        openBalance + baseNet - embeddedArrearsDiscount - effectivePaid,
+      );
     }
   }
 
-  return math.max(
-    0,
-    totalOpenBaseCharges -
-        totalArrearsDiscount -
-        totalOpenPaid -
-        settledRolloverCredit,
-  );
+  return openBalance;
 }
 
 /// Bounded backward scan window for [createNonCashOpeningArrearsVoucher].

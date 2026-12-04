@@ -813,4 +813,161 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 350));
   });
+
+  // ---------------------------------------------------------------------------
+  // 6. #4685 chronological rollover credit (L-10b)
+  // ---------------------------------------------------------------------------
+  test('#4685 historical paid rollover does not eat future unpaid month', () async {
+    await seedStudent(4685);
+
+    // Historical paid rollovers from 2025: 2511-4685 (15,000 embedded arrears)
+    // and 2512-4685 (12,200 embedded arrears) together carry 24,400 in settled
+    // rollover credit that must NOT wipe out future unpaid 2611-4685.
+    await db.insert('VoucharMas', {
+      'VoucherMasID': '2511-4685',
+      'VDate': '2025-11-01',
+      'Student_Class_StuRegID': 4685,
+      'SubTotal': 25100,
+      'ForMonth': 'Nov-2025',
+      'ClassID': 13,
+      'Discount': 12900,
+      'DueDate': '2025-11-10',
+      'IsPaid': 'Y',
+      'PaidAmt': 12200,
+      'SessionYr': '2025-2026',
+    });
+    await db.insert('VoucharDet', {
+      'VoucharDetID': 468511,
+      'VoucharMasID': '2511-4685',
+      'feeParameterID': 2,
+      'Amount': 10100,
+      'Discount': 12900,
+    });
+    await db.insert('VoucharDet', {
+      'VoucharDetID': 468512,
+      'VoucharMasID': '2511-4685',
+      'feeParameterID': 4,
+      'Amount': 15000,
+      'Discount': 0,
+    });
+
+    await db.insert('VoucharMas', {
+      'VoucherMasID': '2512-4685',
+      'VDate': '2025-12-01',
+      'Student_Class_StuRegID': 4685,
+      'SubTotal': 16200,
+      'ForMonth': 'Dec-2025',
+      'ClassID': 13,
+      'Discount': 2400,
+      'DueDate': '2025-12-10',
+      'IsPaid': 'Y',
+      'PaidAmt': 13800,
+      'SessionYr': '2025-2026',
+    });
+    await db.insert('VoucharDet', {
+      'VoucharDetID': 468521,
+      'VoucharMasID': '2512-4685',
+      'feeParameterID': 2,
+      'Amount': 4000,
+      'Discount': 2400,
+    });
+    await db.insert('VoucharDet', {
+      'VoucharDetID': 468522,
+      'VoucharMasID': '2512-4685',
+      'feeParameterID': 4,
+      'Amount': 12200,
+      'Discount': 0,
+    });
+
+    // Future unpaid voucher (IsPaid='O', baseNet = 4000 - 2400 = 1600).
+    await db.insert('VoucharMas', {
+      'VoucherMasID': '2611-4685',
+      'VDate': '2026-11-01',
+      'Student_Class_StuRegID': 4685,
+      'SubTotal': 4000,
+      'ForMonth': 'Nov-2026',
+      'ClassID': 13,
+      'Discount': 2400,
+      'DueDate': '2026-11-10',
+      'IsPaid': 'O',
+      'PaidAmt': 0,
+      'SessionYr': '2026-2027',
+    });
+    await db.insert('VoucharDet', {
+      'VoucharDetID': 468531,
+      'VoucharMasID': '2611-4685',
+      'feeParameterID': 2,
+      'Amount': 4000,
+      'Discount': 2400,
+    });
+
+    expect(
+      await computeNonCompoundingArrears(
+        db,
+        stuRegId: 4685,
+        beforeYyMm: '2612',
+      ),
+      1600,
+    );
+
+    // L-2 non-compounding preserved: a prior open voucher BEFORE a paid
+    // rollover IS still settled to 0.
+    await seedStudent(4695);
+    await db.insert('VoucharMas', {
+      'VoucherMasID': '2609-4695',
+      'VDate': '2026-09-01',
+      'Student_Class_StuRegID': 4695,
+      'SubTotal': 1000,
+      'ForMonth': 'Sep-2026',
+      'ClassID': 13,
+      'Discount': 0,
+      'DueDate': '2026-09-10',
+      'IsPaid': 'O',
+      'PaidAmt': 0,
+      'SessionYr': '2026-2027',
+    });
+    await db.insert('VoucharDet', {
+      'VoucharDetID': 469511,
+      'VoucharMasID': '2609-4695',
+      'feeParameterID': 2,
+      'Amount': 1000,
+      'Discount': 0,
+    });
+    await db.insert('VoucharMas', {
+      'VoucherMasID': '2610-4695',
+      'VDate': '2026-10-01',
+      'Student_Class_StuRegID': 4695,
+      'SubTotal': 2500,
+      'ForMonth': 'Oct-2026',
+      'ClassID': 13,
+      'Discount': 0,
+      'DueDate': '2026-10-10',
+      'IsPaid': 'Y',
+      'PaidAmt': 2500,
+      'SessionYr': '2026-2027',
+    });
+    await db.insert('VoucharDet', {
+      'VoucharDetID': 469521,
+      'VoucharMasID': '2610-4695',
+      'feeParameterID': 2,
+      'Amount': 1500,
+      'Discount': 0,
+    });
+    await db.insert('VoucharDet', {
+      'VoucharDetID': 469522,
+      'VoucharMasID': '2610-4695',
+      'feeParameterID': 4,
+      'Amount': 1000,
+      'Discount': 0,
+    });
+
+    expect(
+      await computeNonCompoundingArrears(
+        db,
+        stuRegId: 4695,
+        beforeYyMm: '2611',
+      ),
+      0,
+    );
+  });
 }
