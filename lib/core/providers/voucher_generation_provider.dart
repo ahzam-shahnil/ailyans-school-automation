@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart'
-    show DatabaseExecutor, Transaction;
+    show ConflictAlgorithm, DatabaseExecutor, Transaction;
 
 import '../../models/student.dart';
 import '../../models/voucher_preview_row.dart';
@@ -352,15 +352,31 @@ Future<int> computeNonCompoundingArrears(
   );
 }
 
+/// Bounded backward scan window for [createNonCashOpeningArrearsVoucher].
+/// When all 24 prior months already carry a voucher for the student, the
+/// helper fails visibly instead of overwriting one.
+const int kOpeningArrearsMaxMonthsBack = 24;
+
 /// Inserts a standalone non-cash Opening Arrears voucher (`FeeParamID = 9`,
 /// `IsPaid = 'N'`) in a prior non-colliding `yyMM-<Stu_RegID>` month strictly
 /// earlier than [currentBillingMonth].
 ///
 /// Selection rule: starts at `currentBillingMonth - 1` month and steps backward
-/// month-by-month (up to 120 months) until finding the first `yyMM` prefix with
-/// no existing `VoucharMas` row for [stuRegId]. Writes zero `FeeTransaction`
-/// and zero `StuAdv` rows so cash/collection reports remain unaffected while
-/// `FeeParamID = 9` survives future `computeNonCompoundingArrears` rollovers.
+/// month-by-month over a bounded window of [kOpeningArrearsMaxMonthsBack]
+/// months until finding the first `yyMM` prefix with no existing `VoucharMas`
+/// row for [stuRegId] — ANY existing row for the student's occupied prefix
+/// is skipped, regardless of `IsPaid` or `SessionYr`.
+///
+/// Phase L-8b collision guard (issue #4777): inserts use
+/// `ConflictAlgorithm.abort` (never replace) on the unique
+/// `VoucharMas.VoucherMasID` index and the `VoucharDet` composite PK, so a
+/// race can never silently clobber an existing paid voucher. When every
+/// month in the bounded window is already occupied the helper FAILS
+/// VISIBLY with [StateError] (surfaced as a dialog error by the caller)
+/// and writes nothing — overwriting is never an option.
+/// Writes zero `FeeTransaction` and zero `StuAdv` rows so cash/collection
+/// reports remain unaffected while `FeeParamID = 9` survives future
+/// `computeNonCompoundingArrears` rollovers.
 Future<String> createNonCashOpeningArrearsVoucher(
   DatabaseExecutor db, {
   required int stuRegId,
@@ -394,23 +410,30 @@ Future<String> createNonCashOpeningArrearsVoucher(
     String? chosenId;
     DateTime? chosenDate;
 
-    for (var offset = 1; offset <= 120; offset++) {
+    // One batched query for ALL yyMM prefixes this student already has a
+    // voucher for — regardless of IsPaid/SessionYr — so any occupied month
+    // is skipped and never overwritten.
+    final occupiedRows = await txn.rawQuery(
+      '''
+      SELECT DISTINCT SUBSTR(VoucherMasID, 1, 4) AS yyMm
+      FROM VoucharMas
+      WHERE Student_Class_StuRegID = ?
+      ''',
+      [stuRegId],
+    );
+    final occupiedPrefixes = occupiedRows
+        .map((r) => (r['yyMm'] as String?)?.trim() ?? '')
+        .where((p) => p.isNotEmpty)
+        .toSet();
+
+    for (var offset = 1; offset <= kOpeningArrearsMaxMonthsBack; offset++) {
       final candidateDate = DateTime(currentYear, currentMonth - offset, 1);
       final candidateYy = (candidateDate.year % 100).toString().padLeft(2, '0');
       final candidateMm = candidateDate.month.toString().padLeft(2, '0');
       final candidateYyMm = '$candidateYy$candidateMm';
       final candidateId = '$candidateYyMm-$stuRegId';
 
-      final existing = await txn.rawQuery(
-        '''
-        SELECT 1 FROM VoucharMas
-        WHERE VoucherMasID = ?
-           OR (SUBSTR(VoucherMasID, 1, 4) = ? AND Student_Class_StuRegID = ?)
-        LIMIT 1
-        ''',
-        [candidateId, candidateYyMm, stuRegId],
-      );
-      if (existing.isEmpty) {
+      if (!occupiedPrefixes.contains(candidateYyMm)) {
         chosenId = candidateId;
         chosenDate = candidateDate;
         break;
@@ -419,7 +442,9 @@ Future<String> createNonCashOpeningArrearsVoucher(
 
     if (chosenId == null || chosenDate == null) {
       throw StateError(
-        'No available prior billing month slot found for student #$stuRegId',
+        'No free billing month within the last $kOpeningArrearsMaxMonthsBack '
+        'months for student #$stuRegId — opening arrears would overwrite an '
+        'existing voucher and was not saved.',
       );
     }
 
@@ -468,6 +493,10 @@ Future<String> createNonCashOpeningArrearsVoucher(
     final dueDateStr = DateFormat('yyyy-MM-dd')
         .format(DateTime(chosenDate.year, chosenDate.month, 10));
 
+    // Phase L-8b: explicit abort (NEVER replace) — a conflicting VoucherMasID
+    // (unique index) or VoucharDet PK raises instead of silently overwriting
+    // an existing voucher row; the transaction then rolls back and the caller
+    // surfaces the error visibly.
     await txn.insert('VoucharMas', {
       'VoucherMasID': chosenId,
       'VDate': vDateStr,
@@ -482,7 +511,7 @@ Future<String> createNonCashOpeningArrearsVoucher(
       'PaidAmt': 0,
       'PaidDate': null,
       'SessionYr': resolvedSessionYr,
-    });
+    }, conflictAlgorithm: ConflictAlgorithm.abort);
 
     final maxDetRows = await txn.rawQuery(
       'SELECT COALESCE(MAX(VoucharDetID), 0) + 1 AS nextId FROM VoucharDet',
@@ -495,18 +524,19 @@ Future<String> createNonCashOpeningArrearsVoucher(
       'feeParameterID': 9,
       'Amount': amount,
       'Discount': 0,
-    });
+    }, conflictAlgorithm: ConflictAlgorithm.abort);
 
     return chosenId;
   }
 
-  // Always wrap in a database transaction when a Database (not already an active
-  // Transaction) is passed.
-  try {
-    if (db is Transaction) {
-      return await runInTx(db);
-    }
-  } catch (_) {}
+  // Always wrap in a database transaction when a Database (not already an
+  // active Transaction) is passed. When an active Transaction IS passed, its
+  // owner owns rollback — errors must propagate to it (Phase L-8b: the old
+  // `catch (_) {}` here swallowed every conflict/failure and then crashed on
+  // a bogus second wrap, hiding data-integrity errors from the caller).
+  if (db is Transaction) {
+    return await runInTx(db);
+  }
 
   final dynamic dynDb = db;
   return dynDb.transaction<String>((txn) => runInTx(txn as DatabaseExecutor));
