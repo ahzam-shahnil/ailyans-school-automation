@@ -234,6 +234,7 @@ class SystemSettingsState {
   final String? lastPushedAt;
   final bool isForcePushing;
   final bool isForcePulling;
+  final bool isForceResyncing;
 
   // Device-local: logo file path on this device only (never synced).
   final String? logoPath;
@@ -255,6 +256,7 @@ class SystemSettingsState {
     this.lastPushedAt,
     this.isForcePushing = false,
     this.isForcePulling = false,
+    this.isForceResyncing = false,
     this.logoPath,
   });
 
@@ -277,6 +279,7 @@ class SystemSettingsState {
     String? Function()? lastPushedAt,
     bool? isForcePushing,
     bool? isForcePulling,
+    bool? isForceResyncing,
     String? Function()? logoPath,
   }) {
     return SystemSettingsState(
@@ -296,6 +299,7 @@ class SystemSettingsState {
       lastPushedAt: lastPushedAt != null ? lastPushedAt() : this.lastPushedAt,
       isForcePushing: isForcePushing ?? this.isForcePushing,
       isForcePulling: isForcePulling ?? this.isForcePulling,
+      isForceResyncing: isForceResyncing ?? this.isForceResyncing,
       logoPath: logoPath != null ? logoPath() : this.logoPath,
     );
   }
@@ -318,6 +322,7 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
   Ref? _ref;
   final Future<SyncPushResult> Function() _forcePushRunner;
   final Future<SyncPullResult> Function() _forcePullRunner;
+  final Future<SyncPullResult> Function() _forceResyncRunner;
   final Future<void> Function(String) _configureNodeBlockRunner;
   final Future<bool> Function() _reconfigureRunner;
 
@@ -325,11 +330,15 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
     Ref? ref,
     Future<SyncPushResult> Function()? forcePushRunner,
     Future<SyncPullResult> Function()? forcePullRunner,
+    Future<SyncPullResult> Function()? forceResyncRunner,
     Future<void> Function(String)? configureNodeBlockRunner,
     Future<bool> Function()? reconfigureRunner,
     bool initialDarkMode = false,
   }) : _forcePushRunner = forcePushRunner ?? SyncService.runForcePushAll,
        _forcePullRunner = forcePullRunner ?? SyncService.runForcePullAll,
+       // Phase L-9: the Force Full Resync pull runner — clears every
+       // last_pulled_at watermark then performs the full delta pull.
+       _forceResyncRunner = forceResyncRunner ?? SyncService.runForcePullAll,
        _configureNodeBlockRunner =
            configureNodeBlockRunner ??
            ((id) => NodeIdAllocator().configureNodeBlock(id)),
@@ -1181,6 +1190,57 @@ class SystemSettingsNotifier extends StateNotifier<SystemSettingsState> {
     } finally {
       if (mounted) {
         state = state.copyWith(isForcePushing: false);
+      }
+    }
+  }
+
+  /// Phase L-9: force FULL resync — drains pending outbox edits first, then
+  /// clears every `last_pulled_at` watermark and immediately re-pulls all 28
+  /// tables (the existing `UPDATE _sync_state SET last_pulled_at = NULL` +
+  /// full delta pull path from [SyncService.runForcePullAll]). Used by the
+  /// settings UI "Force Full Resync" button to recover from incremental-pull
+  /// drift without restarting the app.
+  Future<void> forceFullResync() async {
+    if (!mounted || state.isForceResyncing) return;
+    state = state.copyWith(isForceResyncing: true, errorMessage: () => null);
+    try {
+      // Drain pending local edits so they reach the server before the full
+      // re-read (push first, pull second — the safe resync order).
+      final pushResult = await _forcePushRunner();
+      if (!mounted) return;
+      final pullResult = await _forceResyncRunner();
+      if (!mounted) return;
+      await refreshSyncStats();
+      if (!mounted) return;
+      if (pullResult.failedCount > 0) {
+        state = state.copyWith(
+          errorMessage: () =>
+              'Force full resync: ${pullResult.failedCount} rows failed',
+        );
+      } else if (pullResult.skipped) {
+        state = state.copyWith(
+          toastMessage: () => 'Cloud sync is not configured',
+        );
+      } else if (pushResult.failedCount > 0) {
+        state = state.copyWith(
+          toastMessage: () =>
+              'Force full resync complete (${pullResult.pulledCount} pulled, '
+              '${pushResult.failedCount} push failed)',
+        );
+      } else {
+        state = state.copyWith(
+          toastMessage: () =>
+              'Force full resync complete (${pullResult.pulledCount} pulled)',
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      state = state.copyWith(
+        errorMessage: () => 'Force full resync failed: $e',
+      );
+    } finally {
+      if (mounted) {
+        state = state.copyWith(isForceResyncing: false);
       }
     }
   }

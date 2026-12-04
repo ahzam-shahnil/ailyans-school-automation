@@ -1843,11 +1843,48 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
 
   // --- Tab 5: Cloud Sync ---
 
+  /// Phase L-9: brief confirmation before the destructive full resync, then
+  /// runs the notifier's Force Full Resync (clear pull watermarks + full
+  /// re-pull). Zero blurs; NoSplash buttons per the dialog guardrails.
+  Future<void> _confirmForceFullResync(SystemSettingsNotifier notifier) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Force Full Resync?'),
+        content: const Text(
+          'This re-pushes pending local edits, clears every pull watermark, '
+          'and re-downloads all data from the cloud. Useful after offline '
+          'drift or suspected missed syncs. This may take a minute.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            style: TextButton.styleFrom(splashFactory: NoSplash.splashFactory),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              splashFactory: NoSplash.splashFactory,
+              animationDuration: AppDuration.micro,
+            ),
+            child: const Text('Resync Now'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await notifier.forceFullResync();
+    if (!mounted) return;
+    ref.read(systemSettingsProvider.notifier).refreshSyncStats();
+  }
+
   Widget _buildTab5CloudSync(
     SystemSettingsState state,
     SystemSettingsNotifier notifier,
   ) {
-    final busy = state.isForcePushing || state.isForcePulling;
+    final busy =
+        state.isForcePushing || state.isForcePulling || state.isForceResyncing;
 
     if (!_cloudSyncStatsRefreshed) {
       _cloudSyncStatsRefreshed = true;
@@ -2092,6 +2129,19 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                 side: BorderSide(color: context.sem.borderSubtle),
               ),
               onPressed: busy ? null : notifier.forcePushAll,
+            ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.restart_alt, size: 16),
+              label: Text(
+                state.isForceResyncing ? 'Resyncing...' : 'Force Full Resync',
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: context.sem.textPrimary,
+                side: BorderSide(color: context.sem.borderSubtle),
+              ),
+              onPressed: busy || state.isForceResyncing
+                  ? null
+                  : () => _confirmForceFullResync(notifier),
             ),
             FilledButton.icon(
               icon: const Icon(Icons.sync, size: 16),
@@ -2414,6 +2464,10 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
         color: sem.surfaceCard,
         border: Border(top: BorderSide(color: sem.borderSubtle)),
       ),
+      // Phase L-9: overflow guard — the desktop footer Row overflowed between
+      // the 600px mobile stitch and the widest desktop widths. The status text
+      // is now flexible with ellipsis: pixel-identical when content fits,
+      // truncates instead of overflowing when it doesn't.
       child: Row(
         children: [
           // Left: Unsaved changes indicator
@@ -2425,14 +2479,16 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
             color: state.isDirty ? sem.warning.fg : sem.success.fg,
           ),
           const SizedBox(width: AppSpacing.xs),
-          Text(
-            state.isDirty ? 'Unsaved changes pending' : 'All settings saved',
-            style: AppTypography.bodySmall.copyWith(
-              fontWeight: FontWeight.w600,
-              color: state.isDirty ? sem.warning.fg : sem.textMuted,
+          Expanded(
+            child: Text(
+              state.isDirty ? 'Unsaved changes pending' : 'All settings saved',
+              style: AppTypography.bodySmall.copyWith(
+                fontWeight: FontWeight.w600,
+                color: state.isDirty ? sem.warning.fg : sem.textMuted,
+              ),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          const Spacer(),
           // Action Buttons
           OutlinedButton(
             style: OutlinedButton.styleFrom(

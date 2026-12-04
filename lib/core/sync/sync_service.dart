@@ -86,8 +86,11 @@ class SupabaseSyncRemoteAdapter implements SyncRemoteAdapter {
     int limit = 500,
   }) async {
     var query = Supabase.instance.client.from(tableName).select();
+    // Phase L-9: the service passes a lookback ISO (watermark - 5 min) and
+    // this adapter uses GTE so the boundary row itself is re-read. Strict GT
+    // permanently skipped rows committed with `updated_at <= watermark`.
     if (sinceIso != null) {
-      query = query.gt('updated_at', sinceIso);
+      query = query.gte('updated_at', sinceIso);
     }
     // G-10 Shot 6b: multi-tenant isolation — only pull rows belonging to the
     // active school. The service resolves the id from app_config and strips
@@ -95,9 +98,18 @@ class SupabaseSyncRemoteAdapter implements SyncRemoteAdapter {
     if (schoolId != null) {
       query = query.eq('school_id', schoolId);
     }
-    final rows = await query
-        .order('updated_at', ascending: true)
-        .range(offset, offset + limit - 1);
+    // Phase L-9: deterministic ordering — `updated_at` ascending with PK
+    // columns as tie-breakers — so offset pagination can never skip or
+    // duplicate rows when several rows share one timestamp.
+    final pkCols = kPkColumns[tableName] ?? const <String>[];
+    PostgrestTransformBuilder<PostgrestList> ordered = query.order(
+      'updated_at',
+      ascending: true,
+    );
+    for (final pkCol in pkCols) {
+      ordered = ordered.order(pkCol, ascending: true);
+    }
+    final rows = await ordered.range(offset, offset + limit - 1);
     return List<Map<String, dynamic>>.from(rows);
   }
 }
@@ -235,6 +247,14 @@ const Set<String> kIntegerPkTables = {
   'SchLeaving',
   'Books',
 };
+
+/// Phase L-9: incremental-pull lookback overlap window. Remote commits can
+/// land with `updated_at <= last_pulled_at` when Postgres timestamps are
+/// taken from concurrent-transaction start times or shared across batch
+/// upserts; the pull therefore re-reads this much history every run.
+/// Re-pulled rows still pass the pending-delete / dirty-row guards, so the
+/// overlap can never resurrect or clobber local state.
+const Duration kSyncLookbackOverlap = Duration(minutes: 5);
 
 /// Pull order respects FK dependencies (parents before children).
 const List<String> kPullTableOrder = [
@@ -415,6 +435,60 @@ class SyncService {
       '[G-10 12a] Master-table backfill: enqueued $enqueued rows across '
       '${masterTables.length} tables',
     );
+  }
+
+  /// True when ISO timestamp [a] is strictly later than [b] (parsed
+  /// comparison — remote strings may carry `Z` or `+00:00` suffixes).
+  static bool _isAfter(String a, String b) {
+    final da = DateTime.tryParse(a);
+    final db2 = DateTime.tryParse(b);
+    if (da == null || db2 == null) return a.compareTo(b) > 0;
+    return da.isAfter(db2);
+  }
+
+  /// Phase L-9: advances the pull watermark for [tableName] to [maxIso]
+  /// monotonically — never regressing an existing [existingIso]. Writes the
+  /// `__global__` guard flag the same way (read-modify-max). Raw SQL keeps
+  /// the exact historical upsert shape of `_sync_state`.
+  static Future<void> _advancePullWatermark(
+    Database db,
+    String tableName,
+    String maxIso, {
+    String? existingIso,
+  }) async {
+    String? candidate = maxIso;
+    if (existingIso != null &&
+        existingIso.isNotEmpty &&
+        !_isAfter(candidate, existingIso)) {
+      candidate = null; // lookback row older than the watermark: no-op
+    }
+    if (candidate == null) return;
+
+    await db.rawInsert(
+      'INSERT INTO _sync_state '
+      '(table_name, last_pulled_at, is_applying_remote) '
+      'VALUES (?, ?, 0) '
+      'ON CONFLICT(table_name) DO UPDATE '
+      'SET last_pulled_at = excluded.last_pulled_at',
+      [tableName, candidate],
+    );
+
+    // __global__: monotonic read-modify-max across tables.
+    final globalRows = await db.query(
+      '_sync_state',
+      columns: ['last_pulled_at'],
+      where: "table_name = '__global__'",
+    );
+    final globalCurrent = globalRows.isEmpty
+        ? null
+        : globalRows.first['last_pulled_at'] as String?;
+    if (globalCurrent == null || _isAfter(candidate, globalCurrent)) {
+      await db.rawUpdate(
+        "UPDATE _sync_state SET last_pulled_at = ? "
+        "WHERE table_name = '__global__'",
+        [candidate],
+      );
+    }
   }
 
   /// Returns true when cloud sync may run. Fail-open: a subscription lookup
@@ -901,13 +975,33 @@ class SyncService {
           ? null
           : stateRows.first['last_pulled_at'] as String?;
 
+      // Phase L-9: lookback overlap — query 5 minutes BEHIND the watermark so
+      // rows that commit late with `updated_at <= last_pulled_at` (concurrent
+      // Postgres transactions, batch upserts sharing a timestamp) are still
+      // fetched. Guards (pending deletes / dirty rows) keep the overlap safe.
+      String? effectiveSinceIso = initialSinceIso;
+      if (initialSinceIso != null) {
+        final parsed = DateTime.tryParse(initialSinceIso);
+        if (parsed != null) {
+          effectiveSinceIso = parsed
+              .toUtc()
+              .subtract(kSyncLookbackOverlap)
+              .toIso8601String();
+        }
+      }
+
       int offset = 0;
+      // Phase L-9: monotonic watermark candidate — MAX(updated_at) over all
+      // SUCCESSFULLY APPLIED pages. Only advanced after the page loop fully
+      // exhausts (a failed fetch never advances past applied data, and rows
+      // are re-fetched idempotently next run).
+      String? appliedMaxIso;
       while (true) {
         List<Map<String, dynamic>> remoteRows;
         try {
           remoteRows = await _adapter.fetchDelta(
             tableName,
-            sinceIso: initialSinceIso,
+            sinceIso: effectiveSinceIso,
             schoolId: schoolId,
             offset: offset,
             limit: 500,
@@ -987,30 +1081,6 @@ class SyncService {
               await LedgerReconciler.reconcileVoucher(txn, vId);
             }
 
-            // Rule 5 CORRECTION: advance watermark to MAX(remote.updated_at)
-            // using the original remoteRows (before stripping).
-            final updatedAts = remoteRows
-                .map((r) => r['updated_at'] as String?)
-                .whereType<String>();
-            if (updatedAts.isNotEmpty) {
-              final pageMax = updatedAts.reduce(
-                (a, b) => a.compareTo(b) >= 0 ? a : b,
-              );
-              await txn.rawInsert(
-                'INSERT INTO _sync_state '
-                '(table_name, last_pulled_at, is_applying_remote) '
-                'VALUES (?, ?, 0) '
-                'ON CONFLICT(table_name) DO UPDATE '
-                'SET last_pulled_at = excluded.last_pulled_at',
-                [tableName, pageMax],
-              );
-              await txn.rawUpdate(
-                "UPDATE _sync_state SET last_pulled_at = ? "
-                "WHERE table_name = '__global__'",
-                [pageMax],
-              );
-            }
-
             // Clear re-entrancy guard.
             await txn.rawUpdate(
               "UPDATE _sync_state SET is_applying_remote = 0 "
@@ -1019,6 +1089,19 @@ class SyncService {
           });
 
           totalPulled += remoteRows.length;
+
+          // Phase L-9: remember the newest timestamp of APPLIED pages. The
+          // watermark itself advances once after the loop (below) — advancing
+          // per page under ordered pagination is safe, but once-per-table
+          // keeps the semantics obvious and matches force-resync validation.
+          final updatedAts = remoteRows
+              .map((r) => r['updated_at'] as String?)
+              .whereType<String>();
+          for (final iso in updatedAts) {
+            if (appliedMaxIso == null || _isAfter(iso, appliedMaxIso)) {
+              appliedMaxIso = iso;
+            }
+          }
         } catch (e) {
           totalFailed += remoteRows.length;
           errors.add('$tableName|apply@$offset: $e');
@@ -1027,6 +1110,18 @@ class SyncService {
 
         if (remoteRows.length < 500) break;
         offset += remoteRows.length;
+      }
+
+      // Phase L-9: advance the watermark to MAX(remote.updated_at) of every
+      // applied page — ONLY after the page loop exhausted. Monotonic guard:
+      // lookback rows older than the existing watermark never regress it.
+      if (appliedMaxIso != null) {
+        await _advancePullWatermark(
+          db,
+          tableName,
+          appliedMaxIso,
+          existingIso: initialSinceIso,
+        );
       }
     }
 
