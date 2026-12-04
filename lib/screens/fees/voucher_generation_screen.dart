@@ -66,6 +66,7 @@ mixin _VoucherPalette {
 
   InputDecoration _vgInputDecoration({
     String? labelText,
+    String? hintText,
     Widget? prefixIcon,
     Widget? suffixIcon,
     bool dense = true,
@@ -73,6 +74,7 @@ mixin _VoucherPalette {
   }) => _buildVgInputDecoration(
     sem,
     labelText: labelText,
+    hintText: hintText,
     prefixIcon: prefixIcon,
     suffixIcon: suffixIcon,
     dense: dense,
@@ -458,6 +460,10 @@ class _VoucherGenerationScreenState
         .read(voucherGenExecutionProvider.notifier)
         .regenerateUnpaidCohortVouchers();
     if (!mounted) return;
+
+    // Phase L-10: refresh the summary chips (Ready/Generated/Arrears) so a
+    // Regenerate that adds/removes arrears is reflected immediately.
+    ref.invalidate(voucherGenPreviewProvider);
 
     if (summary != null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -3345,6 +3351,13 @@ class _VoucherGenerationScreenState
     return Expanded(flex: flex ?? 1, child: cell);
   }
 
+  /// Phase L-10: the Arrears chip counts every visible cohort row carrying
+  /// arrears — both `Ready` and `Generated` (`alreadyGenerated`) rows can
+  /// have `arrears > 0` (e.g. 870, 2,450 in the field). Status-only counting
+  /// (`arrearsRollover`) showed `0 Arrears` while the table showed arrears.
+  int _countArrearsRows(List<VoucherPreviewRow> rows) =>
+      rows.where((r) => r.arrears > 0).length;
+
   Widget _buildCohortSummaryChips(List<VoucherPreviewRow> rows) {
     final ready = rows
         .where((r) => r.status == VoucherPreviewStatus.ready)
@@ -3352,9 +3365,7 @@ class _VoucherGenerationScreenState
     final generated = rows
         .where((r) => r.status == VoucherPreviewStatus.alreadyGenerated)
         .length;
-    final arrears = rows
-        .where((r) => r.status == VoucherPreviewStatus.arrearsRollover)
-        .length;
+    final arrears = _countArrearsRows(rows);
     final waiver = rows
         .where((r) => r.status == VoucherPreviewStatus.fullWaiver)
         .length;
@@ -4519,6 +4530,9 @@ class _SingleVoucherWorkspaceState
   /// Shot 6e: inline Late Fine amount editor inside the workspace's fee
   /// checklist (kept in sync with the checkbox toggle).
   late final TextEditingController _wsLateFineCtrl;
+
+  /// Phase L-10: manual Previous Arrears override (blank => auto).
+  late final TextEditingController _manualArrearsCtrl;
   late final TextEditingController _discountOverrideCtrl;
   late final TextEditingController _issueDateCtrl;
   late final TextEditingController _dueDateCtrl;
@@ -4532,6 +4546,9 @@ class _SingleVoucherWorkspaceState
     final initFilters = ref.read(voucherGenFiltersProvider);
     _wsLateFineCtrl = TextEditingController(
       text: initFilters.lateFineAmount.toString(),
+    );
+    _manualArrearsCtrl = TextEditingController(
+      text: initFilters.manualArrearsOverride?.toString() ?? '',
     );
     _discountOverrideCtrl = TextEditingController(
       text: initFilters.discountInputMode == 'target'
@@ -4579,6 +4596,7 @@ class _SingleVoucherWorkspaceState
     _debounce?.cancel();
     _searchCtrl.dispose();
     _wsLateFineCtrl.dispose();
+    _manualArrearsCtrl.dispose();
     _discountOverrideCtrl.dispose();
     _issueDateCtrl.dispose();
     _dueDateCtrl.dispose();
@@ -4893,7 +4911,15 @@ class _SingleVoucherWorkspaceState
     VoucherGenFilters? filters,
   }) {
     final gross = _grossFeeFor(row, checkedHeads);
-    final arrears = includeArrears ? row.arrears : 0.0;
+    // Phase L-10: the manual arrears override (when set with Previous
+    // Arrears checked) REPLACES the auto-calculated row arrears in the live
+    // preview — matching what generation persists (never summed).
+    final manualOverride = filters?.manualArrearsOverride;
+    final arrears = !includeArrears
+        ? 0.0
+        : manualOverride != null
+        ? manualOverride.toDouble()
+        : row.arrears;
     final classTariffs = _tariffs[row.classId] ?? const <int, double>{};
     final tuitionAmount = checkedHeads.contains(2)
         ? (classTariffs[2] ?? 0.0).round()
@@ -5397,6 +5423,44 @@ class _SingleVoucherWorkspaceState
                             onChanged: (v) => ref
                                 .read(voucherGenFiltersProvider.notifier)
                                 .setIncludeArrears(v ?? true),
+                          ),
+                        ),
+                      ),
+                      // Phase L-10: optional manual arrears override — a
+                      // non-blank value REPLACES the auto-calculated arrears
+                      // (never sums with it); blank keeps 'Auto (Unpaid)'.
+                      Padding(
+                        padding: const EdgeInsets.only(left: 40, bottom: 4),
+                        child: SizedBox(
+                          height: 30,
+                          child: TextField(
+                            key: const ValueKey('vg_manual_arrears_input'),
+                            controller: _manualArrearsCtrl,
+                            enabled: filters.includeArrears,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                            textAlign: TextAlign.right,
+                            style: AppTypography.monospace.copyWith(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: _vgInkPrimary,
+                            ),
+                            decoration: _vgInputDecoration(
+                              labelText: 'Manual Arrears (Rs.)',
+                              hintText: 'Auto (Unpaid)',
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 4,
+                              ),
+                            ),
+                            onChanged: (text) {
+                              final parsed = int.tryParse(text.trim());
+                              ref
+                                  .read(voucherGenFiltersProvider.notifier)
+                                  .setManualArrearsOverride(parsed);
+                            },
                           ),
                         ),
                       ),
@@ -6319,6 +6383,7 @@ List<String> _sortedBillingMonths(String billingMonth, String sessionYr) {
 InputDecoration _buildVgInputDecoration(
   AppSemanticColors sem, {
   String? labelText,
+  String? hintText,
   Widget? prefixIcon,
   Widget? suffixIcon,
   bool dense = true,
@@ -6336,6 +6401,7 @@ InputDecoration _buildVgInputDecoration(
   return InputDecoration(
     labelText: labelText,
     labelStyle: TextStyle(color: sem.textSecondary),
+    hintText: hintText,
     prefixIcon: prefixIcon,
     suffixIcon: suffixIcon,
     filled: true,

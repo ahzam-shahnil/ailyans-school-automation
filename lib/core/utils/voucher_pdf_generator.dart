@@ -2596,6 +2596,32 @@ class ThreeCopyVouchersPdf {
     );
   }
 
+  /// Phase L-10: defensively deduplicates line items by [FeeReceiptLineItem.
+  /// feeParamId] (first-wins, summing Amount/Discount) so legacy or synced
+  /// duplicate `VoucharDet` rows (same feeParameterID, different
+  /// VoucharDetID) never print the same head twice on the 3-copy challan.
+  static List<FeeReceiptLineItem> dedupeLineItems(
+    List<FeeReceiptLineItem> items,
+  ) {
+    final byHead = <int, FeeReceiptLineItem>{};
+    final order = <int>[];
+    for (final item in items) {
+      final existing = byHead[item.feeParamId];
+      if (existing == null) {
+        byHead[item.feeParamId] = item;
+        order.add(item.feeParamId);
+      } else {
+        byHead[item.feeParamId] = FeeReceiptLineItem(
+          feeParamId: item.feeParamId,
+          headName: existing.headName,
+          amount: existing.amount + item.amount,
+          discount: existing.discount + item.discount,
+        );
+      }
+    }
+    return [for (final id in order) byHead[id]!];
+  }
+
   static pw.Widget _buildLandscapeCopy({
     required FeeReceiptView v,
     required String copyLabel,
@@ -2606,16 +2632,19 @@ class ThreeCopyVouchersPdf {
     required String bankAcctNo,
     pw.MemoryImage? logoImage,
   }) {
-    final arrearsAmount = v.lineItems
+    // Phase L-10: dedupe BEFORE splitting arrears — duplicate Tuition rows
+    // would otherwise print twice while VoucharMas.SubTotal sums them once.
+    final dedupedItems = dedupeLineItems(v.lineItems);
+    final arrearsAmount = dedupedItems
         .where((li) => li.headName.toLowerCase().contains('arrear'))
         .fold<int>(0, (sum, item) => sum + item.amount);
 
     final hasArrearsSummaryRow = arrearsAmount > 0;
     final particularsItems = hasArrearsSummaryRow
-        ? v.lineItems
+        ? dedupedItems
               .where((li) => !li.headName.toLowerCase().contains('arrear'))
               .toList()
-        : v.lineItems;
+        : dedupedItems;
     final grossTotal = v.subtotal - (hasArrearsSummaryRow ? arrearsAmount : 0);
 
     return pw.Container(
@@ -2683,16 +2712,18 @@ class ThreeCopyVouchersPdf {
     required String bankAcctNo,
     pw.MemoryImage? logoImage,
   }) {
-    final arrearsAmount = v.lineItems
+    // Phase L-10: dedupe BEFORE splitting arrears (same as landscape copy).
+    final dedupedItems = dedupeLineItems(v.lineItems);
+    final arrearsAmount = dedupedItems
         .where((li) => li.headName.toLowerCase().contains('arrear'))
         .fold<int>(0, (sum, item) => sum + item.amount);
 
     final hasArrearsSummaryRow = arrearsAmount > 0;
     final particularsItems = hasArrearsSummaryRow
-        ? v.lineItems
+        ? dedupedItems
               .where((li) => !li.headName.toLowerCase().contains('arrear'))
               .toList()
-        : v.lineItems;
+        : dedupedItems;
     final grossTotal = v.subtotal - (hasArrearsSummaryRow ? arrearsAmount : 0);
 
     return pw.Container(

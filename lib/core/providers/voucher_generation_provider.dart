@@ -65,6 +65,13 @@ class VoucherGenFilters {
   /// or a deep link rather than leaving the `'October 2017'` sentinel default.
   final bool isBillingMonthExplicit;
 
+  /// Phase L-10: manual Previous Arrears override (Rs.) in Single Student
+  /// Voucher mode. Null (blank) => arrears auto-calculate via
+  /// [computeNonCompoundingArrears]. Non-null => REPLACES the auto value
+  /// (never summed with it) as a single `feeParameterID = 4` line, clamped
+  /// `>= 0`. Applies only while Previous Arrears is checked.
+  final int? manualArrearsOverride;
+
   /// Whether the active academic session has been resolved from
   /// `app_config.default_session_yr` (or the shell metadata). Generation is
   /// refused while false so vouchers can never be written into the
@@ -88,6 +95,7 @@ class VoucherGenFilters {
     this.discountInputMode = 'discount',
     this.targetPayable,
     this.isBillingMonthExplicit = false,
+    this.manualArrearsOverride,
     this.isSessionResolved = true,
   }) : issueDate = issueDate ?? DateTime(2017, 10, 1),
        dueDate = dueDate ?? DateTime(2017, 10, 10);
@@ -115,6 +123,8 @@ class VoucherGenFilters {
     bool clearTargetPayable = false,
     bool? isBillingMonthExplicit,
     bool? isSessionResolved,
+    int? manualArrearsOverride,
+    bool clearManualArrearsOverride = false,
   }) {
     return VoucherGenFilters(
       sessionYr: sessionYr ?? this.sessionYr,
@@ -140,6 +150,9 @@ class VoucherGenFilters {
           : (targetPayable ?? this.targetPayable),
       isBillingMonthExplicit:
           isBillingMonthExplicit ?? this.isBillingMonthExplicit,
+      manualArrearsOverride: clearManualArrearsOverride
+          ? null
+          : (manualArrearsOverride ?? this.manualArrearsOverride),
       isSessionResolved: isSessionResolved ?? this.isSessionResolved,
     );
   }
@@ -738,6 +751,9 @@ class VoucherGenFiltersNotifier extends StateNotifier<VoucherGenFilters> {
       clearSelectedStudent: mode == 'batch',
       clearDiscountOverride: mode == 'batch',
       clearTargetPayable: mode == 'batch',
+      // Phase L-10: the manual arrears override is a Single-Student-mode
+      // input — it must never leak into a batch generation.
+      clearManualArrearsOverride: mode == 'batch',
       discountInputMode: mode == 'batch' ? 'discount' : null,
     );
   }
@@ -886,6 +902,15 @@ class VoucherGenFiltersNotifier extends StateNotifier<VoucherGenFilters> {
 
   void setIncludeArrears(bool value) {
     state = state.copyWith(includeArrears: value);
+  }
+
+  /// Phase L-10: sets (or clears with null) the manual Previous Arrears
+  /// override. Negative input is clamped to 0 at the boundary.
+  void setManualArrearsOverride(int? amount) {
+    state = state.copyWith(
+      clearManualArrearsOverride: amount == null,
+      manualArrearsOverride: amount == null ? null : math.max(0, amount),
+    );
   }
 
   void setClassSecId(int? secId) {
@@ -1629,12 +1654,15 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
           }
 
           // Recompute prior non-compounding arrears atomically inside txn.
+          // Phase L-10: the manual override (Single Student mode only) REPLACES
+          // the auto value — never sums with it — and is clamped >= 0.
           effectiveRowArrears = filters.includeArrears
-              ? await computeNonCompoundingArrears(
-                  txn,
-                  stuRegId: row.stuRegId,
-                  beforeYyMm: billingMonthPrefix,
-                )
+              ? (filters.manualArrearsOverride ??
+                    await computeNonCompoundingArrears(
+                      txn,
+                      stuRegId: row.stuRegId,
+                      beforeYyMm: billingMonthPrefix,
+                    ))
               : 0;
 
           // 1. Arrears rollover: mark prior unpaid as 'O' (strictly prior billing months)
@@ -1661,12 +1689,18 @@ class VoucherGenExecutionNotifier extends StateNotifier<VoucherGenState> {
             'SessionYr': filters.sessionYr,
           });
 
-          // 3. Insert VoucharDet for active class tariffs
+          // 3. Insert VoucharDet for active class tariffs — Phase L-10
+          //    idempotency: the prior voucher's VoucharDet rows were deleted
+          //    above in the same transaction (Update mode), and a first-wins
+          //    dedupe per feeParameterID guards against duplicate tariff rows
+          //    ever reaching the table again (Windows double-Tuition bug).
+          final insertedDetParamIds = <int>{};
           for (final t in activeTariffs) {
             final feeParamId = t['FeeParamID'] as int;
             final fee = (t['Fee'] as num?)?.toDouble() ?? 0.0;
             final isTuition = (feeParamId == 2);
             final detDiscount = (isFullWaiver && isTuition) ? fee : 0.0;
+            if (!insertedDetParamIds.add(feeParamId)) continue;
 
             final detIdRows = await txn.rawQuery(
               'SELECT COALESCE(MAX(VoucharDetID), 0) + 1 AS nextId FROM VoucharDet',
